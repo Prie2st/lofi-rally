@@ -753,83 +753,97 @@ body.touch #muteBtn{display:none;}                                              
   #pauseMenu .pauseBtns{grid-template-columns:1fr 1fr;gap:8px;}
 }
 
-/* ================= race HUD, cleaned up: the road gets the screen ================= */
-/* place and lap: big outlined numbers floating over the scene, no boxes */
-.posBox,.lapBox{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;display:grid;justify-items:start;line-height:1;}
-.lapBox{justify-items:end;}
-.posBox::before,.lapBox::before,#tc::before,#pauseBtn::before{display:none !important;}
-#pos{font-size:54px;}
-#pos small{font-size:22px;}
-.lapBox .big{font-family:var(--font-display);font-size:44px;color:#fff;text-shadow:var(--stroke3);}
+/* ================= race HUD: one consistent set of dark glass pills =================
+   Everything in a race uses the same piece: a rounded, see-through navy panel with a thin frost edge.
+   Numbers in the display font, labels small and quiet, no outlines or snow caps (those stay on the menus). */
+:root{--glass:rgba(11,37,71,.58);--glassEdge:rgba(255,255,255,.3);--hudGap:12px;}
+.posBox,.lapBox,#tc,#map,#board,#itemBox,#dash,#pauseBtn,#chat,#muteBtn,.steerHint,#touch button,#emotes button{
+  background:var(--glass) !important;border:1.5px solid var(--glassEdge) !important;box-shadow:0 4px 14px rgba(5,20,40,.25) !important;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
+.posBox::before,.lapBox::before,#tc::before,#map::before,#board::before,#itemBox::before,#dash::before,#pauseBtn::before,.tDrift::before,.tItem::before{display:none !important;}
+.hud .label{color:#a9d6f5 !important;text-shadow:none !important;font-size:10px;letter-spacing:.14em;font-weight:800;}
+#lapPips{display:none !important;}
+/* top left: place */
+#tl{top:calc(var(--hudGap) + var(--safe-t));left:calc(var(--hudGap) + var(--safe-l));}
+.posBox{display:grid !important;gap:0;padding:6px 14px 8px !important;border-radius:16px !important;line-height:1;}
+#pos{font-family:var(--font-display);font-size:38px;color:#ffd84a;text-shadow:0 3px 0 rgba(0,0,0,.3) !important;}
+#pos small{font-size:16px;color:#fff;text-shadow:none !important;margin-left:2px;}
+/* top centre: pause */
+#tc{top:calc(var(--hudGap) + var(--safe-t));padding:0 !important;background:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none;-webkit-backdrop-filter:none;}
+#pauseBtn{pointer-events:auto;width:40px;height:40px;padding:0 !important;border-radius:50% !important;display:flex;align-items:center;justify-content:center;gap:4px;}
+#pauseBtn i{display:block;width:4px;height:14px;border-radius:2px;background:#fff;box-shadow:none;}
+/* top right: lap and time in one pill, map under it */
+#tr{top:calc(var(--hudGap) + var(--safe-t));right:calc(var(--hudGap) + var(--safe-r));gap:8px;}
+.lapBox{display:grid !important;gap:2px;padding:7px 14px 8px !important;border-radius:16px !important;justify-items:end;}
+.lapTop{display:flex;align-items:center;gap:8px;line-height:1;}
+.lapBox .big{font-family:var(--font-display);font-size:26px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3) !important;}
 .lapBox .big b{font-weight:400;}
-.lapBox .big small{font-size:20px;text-shadow:var(--stroke2);}
-.posBox .label,.lapBox .label{font-size:13px;color:#fff;letter-spacing:.14em;text-shadow:var(--stroke2);margin-top:2px;}
-#tr{gap:6px;}
-.timeRow{display:grid;justify-items:end;line-height:1.1;}
-.timeRow #time{font-family:var(--font-display);font-size:17px;color:#fff;text-shadow:var(--stroke2);}
-.timeRow .small{font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 0 var(--navy),1px 0 0 var(--navy),-1px 0 0 var(--navy),0 -1px 0 var(--navy);}
-body.trialMode .timeRow #time{font-size:30px;}
-/* top centre: a small pause button and the race strip */
-#tc{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;display:grid;justify-items:center;gap:6px;width:min(48vw,560px);}
-#pauseBtn i{display:block;width:4px;height:13px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px var(--navy);}
-#pauseBtn{pointer-events:auto;width:38px;height:38px;padding:0;border-radius:50% !important;display:flex;align-items:center;justify-content:center;gap:4px;
-  background:rgba(29,98,184,.55) !important;border:2.5px solid rgba(11,37,71,.85) !important;box-shadow:0 3px 0 rgba(11,37,71,.85) !important;color:#fff;}
-.strip{display:flex;align-items:center;gap:6px;width:100%;}
-.strip .flag{flex:none;width:22px;height:22px;border-radius:5px;border:2px solid var(--navy);
-  background:conic-gradient(#fff 0 25%,#0b2547 0 50%,#fff 0 75%,#0b2547 0) 0 0/10px 10px;}
-.strip .lane{position:relative;flex:1;height:8px;border-radius:6px;background:linear-gradient(180deg,#9fe0ff,#3a8fe2);border:2.5px solid var(--navy);box-shadow:0 3px 0 var(--navy);}
-.strip .lane i{position:absolute;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2.5px solid var(--navy);display:grid;place-items:center;
-  font-family:var(--font-display);font-size:11px;font-style:normal;color:#fff;text-shadow:var(--stroke2);transition:left .25s linear;}
-.strip .lane i.me{width:32px;height:32px;margin:-16px 0 0 -16px;font-size:14px;z-index:2;box-shadow:0 0 0 3px #ffd84a,0 3px 0 3px var(--navy);}
-body.trialMode .strip .lane i:not(.me){opacity:.5;}
-/* minimap: smaller, see-through, optional */
-#map{width:120px;height:120px;background:rgba(29,98,184,.35) !important;border:2.5px solid rgba(11,37,71,.7) !important;box-shadow:none !important;}
-#map::before{display:none;}
+.lapBox .big small{font-size:14px;color:#a9d6f5;text-shadow:none !important;}
+.lapTop .sep{width:1.5px;align-self:stretch;background:var(--glassEdge);}
+#time{font-family:var(--font-display);font-size:18px;color:#fff;text-shadow:none !important;min-width:4.6em;text-align:right;}
+body.trialMode #time{font-size:24px;color:#ffd84a;}
+.bestRow{font-size:11px;font-weight:700;color:#cfe6fb !important;text-shadow:none !important;}
+#map{width:118px;height:118px;padding:4px !important;border-radius:16px !important;}
 body.noMap #map{display:none;}
-#board{background:rgba(29,98,184,.55) !important;}
-#board::before{display:none !important;}
+#board{border-radius:14px !important;padding:5px !important;}
+#board li.me{background:rgba(255,216,74,.9) !important;color:var(--navy);}
+/* bottom: speed and item */
+#dash,#itemBox{border-radius:999px 18px 18px 999px !important;}
+#dash{border-radius:999px 18px 18px 999px !important;}
+#speed{text-shadow:none !important;}
+.gTrack{stroke:rgba(255,255,255,.14) !important;}
+.bar{background:rgba(255,255,255,.14) !important;border:0 !important;height:10px;}
+#surface{color:#ffd84a;}
+#muteBtn{border-radius:999px !important;padding:6px 12px !important;font-weight:800;font-size:11px;bottom:calc(122px + var(--safe-b));}
 /* turn hints */
 .turnHint{top:44%;width:120px;height:90px;display:none;pointer-events:none;}
-.turnHint.r,.turnHint.l{display:flex;gap:0;animation:hintBlink .7s ease-in-out infinite alternate;}
+.turnHint.r,.turnHint.l{display:flex;animation:hintBlink .7s ease-in-out infinite alternate;}
 .turnHint.r{right:12%;}
 .turnHint.l{left:12%;transform:scaleX(-1);}
-.turnHint i{display:block;width:70px;height:90px;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 90'%3E%3Cpath d='M8 8h26l30 37-30 37H8l30-37z' fill='%23fff' stroke='%230b2547' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;}
+.turnHint i{display:block;width:70px;height:90px;filter:drop-shadow(0 3px 6px rgba(5,20,40,.35));
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 90'%3E%3Cpath d='M8 8h26l30 37-30 37H8l30-37z' fill='%23fff' stroke='%230b2547' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;}
 .turnHint i + i{display:none;margin-left:-26px;}
 .turnHint.sharp i + i{display:block;}
-@keyframes hintBlink{from{opacity:.95;}to{opacity:.45;}}
-/* touch controls: see-through so the road shows, the item button shows the real item */
-#touch button{background:rgba(29,98,184,.32) !important;border:2.5px solid rgba(11,37,71,.7) !important;box-shadow:0 3px 0 rgba(11,37,71,.55) !important;}
-#touch button.on{background:rgba(255,201,58,.85) !important;}
-.tDrift::before,.tItem::before{display:none !important;}
-#touch .tDrift.go{background:rgba(255,201,58,.92) !important;color:var(--navy) !important;text-shadow:none;}
-#lapPips{display:none !important;}
-.tItem b{font-size:30px;text-shadow:none;filter:drop-shadow(0 2px 0 var(--navy));}
+@keyframes hintBlink{from{opacity:.95;}to{opacity:.5;}}
+/* touch controls: glass circles, plain white labels */
+#touch button{color:#fff !important;text-shadow:none !important;font-family:var(--font-ui) !important;font-weight:800 !important;letter-spacing:.08em;border-width:2px !important;}
+#touch button.on{background:rgba(124,196,232,.8) !important;color:var(--navy) !important;}
+#touch .tDrift.go{background:rgba(255,201,58,.95) !important;color:var(--navy) !important;border-color:#fff !important;}
+.tItem b{font-size:30px;text-shadow:none;filter:none;}
 .tItem b:empty{display:none;}
-.tItem.has{background:rgba(255,216,74,.45) !important;border-color:#fff !important;animation:itemReady 1s ease-in-out infinite;}
+.tItem.has{border-color:#ffd84a !important;animation:itemReady 1s ease-in-out infinite;}
 .tItem.has small{display:none;}
-@keyframes itemReady{50%{box-shadow:0 0 0 5px rgba(255,216,74,.45),0 3px 0 rgba(11,37,71,.55);}}
-.steerHint{background:rgba(29,98,184,.22) !important;border-color:rgba(11,37,71,.6) !important;}
-.steerKnob{background:rgba(255,255,255,.85) !important;}
-/* desktop item box and speed dial: lighter so they don't cover the road */
-#itemBox,#dash{background:rgba(29,98,184,.6) !important;}
-#muteBtn{bottom:calc(122px + var(--safe-b));}
-@media (max-width:760px){ #pos{font-size:40px;} .lapBox .big{font-size:34px;} }
+@keyframes itemReady{50%{box-shadow:0 0 0 6px rgba(255,216,74,.35),0 4px 14px rgba(5,20,40,.25);}}
+.steerKnob{background:rgba(255,255,255,.9) !important;border:0 !important;box-shadow:0 2px 8px rgba(5,20,40,.35) !important;}
+.steerHint::before,.steerHint::after{color:rgba(255,255,255,.55) !important;}
+/* phones: speed becomes a small pill, no dial */
+body.touch #dash{left:50%;right:auto;transform:translateX(-50%) !important;bottom:calc(10px + var(--safe-b));padding:5px 14px !important;border-radius:999px !important;
+  grid-template-columns:auto auto;gap:0 10px;}
+body.touch .gauge{display:none;}
+body.touch .gNum{grid-column:1;display:flex;align-items:baseline;gap:4px;}
+body.touch #speed{font-size:20px;}
+body.touch .gNum small{margin:0;font-size:9px;}
+body.touch .meter{grid-column:2;width:84px;gap:2px;}
+body.touch #driftLabel{display:none;}
+body.touch #surface{font-size:8px;min-height:0;}
+@media (max-width:760px){ #pos{font-size:32px;} }
 @media (max-height:460px){
-  body.touch #tc{top:calc(6px + var(--safe-t));width:min(44vw,420px);gap:4px;}
-  body.touch #pauseBtn{width:30px;height:30px;font-size:10px;padding:0;}
-  body.touch .strip .flag{width:16px;height:16px;background-size:7px 7px;}
-  body.touch .strip .lane i{width:20px;height:20px;margin:-10px 0 0 -10px;font-size:9px;}
-  body.touch .strip .lane i.me{width:26px;height:26px;margin:-13px 0 0 -13px;font-size:11px;}
-  body.touch #pos{font-size:34px;}
-  body.touch #pos small{font-size:15px;}
-  body.touch .lapBox .big{font-size:28px;}
-  body.touch .lapBox .big small{font-size:14px;}
-  body.touch .posBox .label,body.touch .lapBox .label{font-size:9px;}
-  body.touch .timeRow #time{font-size:13px;}
-  body.touch .timeRow .small{display:none;}
-  body.touch #tr{top:calc(6px + var(--safe-t));}
-  body.touch #map{width:70px;height:70px;}
+  :root{--hudGap:8px;}
+  body.touch .posBox{padding:4px 11px 6px !important;}
+  body.touch #pos{font-size:28px;}
+  body.touch #pos small{font-size:13px;}
+  body.touch .posBox .label{font-size:8px;}
+  body.touch #pauseBtn{width:32px;height:32px;}
+  body.touch #pauseBtn i{height:11px;width:3.5px;}
+  body.touch .lapBox{padding:4px 11px 5px !important;}
+  body.touch .lapBox .big{font-size:20px;}
+  body.touch .lapBox .big small{font-size:11px;}
+  body.touch .lapBox .label{font-size:8px;}
+  body.touch #time{font-size:14px;}
+  body.touch .bestRow{display:none;}
+  body.touch #map{width:72px;height:72px;padding:2px !important;border-radius:12px !important;}
+  body.touch #dash{bottom:calc(6px + var(--safe-b));padding:3px 12px !important;}
+  body.touch #speed{font-size:16px;}
   body.touch .turnHint{width:84px;height:64px;top:40%;}
   body.touch .turnHint i{width:50px;height:64px;}
   body.touch .tItem b{font-size:24px;}
@@ -842,15 +856,16 @@ body.noMap #map{display:none;}
 
 <div id="loader"><div class="box"><h1>Lofi <span>Snow</span> Rally</h1><div class="track"><i id="loadFill"></i></div><small id="loadTip">Waxing the sled…</small><span class="label">Loading <b id="loadPct">0%</b></span></div></div>
 <div class="hud" id="tl">
-  <div class="posBox"><span class="big" id="pos">4th<small>/4</small></span><span class="label">Place</span></div>
+  <div class="posBox"><span class="label">Place</span><span class="big" id="pos">4th<small>/4</small></span></div>
 </div>
 <div class="hud" id="tc">
   <button type="button" id="pauseBtn" aria-label="Pause" title="Pause"><i></i><i></i></button>
-  <div class="strip" aria-hidden="true"><span class="flag"></span><div class="lane" id="stripLane"></div><span class="flag"></span></div>
 </div>
 <div class="hud" id="tr">
-  <div class="lapBox"><span class="big"><b id="lapNo">1</b><small>/<span id="lapTotal">3</span></small></span><span class="label">Lap</span></div>
-  <div class="timeRow"><span id="time">0:00.00</span><span class="small">Best <span id="best">--:--.--</span><span id="last"></span></span></div>
+  <div class="lapBox">
+    <div class="lapTop"><span class="label">Lap</span><span class="big"><b id="lapNo">1</b><small>/<span id="lapTotal">3</span></small></span><span class="sep"></span><span id="time">0:00.00</span></div>
+    <div class="small bestRow">Best <span id="best">--:--.--</span><span id="last"></span></div>
+  </div>
   <span class="pips" id="lapPips" hidden></span>
   <canvas id="map" width="280" height="280" aria-label="Track map"></canvas>
   <ol id="board" aria-label="Live standings"></ol>
@@ -3286,26 +3301,6 @@ function updateBoard(trial) {   // live standings under the map
   hud.board.innerHTML = list.map((c, k) =>
     `<li class="${c === car ? 'me' : ''}${c.finish != null ? ' done' : ''}"><b>${k + 1}</b><i style="background:${c.color}"></i><span>${c.name}</span></li>`).join('');
 }
-// racer progress strip: one marker per racer sliding from start flag to finish flag
-function updateStrip() {
-  const list = standings(), lane = $('stripLane');
-  const key = list.map(c => c.name).sort().join(',');
-  if (key !== hud.stripKey) {
-    hud.stripKey = key; lane.innerHTML = '';
-    hud.stripEls = new Map();
-    for (const c of list) {
-      const el = document.createElement('i');
-      el.textContent = (c.name || '?')[0].toUpperCase();
-      el.style.background = c.color; if (c === car) el.className = 'me';
-      lane.appendChild(el); hud.stripEls.set(c, el);
-    }
-  }
-  const whole = LAPS * S;
-  for (const [c, el] of hud.stripEls) {
-    const f = c.finish != null ? 1 : clamp(total(c) / whole, 0, 1);
-    el.style.left = (f * 100).toFixed(2) + '%';
-  }
-}
 // turn hints: a big arrow on the side of a sharp bend coming up
 let trackPer = 4;
 function bendAhead() {
@@ -3325,7 +3320,7 @@ function updateHud(dt) {
   const t = state.mode === 'race' && car.finish == null ? state.now - state.lapStart : 0;
   const trialNow = settings.mode === 'trial';
   if (hud.trialCls !== trialNow) { hud.trialCls = trialNow; document.body.classList.toggle('trialMode', trialNow); }
-  updateStrip(); updateTurnHint();
+  updateTurnHint();
   hud.time.textContent = car.finish != null ? fmt(car.finish) : fmt(t);
   hud.best.textContent = state.best ? fmt(state.best) : '--:--.--';
   hud.lap.textContent = Math.min(car.lap, LAPS);
@@ -3430,7 +3425,7 @@ function onTrackChanged() {   // called by selectTrack once the new track is in 
   loadBest();
   loadGhost();
   clearMarks();
-  $('lapTotal').textContent = LAPS; hud.lastLap = null; hud.boardKey = null; hud.stripKey = null;
+  $('lapTotal').textContent = LAPS; hud.lastLap = null; hud.boardKey = null;
   buildCornerSigns();
   camInit = false;
 }
