@@ -752,6 +752,88 @@ body.touch #muteBtn{display:none;}                                              
   .standings li{padding:3px 10px;}
   #pauseMenu .pauseBtns{grid-template-columns:1fr 1fr;gap:8px;}
 }
+
+/* ================= race HUD, cleaned up: the road gets the screen ================= */
+/* place and lap: big outlined numbers floating over the scene, no boxes */
+.posBox,.lapBox{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;display:grid;justify-items:start;line-height:1;}
+.lapBox{justify-items:end;}
+.posBox::before,.lapBox::before,#tc::before,#pauseBtn::before{display:none !important;}
+#pos{font-size:54px;}
+#pos small{font-size:22px;}
+.lapBox .big{font-family:var(--font-display);font-size:44px;color:#fff;text-shadow:var(--stroke3);}
+.lapBox .big b{font-weight:400;}
+.lapBox .big small{font-size:20px;text-shadow:var(--stroke2);}
+.posBox .label,.lapBox .label{font-size:13px;color:#fff;letter-spacing:.14em;text-shadow:var(--stroke2);margin-top:2px;}
+#tr{gap:6px;}
+.timeRow{display:grid;justify-items:end;line-height:1.1;}
+.timeRow #time{font-family:var(--font-display);font-size:17px;color:#fff;text-shadow:var(--stroke2);}
+.timeRow .small{font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 0 var(--navy),1px 0 0 var(--navy),-1px 0 0 var(--navy),0 -1px 0 var(--navy);}
+body.trialMode .timeRow #time{font-size:30px;}
+/* top centre: a small pause button and the race strip */
+#tc{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;display:grid;justify-items:center;gap:6px;width:min(48vw,560px);}
+#pauseBtn i{display:block;width:4px;height:13px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px var(--navy);}
+#pauseBtn{pointer-events:auto;width:38px;height:38px;padding:0;border-radius:50% !important;display:flex;align-items:center;justify-content:center;gap:4px;
+  background:rgba(29,98,184,.55) !important;border:2.5px solid rgba(11,37,71,.85) !important;box-shadow:0 3px 0 rgba(11,37,71,.85) !important;color:#fff;}
+.strip{display:flex;align-items:center;gap:6px;width:100%;}
+.strip .flag{flex:none;width:22px;height:22px;border-radius:5px;border:2px solid var(--navy);
+  background:conic-gradient(#fff 0 25%,#0b2547 0 50%,#fff 0 75%,#0b2547 0) 0 0/10px 10px;}
+.strip .lane{position:relative;flex:1;height:8px;border-radius:6px;background:linear-gradient(180deg,#9fe0ff,#3a8fe2);border:2.5px solid var(--navy);box-shadow:0 3px 0 var(--navy);}
+.strip .lane i{position:absolute;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2.5px solid var(--navy);display:grid;place-items:center;
+  font-family:var(--font-display);font-size:11px;font-style:normal;color:#fff;text-shadow:var(--stroke2);transition:left .25s linear;}
+.strip .lane i.me{width:32px;height:32px;margin:-16px 0 0 -16px;font-size:14px;z-index:2;box-shadow:0 0 0 3px #ffd84a,0 3px 0 3px var(--navy);}
+body.trialMode .strip .lane i:not(.me){opacity:.5;}
+/* minimap: smaller, see-through, optional */
+#map{width:120px;height:120px;background:rgba(29,98,184,.35) !important;border:2.5px solid rgba(11,37,71,.7) !important;box-shadow:none !important;}
+#map::before{display:none;}
+body.noMap #map{display:none;}
+#board{background:rgba(29,98,184,.55) !important;}
+#board::before{display:none !important;}
+/* turn hints */
+.turnHint{top:44%;width:120px;height:90px;display:none;pointer-events:none;}
+.turnHint.r,.turnHint.l{display:flex;gap:0;animation:hintBlink .7s ease-in-out infinite alternate;}
+.turnHint.r{right:12%;}
+.turnHint.l{left:12%;transform:scaleX(-1);}
+.turnHint i{display:block;width:70px;height:90px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 90'%3E%3Cpath d='M8 8h26l30 37-30 37H8l30-37z' fill='%23fff' stroke='%230b2547' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;}
+.turnHint i + i{display:none;margin-left:-26px;}
+.turnHint.sharp i + i{display:block;}
+@keyframes hintBlink{from{opacity:.95;}to{opacity:.45;}}
+/* touch controls: see-through so the road shows, the item button shows the real item */
+#touch button{background:rgba(29,98,184,.32) !important;border:2.5px solid rgba(11,37,71,.7) !important;box-shadow:0 3px 0 rgba(11,37,71,.55) !important;}
+#touch button.on{background:rgba(255,201,58,.85) !important;}
+.tDrift::before,.tItem::before{display:none !important;}
+#touch .tDrift.go{background:rgba(255,201,58,.92) !important;color:var(--navy) !important;text-shadow:none;}
+#lapPips{display:none !important;}
+.tItem b{font-size:30px;text-shadow:none;filter:drop-shadow(0 2px 0 var(--navy));}
+.tItem b:empty{display:none;}
+.tItem.has{background:rgba(255,216,74,.45) !important;border-color:#fff !important;animation:itemReady 1s ease-in-out infinite;}
+.tItem.has small{display:none;}
+@keyframes itemReady{50%{box-shadow:0 0 0 5px rgba(255,216,74,.45),0 3px 0 rgba(11,37,71,.55);}}
+.steerHint{background:rgba(29,98,184,.22) !important;border-color:rgba(11,37,71,.6) !important;}
+.steerKnob{background:rgba(255,255,255,.85) !important;}
+/* desktop item box and speed dial: lighter so they don't cover the road */
+#itemBox,#dash{background:rgba(29,98,184,.6) !important;}
+#muteBtn{bottom:calc(122px + var(--safe-b));}
+@media (max-width:760px){ #pos{font-size:40px;} .lapBox .big{font-size:34px;} }
+@media (max-height:460px){
+  body.touch #tc{top:calc(6px + var(--safe-t));width:min(44vw,420px);gap:4px;}
+  body.touch #pauseBtn{width:30px;height:30px;font-size:10px;padding:0;}
+  body.touch .strip .flag{width:16px;height:16px;background-size:7px 7px;}
+  body.touch .strip .lane i{width:20px;height:20px;margin:-10px 0 0 -10px;font-size:9px;}
+  body.touch .strip .lane i.me{width:26px;height:26px;margin:-13px 0 0 -13px;font-size:11px;}
+  body.touch #pos{font-size:34px;}
+  body.touch #pos small{font-size:15px;}
+  body.touch .lapBox .big{font-size:28px;}
+  body.touch .lapBox .big small{font-size:14px;}
+  body.touch .posBox .label,body.touch .lapBox .label{font-size:9px;}
+  body.touch .timeRow #time{font-size:13px;}
+  body.touch .timeRow .small{display:none;}
+  body.touch #tr{top:calc(6px + var(--safe-t));}
+  body.touch #map{width:70px;height:70px;}
+  body.touch .turnHint{width:84px;height:64px;top:40%;}
+  body.touch .turnHint i{width:50px;height:64px;}
+  body.touch .tItem b{font-size:24px;}
+}
 </style>
 
 </head>
@@ -760,16 +842,16 @@ body.touch #muteBtn{display:none;}                                              
 
 <div id="loader"><div class="box"><h1>Lofi <span>Snow</span> Rally</h1><div class="track"><i id="loadFill"></i></div><small id="loadTip">Waxing the sled…</small><span class="label">Loading <b id="loadPct">0%</b></span></div></div>
 <div class="hud" id="tl">
-  <div class="posBox"><span class="label">Position</span><span class="big" id="pos">4th<small>/4</small></span></div>
-  <div class="lapBox"><span class="label">Lap <b id="lapNo">1</b> / <span id="lapTotal">3</span></span><span class="pips" id="lapPips"></span></div>
-  <button type="button" id="pauseBtn" aria-label="Pause">⏸ Pause</button>
+  <div class="posBox"><span class="big" id="pos">4th<small>/4</small></span><span class="label">Place</span></div>
 </div>
 <div class="hud" id="tc">
-  <span class="label">Race time</span>
-  <span id="time">0:00.00</span>
-  <span class="small">Best <span id="best">--:--.--</span><span id="last"></span></span>
+  <button type="button" id="pauseBtn" aria-label="Pause" title="Pause"><i></i><i></i></button>
+  <div class="strip" aria-hidden="true"><span class="flag"></span><div class="lane" id="stripLane"></div><span class="flag"></span></div>
 </div>
 <div class="hud" id="tr">
+  <div class="lapBox"><span class="big"><b id="lapNo">1</b><small>/<span id="lapTotal">3</span></small></span><span class="label">Lap</span></div>
+  <div class="timeRow"><span id="time">0:00.00</span><span class="small">Best <span id="best">--:--.--</span><span id="last"></span></span></div>
+  <span class="pips" id="lapPips" hidden></span>
   <canvas id="map" width="280" height="280" aria-label="Track map"></canvas>
   <ol id="board" aria-label="Live standings"></ol>
 </div>
@@ -792,6 +874,7 @@ body.touch #muteBtn{display:none;}                                              
   </div>
 </div>
 <div class="hud" id="msg"></div>
+<div class="hud turnHint" id="turnHint" aria-hidden="true"><i></i><i></i></div>
 <div class="hud" id="chat" aria-live="polite"></div>
 <div class="hud" id="tutor" hidden aria-live="polite"><b id="tutText"></b><button type="button" id="tutSkip">Skip</button><small id="tutHint"></small><span class="dots" id="tutDots"></span></div>
 <div id="emotes" aria-label="Emotes"><button type="button" data-emote="👋">👋</button><button type="button" data-emote="❄️">❄️</button><button type="button" data-emote="📯">📯</button></div>
@@ -813,7 +896,7 @@ body.touch #muteBtn{display:none;}                                              
   <div class="steerZone" id="steerZone"><div class="steerHint"><span class="steerKnob" id="steerKnob"></span></div></div>
   <button type="button" class="tLook" data-k="look" aria-label="Look back">👀</button>
   <div class="tBtns">
-    <button type="button" class="tItem" data-k="item"><b id="tItemIco">·</b><small>ITEM</small><span class="n" id="tItemN"></span></button>
+    <button type="button" class="tItem" id="tItem" data-k="item"><b id="tItemIco"></b><small>ITEM</small><span class="n" id="tItemN"></span></button>
     <button type="button" class="tGas" data-k="gas">GAS</button>
     <button type="button" class="tBrake" data-k="brake">BRAKE</button>
     <button type="button" class="tDrift" data-k="drift" id="tDrift">DRIFT</button>
@@ -904,6 +987,7 @@ body.touch #muteBtn{display:none;}                                              
     <header class="scrHead"><h2 id="setTitle">⚙️ Settings</h2></header>
     <div class="setGrid" id="setForm">
       <div class="setRow"><span>Graphics</span><div class="seg" data-set="gfx"><button type="button" data-val="sharp">Sharp</button><button type="button" data-val="balanced">Balanced</button><button type="button" data-val="battery">Battery saver</button></div></div>
+      <div class="setRow"><span>Minimap</span><div class="seg" data-set="map"><button type="button" data-val="on">Show</button><button type="button" data-val="off">Hide</button></div></div>
       <div class="setRow"><span>Camera</span><div class="seg" data-set="cam"><button type="button" data-val="close">Close</button><button type="button" data-val="normal">Normal</button><button type="button" data-val="far">Far</button></div></div>
       <div class="setRow touchOnly"><span>Steering sensitivity</span><input type="range" id="setSens" min="50" max="170" step="10"></div>
       <div class="setRow touchOnly"><span>Gas</span><label><input type="checkbox" id="setAutoGas"> Automatic (hold BRAKE to slow down)</label></div>
@@ -2057,7 +2141,7 @@ const flakes = new THREE.Points(flakeGeo, new THREE.PointsMaterial({ color: 0xff
 flakes.frustumCulled = false; scene.add(flakes);
 
 // ---------- settings (remembered in this browser) ----------
-const settings = { mode: 'race', diff: 'normal', kart: 'green', fur: 'classic', muted: false, gfx: 'sharp', cam: 'normal', sens: 1, autoGas: true, lefty: false, music: 0.8, sfx: 1 };
+const settings = { mode: 'race', diff: 'normal', kart: 'green', fur: 'classic', muted: false, gfx: 'sharp', cam: 'normal', map: 'on', sens: 1, autoGas: true, lefty: false, music: 0.8, sfx: 1 };
 // online race state (see the online section further down)
 const net = { ws: null, you: null, room: null, offset: 0, rtt: Infinity, racing: false, keys: new Map(), seq: 0, sendT: 0, host: false, note: '', err: false, grid: null };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('lofi-rally-settings') || '{}')); } catch (e) {}
@@ -3174,6 +3258,7 @@ let mapT = { x0: 0, z0: 0, k: 1, ox: 0, oz: 0 }, mapPath = null;
 const mx = x => mapT.ox + (x - mapT.x0) * mapT.k;
 const mz = z => mapT.oz + (z - mapT.z0) * mapT.k;
 function rebuildMap() {   // fit the current track into the 280px map canvas
+  { let len = 0; for (let i = 0; i < S; i++) len += P[i].distanceTo(P[(i + 1) % S]); trackPer = len / Math.max(1, S); }
   const bb = trackBounds(), k = 240 / Math.max(bb.x1 - bb.x0, bb.z1 - bb.z0);
   mapT = { x0: bb.x0, z0: bb.z0, k, ox: 20 + (240 - (bb.x1 - bb.x0) * k) / 2, oz: 20 + (240 - (bb.z1 - bb.z0) * k) / 2 };
   mapPath = new Path2D();
@@ -3201,8 +3286,46 @@ function updateBoard(trial) {   // live standings under the map
   hud.board.innerHTML = list.map((c, k) =>
     `<li class="${c === car ? 'me' : ''}${c.finish != null ? ' done' : ''}"><b>${k + 1}</b><i style="background:${c.color}"></i><span>${c.name}</span></li>`).join('');
 }
+// racer progress strip: one marker per racer sliding from start flag to finish flag
+function updateStrip() {
+  const list = standings(), lane = $('stripLane');
+  const key = list.map(c => c.name).sort().join(',');
+  if (key !== hud.stripKey) {
+    hud.stripKey = key; lane.innerHTML = '';
+    hud.stripEls = new Map();
+    for (const c of list) {
+      const el = document.createElement('i');
+      el.textContent = (c.name || '?')[0].toUpperCase();
+      el.style.background = c.color; if (c === car) el.className = 'me';
+      lane.appendChild(el); hud.stripEls.set(c, el);
+    }
+  }
+  const whole = LAPS * S;
+  for (const [c, el] of hud.stripEls) {
+    const f = c.finish != null ? 1 : clamp(total(c) / whole, 0, 1);
+    el.style.left = (f * 100).toFixed(2) + '%';
+  }
+}
+// turn hints: a big arrow on the side of a sharp bend coming up
+let trackPer = 4;
+function bendAhead() {
+  if (!S) return 0;
+  const a = (car.idx + Math.round(14 / trackPer)) % S, b = (car.idx + Math.round(46 / trackPer)) % S;
+  const t1 = T[a], t2 = T[b];
+  return Math.atan2(t1.x * t2.z - t1.z * t2.x, t1.x * t2.x + t1.z * t2.z);   // > 0: bends to the driver's left
+}
+function updateTurnHint() {
+  const el = $('turnHint');
+  const ang = state.mode === 'race' && car.finish == null && Math.abs(car.vf) > 9 ? bendAhead() : 0;
+  const on = Math.abs(ang) > 0.6;
+  const cls = on ? (ang > 0 ? 'l' : 'r') + (Math.abs(ang) > 1.35 ? ' sharp' : '') : '';
+  if (cls !== hud.turnCls) { hud.turnCls = cls; el.className = 'hud turnHint ' + cls; }
+}
 function updateHud(dt) {
   const t = state.mode === 'race' && car.finish == null ? state.now - state.lapStart : 0;
+  const trialNow = settings.mode === 'trial';
+  if (hud.trialCls !== trialNow) { hud.trialCls = trialNow; document.body.classList.toggle('trialMode', trialNow); }
+  updateStrip(); updateTurnHint();
   hud.time.textContent = car.finish != null ? fmt(car.finish) : fmt(t);
   hud.best.textContent = state.best ? fmt(state.best) : '--:--.--';
   hud.lap.textContent = Math.min(car.lap, LAPS);
@@ -3236,7 +3359,8 @@ function updateHud(dt) {
     $('itemName').textContent = it ? it.label + (car.item === 'triple' ? ' ×' + (car.ammo || 3) : '') : 'No item';
     $('itemIco').style.background = it ? it.color : 'transparent';
     $('itemIco').textContent = it ? it.glyph : '';
-    $('tItemIco').textContent = it ? it.glyph : '·';
+    $('tItemIco').textContent = it ? it.glyph : '';
+    $('tItem').classList.toggle('has', !!it);
     $('tItemN').textContent = car.bag.length ? '+' + car.bag.length : '';
     $('slot').classList.toggle('has', !!it);
   }
@@ -3250,6 +3374,54 @@ function updateHud(dt) {
 }
 
 // ---------- flow ----------
+// yellow-on-navy chevron boards on the outside of sharp corners, facing the drivers coming in
+const signTex = {};
+function chevronTex(dir) {
+  if (signTex[dir]) return signTex[dir];
+  const t = canvasTex(256, 128, g => {
+    g.fillStyle = '#0b2547'; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = '#ffd84a'; g.fillRect(6, 6, 244, 116); g.fillStyle = '#0b2547'; g.fillRect(14, 14, 228, 100);
+    g.fillStyle = '#ffd84a';
+    for (let k = 0; k < 3; k++) {
+      const x = 52 + k * 66;
+      g.beginPath();
+      if (dir > 0) { g.moveTo(x - 22, 26); g.lineTo(x + 4, 26); g.lineTo(x + 30, 64); g.lineTo(x + 4, 102); g.lineTo(x - 22, 102); g.lineTo(x + 4, 64); }
+      else { g.moveTo(x + 22, 26); g.lineTo(x - 4, 26); g.lineTo(x - 30, 64); g.lineTo(x - 4, 102); g.lineTo(x + 22, 102); g.lineTo(x - 4, 64); }
+      g.closePath(); g.fill();
+    }
+    g.fillStyle = '#fff'; g.fillRect(14, 14, 228, 8);   // a strip of snow along the top
+  }, 1, 1);
+  return (signTex[dir] = t);
+}
+const signBoardGeo = new THREE.PlaneGeometry(2.6, 1.3), signPostGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.6, 6);
+const signPostMat = new THREE.MeshStandardMaterial({ color: 0x0b2547, roughness: 0.8 });
+let cornerSigns = null;
+function buildCornerSigns() {
+  if (cornerSigns && cornerSigns.parent) cornerSigns.parent.remove(cornerSigns);
+  cornerSigns = new THREE.Group(); cornerSigns.name = 'cornerSigns';
+  if (!S || !trackGroup) return;
+  const k = Math.max(2, Math.round(11 / trackPer));
+  const ang = i => { const t1 = T[(i - k + S) % S], t2 = T[(i + k) % S]; return Math.atan2(t1.x * t2.z - t1.z * t2.x, t1.x * t2.x + t1.z * t2.z); };
+  const sharp = []; let maxA = 0; for (let i = 0; i < S; i++) { const a = ang(i); maxA = Math.max(maxA, Math.abs(a)); sharp.push(Math.abs(a) > 0.5 ? Math.sign(a) : 0); }
+  cornerSigns.userData.maxA = maxA;
+  const step = Math.max(1, Math.round(9 / trackPer));
+  let placed = 0;
+  for (let i = 0; i < S && placed < 48; i++) {
+    const d = sharp[i]; if (!d) continue;
+    if (sharp[(i - 1 + S) % S] !== d) { /* start of a bend */ }
+    if (i % step) continue;
+    const n = NRM[i], out = -d;                     // NRM is the left normal; d > 0 is a left bend, so its outside is the right
+    const off = HW + (WALLS[i] ? 3.2 : 2.2);
+    const x = P[i].x + n.x * off * out, z = P[i].z + n.z * off * out;
+    const y = groundAt(x, z, H[i] || 0);
+    const post = new THREE.Mesh(signPostGeo, signPostMat); post.position.set(x, y + 0.8, z);
+    const board = new THREE.Mesh(signBoardGeo, new THREE.MeshBasicMaterial({ map: chevronTex(d), side: THREE.DoubleSide }));
+    board.position.set(x, y + 1.9, z);
+    board.lookAt(x - T[i].x * 10, y + 1.9, z - T[i].z * 10);
+    cornerSigns.add(post, board); placed++;
+  }
+  trackGroup.add(cornerSigns);
+}
 function onTrackChanged() {   // called by selectTrack once the new track is in the scene
   sharpen(trackGroup);
   clearItems();
@@ -3258,7 +3430,8 @@ function onTrackChanged() {   // called by selectTrack once the new track is in 
   loadBest();
   loadGhost();
   clearMarks();
-  $('lapTotal').textContent = LAPS; hud.lastLap = null; hud.boardKey = null;
+  $('lapTotal').textContent = LAPS; hud.lastLap = null; hud.boardKey = null; hud.stripKey = null;
+  buildCornerSigns();
   camInit = false;
 }
 function applyMode() {   // time trial: rivals sit out, no crystals, your best-lap ghost rides along
@@ -3686,10 +3859,10 @@ function updateVisuals(dt, time) {
   const spd = Math.hypot(car.vx, car.vz);
   let dx = fx, dz = fz;
   if (spd > 3) { dx = fx * 0.7 + car.vx / spd * 0.3; dz = fz * 0.7 + car.vz / spd * 0.3; const l = Math.hypot(dx, dz); dx /= l; dz /= l; }
-  const CAM = { close: [-2.8, -0.9], normal: [0, 0], far: [3.5, 1.2] }[settings.cam] || [0, 0];
-  const dist = 10.5 + CAM[0] + clamp(spd / 36, 0, 1) * 2.5 + camKick * 1.6;
+  const CAM = { close: [-1.6, -0.5], normal: [0, 0], far: [2.8, 1.0] }[settings.cam] || [0, 0];
+  const dist = 7.6 + CAM[0] + clamp(spd / 36, 0, 1) * 1.8 + camKick * 1.4;
   const cy = car.yVis || 0;
-  tmp.set(car.x - dx * dist, cy + 4.6 + CAM[1] + clamp(spd / 36, 0, 1) * 0.8, car.z - dz * dist);
+  tmp.set(car.x - dx * dist, cy + 3.3 + CAM[1] + clamp(spd / 36, 0, 1) * 0.5, car.z - dz * dist);
   const lookBack = (state.mode === 'race' || state.mode === 'count') && (keys.KeyQ || keys.KeyC || touch.look);
   if (lookBack) tmp.set(car.x + fx * 7, cy + 3.4, car.z + fz * 7);   // a quick look behind
   if (!camInit || state.mode === 'menu') {
@@ -3705,7 +3878,7 @@ function updateVisuals(dt, time) {
     camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake * 0.6; camera.position.z += (Math.random() - 0.5) * shake;
   }
   shake = Math.max(0, shake - dt * 2.2);
-  camLook.set(car.x + fx * 5, cy + 1.6, car.z + fz * 5);
+  camLook.set(car.x + fx * 7, cy + 1.7, car.z + fz * 7);
   if (lookBack) camLook.set(car.x - fx * 12, cy + 1.2, car.z - fz * 12);
   if (state.mode === 'menu') {
     const wide = innerWidth >= 900;
@@ -3716,7 +3889,7 @@ function updateVisuals(dt, time) {
     }
   }
   camera.lookAt(camLook);
-  const fov = 68 + (car.boost > 0 ? 10 : 0) + clamp(spd / 36, 0, 1) * 4 + camKick * 8 + (car.slip > 0 ? 4 : 0);
+  const fov = 70 + (car.boost > 0 ? 10 : 0) + clamp(spd / 36, 0, 1) * 4 + camKick * 8 + (car.slip > 0 ? 4 : 0);
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix();
 
   sun.position.set(car.x + 40, 70, car.z + 25); sun.target.position.set(car.x, 0, car.z);
@@ -4151,7 +4324,10 @@ document.querySelectorAll('[data-set]').forEach(g => g.addEventListener('click',
   const b = e.target.closest('[data-val]'); if (!b) return;
   settings[g.dataset.set] = b.dataset.val; saveSettings(); syncSettings();
   if (g.dataset.set === 'gfx') applyGfx();
+  if (g.dataset.set === 'map') applyMap();
 }));
+function applyMap() { document.body.classList.toggle('noMap', settings.map === 'off'); }
+applyMap();
 $('setSens').addEventListener('input', e => { settings.sens = e.target.value / 100; saveSettings(); });
 $('setAutoGas').addEventListener('change', e => { settings.autoGas = e.target.checked; saveSettings(); applyLayout(); });
 $('setLefty').addEventListener('change', e => { settings.lefty = e.target.checked; saveSettings(); applyLayout(); });
