@@ -2023,7 +2023,7 @@ const yeti = new THREE.Group(); yeti.position.set(0, 0.45, -0.35); body.add(yeti
 // Kart: "Golf Kart | DAE IGP | MoustacheKart" by Felicien Lebegge, CC BY 4.0, modified (credited on the menu).
 // Seated GLBs use a common origin. Grip and seat measurements are in model space.
 const DRIVERS = {
-  lofi: { name: 'Lofi' },
+  lofi: { name: 'Lofi', seat: 0.52, grip: [0.37, 1.42, 0.55], pump: 1.56 },
   chilly: { name: 'Chilly', seat: 0.47, grip: [0.33, 1.40, 0.54], pump: 1.64, light: 0.74 },
   boulder: { name: 'Boulder', seat: 0.51, grip: [0.35, 1.41, 0.53], pump: 1.64, light: 0.60 },
   wally: { name: 'Wally', seat: 0.49, grip: [0.34, 1.41, 0.55], pump: 1.64, light: 0.65 },
@@ -2031,7 +2031,7 @@ const DRIVERS = {
 };
 const driverModels = new Map(), driverLoads = new Map();
 let kartKit = null, assignKarts = () => {}, dressLofi = root => root, loadDriver = () => {};
-function withDriver(root, id, fur) {
+function withDriver(root, id = 'lofi', fur = 'classic') {
   const model = driverModels.get(id);
   if (!model) return dressLofi(root, fur);
   const lofi = root.getObjectByName('Lofi'), wheel = root.getObjectByName('Kart_Steer');
@@ -2067,7 +2067,7 @@ function withDriver(root, id, fur) {
     reach.z *= arm.scale.z;
     arm.quaternion.setFromUnitVectors(reach.normalize(), target.normalize());
   }
-  return root;
+  return id === 'lofi' ? dressLofi(root, fur) : root;
 }
 function collectRig(root) {
   const rig = { root, head: root.getObjectByName('Lofi_Head'), arm: root.getObjectByName('Lofi_ArmR'),
@@ -2190,7 +2190,7 @@ function hueShifted(base, hue) {
       let id = r.kart;
       if (id === mine || !loaded[id]) { id = SPARE.find(k => loaded[k] && !taken.has(k)) || 'green'; taken.add(id); }
       let paint = null;
-      const clone = loaded[id].clone(true);
+      const clone = withDriver(loaded[id].clone(true), 'lofi');
       clone.traverse(o => {
         if (!o.isMesh) return;
         if (swap.has(o.material)) o.material = swap.get(o.material);
@@ -2202,28 +2202,31 @@ function hueShifted(base, hue) {
     kartView.id = null;   // the selector's turntable shows the newly loaded model
   };
   const ready = () => { if (!loaded.green) return; outlineMatRef = outlineMat; kartKit = loaded; assignKarts(); };
-  // Load each driver once, on demand. Use the original Lofi while a remote driver loads.
+  // The new Yeti is also used by the rivals. Keep the kart's built-in driver as a network fallback.
   loadDriver = id => {
-    if (id === 'lofi' || !Object.hasOwn(DRIVERS, id) || driverLoads.has(id)) return;
+    if (!Object.hasOwn(DRIVERS, id)) return;
+    if (driverLoads.has(id)) return driverLoads.get(id);
     const spec = DRIVERS[id];
     const task = fetchGLB('driver-' + id + '-model.txt').then(g => {
       driverModels.set(id, sharpen(toonify(g.scene, spec.light)));
-      if (settings.driver === id || car.mpDriver === id || ais.some(c => c.mpHuman?.driver === id)) assignKarts();
+      if (id === 'lofi' || settings.driver === id || car.mpDriver === id || ais.some(c => c.mpHuman?.driver === id)) assignKarts();
     }).catch(e => {
       console.warn('Driver unavailable', id, e);
+      if (id === 'lofi') { driverModels.set(id, null); return; }
       const button = document.querySelector('[data-opt="driver"][data-val="' + id + '"]');
       button.disabled = true;
       button.title = spec.name + ' could not load. Reload to retry.';
       if (settings.driver === id) { settings.driver = 'lofi'; saveSettings(); assignKarts(); }
     }).finally(syncOptions);
     driverLoads.set(id, task);
+    return task;
   };
   // karts needed for the first race load first (yours and the rivals'); the rest follow once those are in
   const saved = (() => { try { return JSON.parse(localStorage.getItem('lofi-rally-settings') || '{}'); } catch (e) { return {}; } })();
   const FIRST = [...new Set(['green', saved.kart, 'blue', 'pink', 'red'])].filter(k => KART_FILES[k]);
   const loadKart = id => fetchGLB(KART_FILES[id]).then(g => { loaded[id] = sharpen(toonify(g.scene)); ready(); })
     .catch(e => { console.warn(`Kart "${id}" failed to load` + (id === 'green' ? ', using the placeholder sled.' : '.'), e); if (id !== 'green') dropKart(id); });
-  Promise.allSettled(FIRST.map(loadKart)).then(() => { bootCheck(); for (const id of Object.keys(KART_FILES)) if (!FIRST.includes(id)) loadKart(id); });
+  Promise.allSettled([loadDriver('lofi'), ...FIRST.map(loadKart)]).then(() => { bootCheck(); for (const id of Object.keys(KART_FILES)) if (!FIRST.includes(id)) loadKart(id); });
 })();
 
 // ---------- particles ----------
@@ -3566,7 +3569,7 @@ $('driverPick').innerHTML = Object.entries(DRIVERS).map(([id, d], index) =>
   `<button type="button" role="radio" data-opt="driver" data-val="${id}"><i aria-hidden="true" style="--pos:${index * 25}%"></i>${d.name}</button>`
 ).join('');
 loadDriver(settings.driver);
-function driverPending() { return settings.driver !== 'lofi' && !driverModels.has(settings.driver); }
+function driverPending() { return !driverModels.has(settings.driver); }
 function syncOptions() {
   document.querySelectorAll('[data-opt]').forEach(b => {
     const on = settings[b.dataset.opt] === b.dataset.val;
@@ -3738,12 +3741,8 @@ function renderKartView(dt) {
   }
   const w = cv.clientWidth, h = cv.clientHeight;
   if (w !== kv.w || h !== kv.h) { kv.w = w; kv.h = h; kv.r.setSize(w, h, false); kv.cam.aspect = w / Math.max(1, h); kv.cam.updateProjectionMatrix(); }
-  if (settings.driver === 'lofi') {
-    kv.cam.position.z = 7.6; kv.cam.lookAt(0, 0.9, 0);
-  } else {
-    kv.cam.position.z = Math.max(id === 'blue' ? 8.45 : 7.8, 8.6 / Math.max(0.4, kv.cam.aspect));
-    kv.cam.lookAt(0, id === 'blue' ? 1.57 : 1.31, 0);
-  }
+  kv.cam.position.z = Math.max(id === 'blue' ? 8.45 : 7.8, 8.6 / Math.max(0.4, kv.cam.aspect));
+  kv.cam.lookAt(0, id === 'blue' ? 1.57 : 1.31, 0);
   kv.turn.rotation.y += dt * 0.55;
   kv.r.render(kv.scene, kv.cam);
 }
@@ -4391,7 +4390,7 @@ $('onDiff').addEventListener('change', e => netSend({ t: 'host', diff: e.target.
 
 // ---------- loading screen: done once the first track and the first karts are in ----------
 let bootTrack = false;
-function bootCheck() { if (S && kartKit && kartKit.green) loaderDone(); }
+function bootCheck() { if (S && kartKit && kartKit.green && driverModels.has('lofi')) loaderDone(); }
 setTimeout(loaderDone, 45000);   // never trap anyone behind the loader
 
 // ---------- pause ----------
