@@ -7,7 +7,8 @@ Drift through snowy forests, grab ice-crystal power-ups, race friends online, an
 ## Features
 
 - **Three tracks**: Snow Trail (wide and easy), Bridge Circuit (a tight figure-of-eight with a bridge), Circuit C (3.3 km of hills).
-- **Six karts** with real stats (top speed, acceleration, handling, drift, off-road) and a turntable kart selector.
+- **Five drivers** including Lofi, Chilly, Boulder, Wally and Slush. Choose a driver independently of your kart in solo and online races.
+- **Karts** with real stats (top speed, acceleration, handling, drift, off-road) and a turntable kart selector.
 - **Arcade driving**: drift to charge boosts (blue, gold, pink sparks), rocket starts, slipstreaming, ramps and air tricks,
   powder snow you sink into off the road, flagged packed-snow shortcuts.
 - **Items** (carry up to 3): cocoa boost, homing snowball, triple snowball, ice patch, fake crystal, snow shield, blizzard.

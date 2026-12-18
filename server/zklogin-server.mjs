@@ -212,6 +212,7 @@ function wsAccept(req, socket) {
 const rooms = new Map();   // code -> { code, host, track, diff, state, players: Map(id -> player), started }
 const COLORS = ['#e5484d', '#2ec4b6', '#9b5de5', '#ffb703'];
 const TRACK_IDS = new Set(['snow', 'bridge', 'circuit']), DIFFS = new Set(['chill', 'normal', 'blizzard']);
+const DRIVER_IDS = new Set(['lofi', 'chilly', 'boulder', 'wally', 'slush']);
 const KART_IDS = new Set(['green', 'pink', 'red', 'blue', 'frame', 'vespa', 'candy', 'donut', 'berry', 'choc', 'mint']), FUR_IDS = new Set(['classic', 'frost', 'sunset', 'midnight']);
 let nextId = 1;
 const clean = (v, n) => String(v == null ? '' : v).replace(/[<>&"'`]/g, '').trim().slice(0, n);
@@ -222,12 +223,13 @@ function newCode() {
 }
 function roomView(room) {
   return { code: room.code, host: room.host, track: room.track, diff: room.diff, state: room.state, public: !!room.public,
-    players: [...room.players.values()].map(p => ({ id: p.id, name: p.name, kart: p.kart, fur: p.fur, addr: p.addr, ready: p.ready, color: p.color })) };
+    players: [...room.players.values()].map(p => ({ id: p.id, name: p.name, kart: p.kart, driver: p.driver, fur: p.fur, addr: p.addr, ready: p.ready, color: p.color })) };
 }
 function broadcast(room, msg, except) { for (const p of room.players.values()) if (p !== except) p.conn.send(msg); }
 const sendRoom = room => broadcast(room, { t: 'room', room: roomView(room) });
 function playerFrom(conn, msg) {
   return { id: nextId++, conn, name: clean(msg.name, 18) || 'Guest', kart: KART_IDS.has(msg.kart) ? msg.kart : 'green',
+    driver: DRIVER_IDS.has(msg.driver) ? msg.driver : 'lofi',
     fur: FUR_IDS.has(msg.fur) ? msg.fur : 'classic', addr: /^0x[0-9a-f]{64}$/.test(msg.addr || '') ? msg.addr : '', ready: false, color: COLORS[0] };
 }
 function leave(player) {
@@ -277,6 +279,7 @@ function handle(conn, player, msg) {
   switch (msg.t) {
     case 'set':   // a player's own choices
       if (KART_IDS.has(msg.kart)) player.kart = msg.kart;
+      if (DRIVER_IDS.has(msg.driver)) player.driver = msg.driver;
       if (FUR_IDS.has(msg.fur)) player.fur = msg.fur;
       if (typeof msg.ready === 'boolean') player.ready = msg.ready;
       if (msg.name != null) player.name = clean(msg.name, 18) || player.name;

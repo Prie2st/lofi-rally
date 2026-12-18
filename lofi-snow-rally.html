@@ -848,6 +848,48 @@ body.touch #surface{font-size:8px;min-height:0;}
   body.touch .turnHint i{width:50px;height:64px;}
   body.touch .tItem b{font-size:24px;}
 }
+/* Driver portraits below the turntable stay in reach on short screens. */
+.garage{min-width:0;display:flex;flex-direction:column;gap:12px;}
+.garage .kartStage{flex:1 0 230px;min-height:0;}
+#driverPick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;}
+#driverPick button{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;min-width:0;padding:4px 1px 5px;border:3px solid var(--navy);border-radius:15px;cursor:pointer;
+  background:linear-gradient(#b5e9ff,#76b9f8);color:var(--navy);font-size:13px;font-weight:900;
+  line-height:1.1;box-shadow:0 3px var(--navy),inset 0 3px #ffffff77;}
+#driverPick button.on{background:var(--glossGold);box-shadow:0 3px var(--navy),inset 0 0 0 2px #fff6b8;}
+#driverPick button:focus-visible{outline:3px solid white;outline-offset:1px;}
+#driverPick button:hover i{transform:translateY(-2px);}
+#driverPick button:disabled{opacity:.55;cursor:default;}
+#driverPick i{width:44px;aspect-ratio:1;background:url(driver-faces.png) var(--pos) center / 500% 100% no-repeat;}
+#furRow[hidden]{display:none;}
+@media(max-width:760px){
+  .garage .kartStage{flex-basis:200px;}
+  #driverPick{gap:4px;}
+  #driverPick button{font-size:11px;border-width:2px;}
+  #driverPick i{width:36px;}
+}
+@media(min-width:761px) and (min-height:521px){
+  #scrKart .kartChips{grid-template-columns:repeat(5,minmax(0,1fr));}
+  #scrKart .furRow{gap:4px;}
+  #scrKart .furRow button{padding:4px 6px;font-size:11px;}
+  #scrKart .furRow .label{display:none;}
+}
+@media(max-height:520px){
+  #scrKart{padding:16px 12px 10px;gap:7px;}
+  #scrKart h2{font-size:20px;}
+  #scrKart .kartChips,#scrKart .steps,#scrKart .kartInfo>.label,#scrKart .furRow .label{display:none;}
+  #scrKart .furRow{margin:0;gap:4px;overflow-x:auto;flex-wrap:nowrap;}
+  #scrKart .furRow button{flex:none;padding:3px 6px;font-size:11px;}
+  #scrKart .scrFoot{position:static;margin:0;padding:4px 0 0;background:none;}
+  .garage{gap:6px;}
+  .garage .kartStage{flex-basis:128px;}
+  #driverPick button{font-size:10px;padding:2px 0;border-width:2px;border-radius:10px;}
+  #driverPick i{width:28px;}
+}
+@media(max-height:360px){
+  .garage .kartStage{flex-basis:100px;}
+  #driverPick i{width:23px;}
+}
 </style>
 
 </head>
@@ -993,7 +1035,7 @@ body.touch #surface{font-size:8px;min-height:0;}
       </button>
     </div>
     <div class="scrFoot">
-      <span class="onBtns"><button id="toKart" class="go" type="button">Choose kart →</button></span>
+      <span class="onBtns"><button id="toKart" class="go" type="button">Driver &amp; kart →</button></span>
     </div>
   </section>
 
@@ -1079,7 +1121,7 @@ body.touch #surface{font-size:8px;min-height:0;}
     <div class="scrFoot">
       <button id="onBack" class="ghost" type="button">← Menu</button>
       <span class="onBtns" id="onLobbyBtns" hidden>
-        <button id="onKart" class="ghost" type="button">Change kart</button>
+        <button id="onKart" class="ghost" type="button">Driver &amp; kart</button>
         <button id="onReady" class="ghost" type="button">I'm ready</button>
         <button id="onStart" class="go" type="button">Start race</button>
       </span>
@@ -1089,16 +1131,19 @@ body.touch #surface{font-size:8px;min-height:0;}
   <!-- step 2: kart, shown turning on a snow plinth with its stats -->
   <section class="screen" id="scrKart" hidden aria-labelledby="kartTitle">
     <header class="scrHead">
-      <h2 id="kartTitle">Choose your kart</h2>
+      <h2 id="kartTitle">Driver &amp; kart</h2>
       <ol class="steps"><li class="done">1 · Mode</li><li class="done" id="kartStepTrack">2 · Track</li><li class="on">3 · Kart</li></ol>
     </header>
     <div class="kartPick">
+      <div class="garage">
       <div class="kartStage">
-        <canvas id="kartView" aria-label="Selected kart turning on a plinth"></canvas>
+        <canvas id="kartView" aria-label="Selected driver and kart rotating on a plinth"></canvas>
         <button type="button" class="arrow prev" id="kartPrev" aria-label="Previous kart">‹</button>
         <button type="button" class="arrow next" id="kartNext" aria-label="Next kart">›</button>
         <span class="stageNote" id="kartLoading">Loading kart…</span>
         <span class="lockNote" id="kartLock" hidden></span>
+      </div>
+      <div id="driverPick" role="radiogroup" aria-label="Driver"></div>
       </div>
       <div class="kartInfo">
         <span class="label" id="kartIndex">Kart 1 of 6</span>
@@ -1976,10 +2021,66 @@ const yeti = new THREE.Group(); yeti.position.set(0, 0.45, -0.35); body.add(yeti
 
 // Lofi driving the kart (lofi-kart.glb, built by blender/kart_build.py): toon shading + inverted-hull outlines.
 // Kart: "Golf Kart | DAE IGP | MoustacheKart" by Felicien Lebegge, CC BY 4.0, modified (credited on the menu).
-let kartKit = null, assignKarts = () => {}, dressLofi = root => root;
+// Seated GLBs use a common origin. Grip and seat measurements are in model space.
+const DRIVERS = {
+  lofi: { name: 'Lofi' },
+  chilly: { name: 'Chilly', seat: 0.47, grip: [0.33, 1.40, 0.54], pump: 1.64, light: 0.74 },
+  boulder: { name: 'Boulder', seat: 0.51, grip: [0.35, 1.41, 0.53], pump: 1.64, light: 0.60 },
+  wally: { name: 'Wally', seat: 0.49, grip: [0.34, 1.41, 0.55], pump: 1.64, light: 0.65 },
+  slush: { name: 'Slush', seat: 0.63, grip: [0.34, 1.37, 0.52], pump: 1.19, light: 0.63 }
+};
+const driverModels = new Map(), driverLoads = new Map();
+let kartKit = null, assignKarts = () => {}, dressLofi = root => root, loadDriver = () => {};
+function withDriver(root, id, fur) {
+  const model = driverModels.get(id);
+  if (!model) return dressLofi(root, fur);
+  const lofi = root.getObjectByName('Lofi'), wheel = root.getObjectByName('Kart_Steer');
+  if (!lofi || !wheel) return root;
+  const driver = model.clone(true), spec = DRIVERS[id], seat = lofi.parent;
+  seat.remove(lofi);
+  seat.add(driver);
+  root.userData.driver = id;
+  // The golf kart's steering pivot is at the foot of the column. Other pivots are at the hub.
+  const golf = wheel.position.y < 0.2;
+  const hub = golf ? new THREE.Vector3(0, 0.694, 0.423) : wheel.position.clone();
+  driver.position.set(0, 0.1 - spec.seat, golf ? 0.07 : 0.22);
+  // Fit each arm to the wheel on an independent pivot. Animation acts on the pivot
+  // so the neutral grip is restored after a boost, without modifying shared geometry.
+  for (const side of [-1, 1]) {
+    const arm = driver.getObjectByName(side < 0 ? 'Lofi_ArmR' : spec.name + '_ArmL');
+    const reach = new THREE.Vector3(...spec.grip); reach.x *= side;
+    const target = hub.clone();
+    const radius = golf ? 0.21 : Math.min(0.4, Math.max(0.24, wheel.geometry?.boundingBox?.max.x || 0.3));
+    target.x = side * radius;
+    target.y += 0.06;
+    const shoulder = arm.parent.position.clone().add(arm.position);
+    reach.sub(shoulder);
+    target.sub(driver.position).sub(shoulder);
+    const pivot = new THREE.Group();
+    pivot.name = side < 0 ? 'Raise' : 'Steer';
+    pivot.rotation.order = 'ZXY';
+    pivot.position.copy(arm.position);
+    arm.parent.add(pivot);
+    pivot.add(arm);
+    arm.position.set(0, 0, 0);
+    arm.scale.z = target.length() / reach.length();
+    reach.z *= arm.scale.z;
+    arm.quaternion.setFromUnitVectors(reach.normalize(), target.normalize());
+  }
+  return root;
+}
 function collectRig(root) {
   const rig = { root, head: root.getObjectByName('Lofi_Head'), arm: root.getObjectByName('Lofi_ArmR'),
     steer: root.getObjectByName('Kart_Steer'), wheels: [], pump: 0, spin: 0 };
+  if (root.userData.driver) {
+    rig.driver = DRIVERS[root.userData.driver];
+    const part = suffix => root.getObjectByName(rig.driver.name + '_' + suffix);
+    rig.arm = root.getObjectByName('Raise');
+    rig.left = root.getObjectByName('Steer');
+    rig.tailA = part('ScarfA'); rig.tailB = part('ScarfB');
+    rig.pom = part('Pom');
+    rig.flapL = part('FlapL'); rig.flapR = part('FlapR');
+  }
   if (rig.steer) {
     rig.steerAxis = new THREE.Vector3().fromArray(rig.steer.userData.axis || [0, 0.76, -0.65]).normalize();
     rig.steerRest = rig.steer.quaternion.clone();
@@ -2027,7 +2128,7 @@ function hueShifted(base, hue) {
   //   lofi-kart-model.txt  Lofi in the green MoustacheKart (blender/kart_build.py)
   //   pink-kart-model.txt  a yeti in the pink race kart, Mochi's ride (blender/pink_kart_build.py)
   //   kart-<red|blue|frame|vespa|candy|donut|berry|choc|mint>-model.txt  a yeti in each downloaded kart (blender/any_kart_build.py)
-  function toonify(root) {
+  function toonify(root, light = 1) {
     root.traverse(o => {
       if (!o.isMesh) return;
       const name = ((o.material && o.material.name) || '').replace(/\.\d+$/, '');
@@ -2038,6 +2139,7 @@ function hueShifted(base, hue) {
       if (map) {   // the green kart: keep its painted texture, toon-shade it
         map.encoding = THREE.sRGBEncoding;
         o.material = new THREE.MeshToonMaterial({ color: 0xffffff, map, gradientMap: grad });
+        o.material.color.setScalar(light);
         o.material.userData.kart = true;
       } else {     // the pink kart: flat colours
         o.material = new THREE.MeshToonMaterial({ color: o.material.color.clone(), gradientMap: grad });
@@ -2069,15 +2171,16 @@ function hueShifted(base, hue) {
   assignKarts = () => {
     if (!kartKit) return;
     const mine = loaded[settings.kart] ? settings.kart : 'green';
-    mount(car, dressLofi(loaded[mine].clone(true)));
+    const player = withDriver(loaded[mine].clone(true), car.mpDriver || settings.driver, settings.fur);
+    mount(car, player);
     car.kartId = mine; car.km = kartMods(mine);
-    setGhostModel(loaded[mine]);
+    setGhostModel(player);
     const taken = new Set([mine]);
     for (const c of ais) taken.add(c.ai.rival.kart);
     for (const c of ais) {
       if (c.mpHuman) {   // another player online: their kart and fur
         const kid = loaded[c.mpHuman.kart] ? c.mpHuman.kart : 'green';
-        mount(c, dressLofi(loaded[kid].clone(true), c.mpHuman.fur));
+        mount(c, withDriver(loaded[kid].clone(true), c.mpHuman.driver, c.mpHuman.fur));
         c.kartId = kid; c.km = kartMods(kid);
         continue;
       }
@@ -2099,6 +2202,22 @@ function hueShifted(base, hue) {
     kartView.id = null;   // the selector's turntable shows the newly loaded model
   };
   const ready = () => { if (!loaded.green) return; outlineMatRef = outlineMat; kartKit = loaded; assignKarts(); };
+  // Load each driver once, on demand. Use the original Lofi while a remote driver loads.
+  loadDriver = id => {
+    if (id === 'lofi' || !Object.hasOwn(DRIVERS, id) || driverLoads.has(id)) return;
+    const spec = DRIVERS[id];
+    const task = fetchGLB('driver-' + id + '-model.txt').then(g => {
+      driverModels.set(id, sharpen(toonify(g.scene, spec.light)));
+      if (settings.driver === id || car.mpDriver === id || ais.some(c => c.mpHuman?.driver === id)) assignKarts();
+    }).catch(e => {
+      console.warn('Driver unavailable', id, e);
+      const button = document.querySelector('[data-opt="driver"][data-val="' + id + '"]');
+      button.disabled = true;
+      button.title = spec.name + ' could not load. Reload to retry.';
+      if (settings.driver === id) { settings.driver = 'lofi'; saveSettings(); assignKarts(); }
+    }).finally(syncOptions);
+    driverLoads.set(id, task);
+  };
   // karts needed for the first race load first (yours and the rivals'); the rest follow once those are in
   const saved = (() => { try { return JSON.parse(localStorage.getItem('lofi-rally-settings') || '{}'); } catch (e) { return {}; } })();
   const FIRST = [...new Set(['green', saved.kart, 'blue', 'pink', 'red'])].filter(k => KART_FILES[k]);
@@ -2156,10 +2275,11 @@ const flakes = new THREE.Points(flakeGeo, new THREE.PointsMaterial({ color: 0xff
 flakes.frustumCulled = false; scene.add(flakes);
 
 // ---------- settings (remembered in this browser) ----------
-const settings = { mode: 'race', diff: 'normal', kart: 'green', fur: 'classic', muted: false, gfx: 'sharp', cam: 'normal', map: 'on', sens: 1, autoGas: true, lefty: false, music: 0.8, sfx: 1 };
+const settings = { mode: 'race', diff: 'normal', kart: 'green', driver: 'lofi', fur: 'classic', muted: false, gfx: 'sharp', cam: 'normal', map: 'on', sens: 1, autoGas: true, lefty: false, music: 0.8, sfx: 1 };
 // online race state (see the online section further down)
 const net = { ws: null, you: null, room: null, offset: 0, rtt: Infinity, racing: false, keys: new Map(), seq: 0, sendT: 0, host: false, note: '', err: false, grid: null };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('lofi-rally-settings') || '{}')); } catch (e) {}
+if (!Object.hasOwn(DRIVERS, settings.driver)) settings.driver = 'lofi';
 function saveSettings() { try { localStorage.setItem('lofi-rally-settings', JSON.stringify(settings)); } catch (e) {} }
 // ---------- progress: unlocks and medals, kept between visits ----------
 const progress = { wins: 0, cups: 0, cupPodiums: 0, medals: {} };
@@ -2381,6 +2501,12 @@ addEventListener('keydown', e => {
     else if (state.mode === 'menu' && !$('scrKart').hidden) $('start').click();
   }
   if (state.mode === 'menu' && !$('menu').hidden && !$('scrKart').hidden && !e.repeat) {
+    if (e.target.closest?.('#driverPick') && ['ArrowLeft','ArrowRight'].includes(e.code)) {
+      const choices = [...$('driverPick').querySelectorAll('button:enabled')];
+      const step = e.code === 'ArrowLeft' ? -1 : 1;
+      const next = choices[(choices.indexOf(e.target) + step + choices.length) % choices.length];
+      next.focus(); next.click(); return;
+    }
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') cycleKart(-1);
     if (e.code === 'ArrowRight' || e.code === 'KeyD') cycleKart(1);
     if (e.code === 'Escape' || e.code === 'Backspace') showMenu(menuParent('kart'));
@@ -2468,7 +2594,7 @@ function newKart(name, color, extra) {
     boost: 0, hop: 0, powder: false, vf: 0, vl: 0, steer: 0, steerVis: 0, lap: 1, progress: 0, lastIdx: 0, finish: null,
     speedMul: 1, bag: [], km: kartMods('green'), kartId: 'green', stuck: 0, ai: null, rig: null, vis: null, shield: 0, stall: 0, out: false, markD: 0 }, extra || {});
 }
-const car = newKart('Lofi', '#e5484d');
+const car = newKart(DRIVERS[settings.driver].name, '#e5484d');
 car.vis = { group: player, body, prim: [sled, yeti] };
 const ais = RIVALS.map(r => newKart(r.name, r.color, { ai: { skill: r.skill, lane: r.lane, phase: rnd() * TAU, rival: r } }));
 const karts = [car, ...ais];
@@ -3436,16 +3562,25 @@ function applyMode() {   // time trial: rivals sit out, no crystals, your best-l
 }
 const startBtn = $('start');
 // option rows on the menu: mode, rival difficulty, Lofi's kart, sound
+$('driverPick').innerHTML = Object.entries(DRIVERS).map(([id, d], index) =>
+  `<button type="button" role="radio" data-opt="driver" data-val="${id}"><i aria-hidden="true" style="--pos:${index * 25}%"></i>${d.name}</button>`
+).join('');
+loadDriver(settings.driver);
+function driverPending() { return settings.driver !== 'lofi' && !driverModels.has(settings.driver); }
 function syncOptions() {
   document.querySelectorAll('[data-opt]').forEach(b => {
     const on = settings[b.dataset.opt] === b.dataset.val;
+    if (b.dataset.opt === 'driver') b.tabIndex = on ? 0 : -1;
     b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
   });
   $('diffRow').hidden = settings.mode === 'trial';
   $('cupNote').hidden = settings.mode !== 'cup';
   const locked = !unlocked('kart', settings.kart);
-  startBtn.textContent = startBtn.disabled ? startBtn.textContent : locked ? '🔒 Locked' : net.room ? 'Use this kart' : settings.mode === 'trial' ? 'Start time trial' : settings.mode === 'cup' ? 'Start Snow Cup' : 'Start race';
+  startBtn.textContent = startBtn.disabled ? startBtn.textContent : driverPending() ? 'Loading driver…' : locked ? '🔒 Locked' : net.room ? 'Confirm selection' : settings.mode === 'trial' ? 'Start time trial' : settings.mode === 'cup' ? 'Start Snow Cup' : 'Start race';
   startBtn.classList.toggle('lockedBtn', locked);
+  startBtn.setAttribute('aria-disabled', String(locked || driverPending() || startBtn.disabled));
+  $('furRow').hidden = settings.driver !== 'lofi';
+  if (!net.racing) car.name = DRIVERS[settings.driver].name;
   document.querySelectorAll('.kartChips [data-val]').forEach(b => b.classList.toggle('locked', !unlocked('kart', b.dataset.val)));
   const chips = document.querySelector('.kartChips'), chip = chips && chips.querySelector('.on');
   if (chip && chips.scrollWidth > chips.clientWidth) chips.scrollTo({ left: chip.offsetLeft - chips.clientWidth / 2 + chip.offsetWidth / 2, behavior: 'smooth' });   // keep the chosen kart in the sideways row
@@ -3455,7 +3590,8 @@ document.querySelectorAll('[data-opt]').forEach(b => b.addEventListener('click',
   const k = b.dataset.opt, v = b.dataset.val;
   if (settings[k] === v) return;
   settings[k] = v; saveSettings();
-  if (k === 'kart') assignKarts();
+  if (k === 'driver') loadDriver(v);
+  if (k === 'kart' || k === 'driver') assignKarts();
   if (k === 'mode') applyMode();
   syncOptions();
 }));
@@ -3592,14 +3728,22 @@ function renderKartView(dt) {
     kv.cam.position.set(0, 2.5, 7.6); kv.cam.lookAt(0, 0.9, 0);
   }
   const id = settings.kart;
-  if (kv.id !== id + settings.fur) {
+  const key = [id, settings.driver, settings.fur].join('/');
+  if (kv.id !== key) {
     if (kv.model) kv.turn.remove(kv.model);
-    kv.model = kartKit && kartKit[id] ? dressLofi(kartKit[id].clone(true)) : null;
-    if (kv.model) { kv.turn.add(kv.model); kv.id = id + settings.fur; kv.turn.rotation.y = 0.6; }
+    kv.model = kartKit && kartKit[id] && !driverPending() ? withDriver(kartKit[id].clone(true), settings.driver, settings.fur) : null;
+    $('kartLoading').textContent = driverPending() ? 'Loading driver…' : 'Loading kart…';
+    if (kv.model) { kv.turn.add(kv.model); kv.id = key; kv.turn.rotation.y = 0.52; }
     $('kartLoading').hidden = !!kv.model;
   }
   const w = cv.clientWidth, h = cv.clientHeight;
   if (w !== kv.w || h !== kv.h) { kv.w = w; kv.h = h; kv.r.setSize(w, h, false); kv.cam.aspect = w / Math.max(1, h); kv.cam.updateProjectionMatrix(); }
+  if (settings.driver === 'lofi') {
+    kv.cam.position.z = 7.6; kv.cam.lookAt(0, 0.9, 0);
+  } else {
+    kv.cam.position.z = Math.max(id === 'blue' ? 8.45 : 7.8, 8.6 / Math.max(0.4, kv.cam.aspect));
+    kv.cam.lookAt(0, id === 'blue' ? 1.57 : 1.31, 0);
+  }
   kv.turn.rotation.y += dt * 0.55;
   kv.r.render(kv.scene, kv.cam);
 }
@@ -3658,9 +3802,10 @@ function startRun() {
   renderer.domElement.focus?.();
 }
 $('start').addEventListener('click', () => {
+  if (driverPending()) return;
   if (net.room) {   // online: the kart screen just sets your kart, then back to the lobby
     if (!unlocked('kart', settings.kart)) return;
-    netSend({ t: 'set', kart: settings.kart, fur: settings.fur }); return showMenu('online');
+    netSend({ t: 'set', kart: settings.kart, driver: settings.driver, fur: settings.fur }); return showMenu('online');
   }
   if (settings.mode === 'cup') { cup = null; startCupRace(); } else startRun();
 });
@@ -3795,7 +3940,30 @@ function poseKart(c, dt, time) {
     rig.head.rotation.y = -c.steerVis * 0.35 + (state.mode === 'menu' ? Math.sin(time * 0.7 + c.x) * 0.25 : 0);
     rig.head.rotation.x = Math.sin(time * 9) * 0.03 * clamp(Math.abs(c.vf) / 20, 0, 1);
   }
-  if (rig.arm) {  // fist pump while boosting
+  if (rig.driver) {
+    const speed = reduceMotion ? 0 : clamp(Math.abs(c.vf) / 34, 0, 1);
+    rig.pump += ((c.boost > 0 ? 1 : 0) - rig.pump) * Math.min(1, dt * 10);
+    const k = rig.pump, turn = c.steerVis;
+    rig.left.rotation.x = 0.095 * turn;
+    rig.arm.rotation.x = -0.095 * turn * (1 - k) - k * (rig.driver.pump + speed * 0.06 * Math.sin(time * 17));
+    rig.arm.rotation.z = 0.96 * k;
+    if (rig.tailA && rig.tailB) {
+      const lift = speed * 0.06 + k * 0.08;
+      rig.tailA.rotation.x = lift + speed * 0.06 * Math.sin(time * 11);
+      rig.tailB.rotation.x = lift + speed * 0.06 * Math.sin(time * 11 - 1.15);
+      rig.tailA.rotation.y = rig.tailB.rotation.y = -0.15 * turn * speed;
+    }
+    if (rig.pom) {
+      rig.pom.rotation.x = speed * 0.14 * Math.sin(time * 10) - 0.33 * k;
+      rig.pom.rotation.z = 0.23 * turn;
+    }
+    if (rig.flapL && rig.flapR) {
+      const wind = speed * (0.12 + 0.08 * Math.sin(time * 12)) + 0.22 * k;
+      rig.flapL.rotation.x = rig.flapR.rotation.x = wind;
+      rig.flapL.rotation.z = wind * 0.63 + 0.115 * turn;
+      rig.flapR.rotation.z = -wind * 0.63 + 0.115 * turn;
+    }
+  } else if (rig.arm) {  // fist pump while boosting
     rig.pump += ((c.boost > 0 ? 1 : 0) - rig.pump) * Math.min(1, dt * 10);
     const k = rig.pump;
     rig.arm.rotation.x = -2.5 * k + Math.sin(time * 18) * 0.12 * k;
@@ -4066,6 +4234,7 @@ function netSetupSlots(room) {
   const aiCount = 4 - humans.length;
   net.keys.clear(); net.host = room.host === net.you;
   const me = humans.find(p => p.id === net.you);
+  car.mpDriver = me?.driver;
   car.color = me ? me.color : '#e5484d'; car.name = me ? me.name : 'Lofi';
   net.keys.set('p' + net.you, car);
   ais.forEach((c, k) => {
@@ -4078,6 +4247,7 @@ function netSetupSlots(room) {
     } else {             // another player
       const p = others[k - aiCount];
       if (!p) { c.out = true; c.vis.group.visible = false; return; }
+      loadDriver(p.driver);
       c.mpHuman = p; c.aiKey = null; c.name = p.name; c.color = p.color;
       c.net = { key: 'p' + p.id, buf: [] };
       setTag(c, p.name + (p.addr ? ' ✓' : ''), p.color);
@@ -4088,7 +4258,8 @@ function netSetupSlots(room) {
 }
 function netTeardown() {   // back to single player: rivals are rivals again
   net.keys.clear();
-  car.color = '#e5484d'; car.name = 'Lofi';
+  car.mpDriver = null;
+  car.color = '#e5484d'; car.name = DRIVERS[settings.driver].name;
   for (const c of ais) {
     c.net = null; c.aiKey = null;
     if (c.mpHuman || c.name !== c.ai.rival.name) { c.mpHuman = null; c.name = c.ai.rival.name; c.color = c.ai.rival.color; setTag(c, c.name, c.color); }
@@ -4175,10 +4346,11 @@ function renderLobby() {
   }
   const r = net.room, host = r.host === net.you, me = r.players.find(p => p.id === net.you) || {};
   $('onRoomCode').textContent = r.code;
+  for (const p of r.players) loadDriver(p.driver);
   const ai = Array.from({ length: 4 - r.players.length }, (_, k) => RIVALS[k]);
   $('onPlayers').innerHTML = r.players.map(p => `<li class="${p.id === net.you ? 'me' : ''}"><span class="dot" style="background:${p.color}"></span>` +
     `<span>${p.name.replace(/[<&]/g, '')}${p.id === r.host ? ' 👑' : ''}${p.id === net.you ? ' <small>(you)</small>' : ''}${p.addr ? ` <small title="${p.addr}">✓ Sui ${p.addr.slice(0, 6)}…</small>` : ''}</span>` +
-    `<small>${(KARTS[p.kart] || KARTS.green).name}</small><span class="st ${p.ready || p.id === r.host ? 'ok' : ''}">${p.id === r.host ? 'HOST' : p.ready ? 'READY' : 'NOT READY'}</span></li>`).join('') +
+    `<small>${DRIVERS[p.driver]?.name || 'Lofi'} · ${(KARTS[p.kart] || KARTS.green).name}</small><span class="st ${p.ready || p.id === r.host ? 'ok' : ''}">${p.id === r.host ? 'HOST' : p.ready ? 'READY' : 'NOT READY'}</span></li>`).join('') +
     ai.map(rv => `<li class="ai"><span class="dot" style="background:${rv.color}"></span><span>${rv.name} <small>(rival)</small></span><small>${KARTS[rv.kart].name}</small><span class="st">AI</span></li>`).join('');
   $('onTrack').value = r.track; $('onDiff').value = r.diff;
   $('onTrack').disabled = $('onDiff').disabled = !host || r.state !== 'lobby';
@@ -4199,7 +4371,7 @@ async function netEnter(kind) {
   if (kind === 'join' && !/^[A-Z]{4}$/.test(code)) return netNote('Room codes are 4 letters.', true);
   netNote('Connecting…');
   try { await netConnect(); } catch (e) { return netNote(e.message, true); }
-  netSend({ t: kind, code, name, kart: unlocked('kart', settings.kart) ? settings.kart : 'green', fur: settings.fur, addr: zk.session ? zk.session.address : '', track: currentTrack });
+  netSend({ t: kind, code, name, kart: unlocked('kart', settings.kart) ? settings.kart : 'green', driver: settings.driver, fur: settings.fur, addr: zk.session ? zk.session.address : '', track: currentTrack });
 }
 $('onBack').addEventListener('click', () => { if (net.room) netLeave(); showMenu('home'); });
 $('onCreate').addEventListener('click', () => netEnter('create'));
