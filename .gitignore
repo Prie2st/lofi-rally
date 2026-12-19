@@ -17,3 +17,6 @@ node_modules/
 
 # Move build output
 move/build/
+
+# Walrus Site build output (node scripts/walrus-site.mjs)
+walrus-site/

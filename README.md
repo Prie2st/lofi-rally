@@ -46,9 +46,16 @@ Choose a preset in **Settings → Graphics**.
     one full lap of distance, ends where it started), then signs an attestation. The contract only accepts results with a
     valid ed25519 signature from that key, for the transaction's sender, once (nonce), before it expires.
   - **Soulbound trophy NFTs** (Display V2): Gold medal, Track record and Snow Cup champion, minted straight to the player.
+  - **Daily challenge drawn by `sui::random`** (`daily` module): once per UTC day a number from Sui's random beacon picks
+    the day's track, kart and weather, so nobody (not even the game server) can choose an easy challenge. The server
+    sends the draw for the first player of the day; anyone can check it on chain.
   - Source and unit tests in `move/` (`sui move test`).
 - **Walrus**: every leaderboard lap's ghost replay is stored on Walrus; the leaderboard's 👻 Race button downloads it from a
-  Walrus aggregator so you can race anyone on the board.
+  Walrus aggregator so you can race anyone on the board. The 🔗 button (and "Challenge a friend" after a saved lap) makes
+  a link such as `/?ghost=<blob id>` that opens straight into a race against that exact replay.
+- **SuiNS**: players who set a `.sui` name see it on the leaderboard instead of their address.
+- **Walrus Site**: `node scripts/walrus-site.mjs` builds `walrus-site/` (the page and its public assets, pointed at the
+  game server for sign-in, rooms and the leaderboard), ready for `site-builder deploy ./walrus-site --epochs 30`.
 - **zkLogin + gasless**: players sign in with Google (zkLogin via Shinami) and Shinami Gas Station sponsors every
   transaction, so nobody needs SUI or a wallet extension.
 

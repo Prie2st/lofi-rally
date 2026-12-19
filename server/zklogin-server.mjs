@@ -21,6 +21,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { chainConfig, handleLap, handleCup, handleSponsor } from './chain.mjs';
+import { currentDaily } from './daily.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -144,11 +145,27 @@ function warmStatic() {
     .then(() => console.log(`warmed ${files.length} static files in ${((Date.now() - t0) / 1000).toFixed(1)} s`));
 }
 
+// the game can also be served from elsewhere (its Walrus Site): those pages may call the API across origins
+const ALLOW = (process.env.ALLOW_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+const allowedOrigin = o => !!o && (ALLOW.includes(o) || /^https:\/\/[a-z0-9-]+\.wal\.app$/.test(o) || /^http:\/\/(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d+)?$/.test(o));
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname.startsWith('/api/') && allowedOrigin(req.headers.origin)) {
+    res.setHeader('Access-Control-Allow-Origin', req.headers.origin); res.setHeader('Vary', 'Origin');
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' });
+      return res.end();
+    }
+  }
   try {
     if (url.pathname === '/api/config' && req.method === 'GET') {
       return send(res, 200, { googleClientId: GOOGLE_CLIENT_ID, network: NETWORK, ready: !!(KEY && GOOGLE_CLIENT_ID), chain: chainConfig() });
+    }
+    // today's daily challenge, drawn by sui::random (rolled here first if nobody has drawn today yet)
+    if (url.pathname === '/api/daily' && req.method === 'GET') {
+      const d = await currentDaily().catch(e => { console.warn('daily:', e.message); return null; });
+      return d ? send(res, 200, d) : send(res, 503, { error: 'The on-chain daily draw is not set up' });
     }
     // on-chain leaderboard: checked laps (ghost stored on Walrus) and cup wins get a signed result; Shinami pays the gas
     if (['/api/lap', '/api/cup', '/api/sponsor'].includes(url.pathname)) {

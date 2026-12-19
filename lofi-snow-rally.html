@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f2233">
 <title>Yeti Slide</title>
+<meta name="lofi-api" content="">
 <meta name="claude:search" content="A 3D kart racing prototype in the browser: a cartoon yeti drives a green kart around a snowy mountain trail. Pick a wide snow trail, a figure-eight kit circuit with a bridge, or a hilly 3.3 km circuit lined with pine trees, race three AI yeti rivals, each in their own kart, bounce off barriers, grab ice-crystal power-ups (cocoa boost, homing snowball, ice patch, snow shield), nail a rocket start, chase your best-lap ghost in time trial, pick from six karts (golf kart, pink racer, red wing kart, blue cartoon cruiser, pro frame kart, scooter kart) and rival difficulty, all with a synthesised lofi soundtrack and sound effects, drift through corners to charge a speed boost, and finish on a results screen. Low-poly snowy forest, toon-shaded characters with black outlines, a mini-map and speedometer. Similar to arcade kart racers.">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -308,11 +309,17 @@ body.touch .meter{width:110px;}
 .boardTabs button{flex:1;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:rgba(255,255,255,.06);color:var(--snow);font-weight:700;font-size:13px;}
 .boardTabs button.on{border-color:var(--gold);background:rgba(255,197,61,.14);}
 .gboard{list-style:none;margin:0;padding:0;display:grid;gap:5px;max-height:46vh;overflow-y:auto;}
-.gboard li{display:grid;grid-template-columns:2.2em 1fr auto auto;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14px;font-variant-numeric:tabular-nums;}
+.gboard li{display:grid;grid-template-columns:2.2em 1fr auto auto auto;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14px;font-variant-numeric:tabular-nums;}
 .gboard li.me{outline:2px solid var(--gold);background:rgba(255,197,61,.12);}
 .gboard .rk{font-family:var(--font-display);}
 .gboard small{color:var(--muted);}
 .gboard button{padding:5px 10px;border-radius:8px;border:1px solid rgba(124,196,232,.6);background:rgba(124,196,232,.14);color:var(--snow);font-size:12px;font-weight:700;}
+.challengeCard{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;width:min(560px,calc(100vw - 24px));box-sizing:border-box;}
+.challengeCard[hidden]{display:none;}
+.challengeCard button{font-size:14px;padding:7px 14px;}
+.dailyCard a{color:#fff;}
+.sns{color:var(--gold);font-weight:700;}
+#chainToast button{pointer-events:auto;margin-left:8px;padding:4px 10px;border-radius:10px;border:2px solid var(--navy);background:var(--gold);color:var(--navy);font-weight:700;font-size:12px;}
 .gboard .empty{grid-template-columns:1fr;color:var(--muted);}
 .trophyShelf{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted);}
 .trophyShelf figure{margin:0;display:grid;justify-items:center;gap:3px;font-size:11px;color:#d6e6f2;}
@@ -1135,6 +1142,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 </div>
 
 <div id="menu">
+<div class="dailyCard challengeCard" id="challenge" hidden aria-live="polite"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <symbol id="flag" viewBox="0 0 48 48">
@@ -4019,6 +4027,7 @@ function physics(c, dt, inp) {
 
 // ---------- HUD ----------
 const $ = id => document.getElementById(id);
+const API = ((document.querySelector('meta[name="lofi-api"]') || {}).content || '').replace(/\/$/, '');   // game server, when the page is hosted elsewhere
 const hud = { gauge: $('gFill'), dash: $('dash'), pips: $('lapPips'), board: $('board'), time: $('time'), best: $('best'), lap: $('lapNo'), last: $('last'), speed: $('speed'), fill: $('driftFill'), dlabel: $('driftLabel'), surface: $('surface'), msg: $('msg'), pos: $('pos') };
 function fmt(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(2).padStart(5, '0')}`; }
 function flash(html, dur, small) { hud.msg.classList.toggle('signal', /^(1|2|3|GO!)$/.test(html)); hud.msg.innerHTML = html; hud.msg.style.fontSize = small ? 'clamp(28px,6vw,52px)' : ''; state.msgT = dur; }
@@ -5004,7 +5013,7 @@ function netNote(msg, err) { net.note = msg; net.err = !!err; renderLobby(); }
 function netConnect() {
   if (net.ws && net.ws.readyState <= 1) return Promise.resolve();
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    const ws = new WebSocket((API ? API.replace(/^http/, 'ws') : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host) + '/ws');
     net.ws = ws;
     ws.onopen = () => { for (let k = 0; k < 5; k++) setTimeout(() => netSend({ t: 'time', c: Date.now() }), k * 120); resolve(); };
     ws.onerror = () => reject(new Error('Could not reach the game server'));
@@ -5394,11 +5403,25 @@ const DAILY_CONDS = {
   blizzard: { label: 'Blizzard', desc: 'Thick snow and fog. Learn the corners.', grip: 0.9, top: 1, acc: 1 },
   night: { label: 'Night run', desc: 'Race by headlight under the stars.', grip: 1, top: 1, acc: 1 },
 };
+// Today's pick comes from lofi_rally::daily on Sui: a number drawn once a day by sui::random (server/daily.mjs makes
+// sure it is drawn). Without the game server it falls back to a hash of the date.
+let dailyChain = null, dailyPending = true;
 function dailyDef(d = new Date()) {
-  const ymd = d.toISOString().slice(0, 10).replace(/-/g, '');
-  let h = 2166136261; for (const ch of 'lofi' + ymd) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const ymd = d.toISOString().slice(0, 10).replace(/-/g, ''), day = Math.floor(d.getTime() / 86400000);
+  const onChain = !!(dailyChain && dailyChain.day === day);
+  let h = 2166136261;
+  if (onChain) h = Number(BigInt(dailyChain.seed) & 0xffffffffn);   // keep in step with dailyTrack in server/daily.mjs
+  else for (const ch of 'lofi' + ymd) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
   const track = ['snow', 'bridge', 'circuit'][h % 3], kart = ['green', 'pink', 'red', 'blue', 'frame'][(h >>> 4) % 5], cond = Object.keys(DAILY_CONDS)[(h >>> 8) % 4];
-  return { ymd, track, kart, cond, key: `d${ymd}:${track}` };
+  return { ymd, track, kart, cond, key: `d${ymd}:${track}`, onChain, tx: onChain ? dailyChain.tx : '' };
+}
+async function loadDailyDraw() {
+  try {
+    const r = await fetch(API + '/api/daily', { cache: 'no-store' });
+    if (r.ok) { const d = await r.json(); if (d && d.seed != null) dailyChain = d; }
+  } catch (e) {}
+  dailyPending = false;
+  if (!state.daily) renderDaily();
 }
 const COND_DEFAULT = { grip: 1, top: 1, acc: 1 };
 let headlight = null, condSaved = null;
@@ -5419,13 +5442,16 @@ function applyCond(id) {
   }
 }
 function renderDaily() {
+  if (dailyPending) { $('dailyCard').innerHTML = '<span>🎲 Drawing today\'s challenge on Sui…</span>'; return; }
   const d = dailyDef(), c = DAILY_CONDS[d.cond], left = 24 - new Date().getUTCHours();
   let best = null; try { best = parseFloat(localStorage.getItem('lofi-rally-best-' + d.key)); } catch (e) {}
-  $('dailyCard').innerHTML = `<span>❄️ <b>Daily challenge</b> · ${TRACKS[d.track].name} · ${(KARTS[d.kart] || KARTS.green).name} · <b>${c.label}</b><br><small>${c.desc} ${best ? 'Your best today: ' + fmt(best) + '. ' : ''}New challenge in ${left} h.</small></span>` +
+  $('dailyCard').innerHTML = `<span>❄️ <b>Daily challenge</b> · ${TRACKS[d.track].name} · ${(KARTS[d.kart] || KARTS.green).name} · <b>${c.label}</b><br><small>${c.desc} ${best ? 'Your best today: ' + fmt(best) + '. ' : ''}New challenge in ${left} h.</small>` +
+    (d.onChain ? `<br><small>🎲 Drawn on Sui by <code>sui::random</code>${d.tx ? ` · <a href="https://suiscan.xyz/testnet/tx/${d.tx}" target="_blank" rel="noopener">see the draw</a>` : ''}</small>` : '') + `</span>` +
     `<button type="button" class="go" id="dailyGo">Play</button>`;
   $('dailyGo').addEventListener('click', () => startDaily());
 }
 async function startDaily(ghostData) {
+  if (dailyPending) return;
   const d = dailyDef();
   if (!state.daily) state.dailyPrev = { kart: settings.kart, mode: settings.mode };
   state.daily = d;
@@ -5456,7 +5482,7 @@ const zk = { cfg: null, session: null, busy: false, msg: '', err: false };
 const suiLib = () => Promise.all([import(SUI_SDK + '/keypairs/ed25519'), import(SUI_SDK + '/zklogin')]);
 async function zkConfig() {
   if (zk.cfg !== null) return zk.cfg;
-  try { const r = await fetch('/api/config', { cache: 'no-store' }); zk.cfg = r.ok ? await r.json() : false; } catch (e) { zk.cfg = false; }
+  try { const r = await fetch(API + '/api/config', { cache: 'no-store' }); zk.cfg = r.ok ? await r.json() : false; } catch (e) { zk.cfg = false; }
   return zk.cfg;
 }
 async function suiEpoch() {
@@ -5479,7 +5505,8 @@ function renderAcct() {
   box.hidden = !usable && !zk.session;
   if (zk.session) {
     const a = zk.session.address;
-    txt.innerHTML = `Signed in${zk.session.name ? ' as <b>' + zk.session.name.replace(/[<&]/g, '') + '</b>' : ''} · Sui wallet <code title="${a}">${a.slice(0, 6)}…${a.slice(-4)}</code> (testnet)`;
+    txt.innerHTML = `Signed in${zk.session.name ? ' as <b>' + zk.session.name.replace(/[<&]/g, '') + '</b>' : ''} · Sui wallet <code>${whoHtml(a)}</code> (testnet)`;
+    if (!suiNames.has(a)) resolveNames([a]).then(() => { if (suiNames.get(a)) renderAcct(); });
     btn.textContent = 'Sign out'; btn.className = 'ghost';
   } else {
     txt.innerHTML = zk.busy ? 'Signing in… creating your Sui wallet and proof' : zk.msg ? `<span class="${zk.err ? 'err' : ''}">${zk.msg}</span>` : 'Sign in with Google to get your own Sui wallet (testnet), no seed phrase needed.';
@@ -5515,13 +5542,13 @@ async function zkFinish() {   // back from Google with #id_token=… in the addr
       .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status); return d; });
     const [{ Ed25519Keypair }, { getExtendedEphemeralPublicKey, jwtToAddress }] = await suiLib();
     const kp = Ed25519Keypair.fromSecretKey(pending.sk);
-    const w = await post('/api/zklogin/wallet', { jwt });
+    const w = await post(API + '/api/zklogin/wallet', { jwt });
     // work out the salt as a number, and check it gives the address Shinami reported
     const tries = /^\d+$/.test(w.salt) ? [BigInt(w.salt)] : [b64ToBig(w.salt, false), b64ToBig(w.salt, true)];
     let salt = null;
     for (const t of tries) for (const legacy of [false, true]) { try { if (!salt && jwtToAddress(jwt, t, legacy) === w.address) salt = t; } catch (e) {} }
     if (salt == null) throw new Error('the wallet address did not check out');
-    const p = await post('/api/zklogin/proof', { jwt, maxEpoch: String(pending.maxEpoch),
+    const p = await post(API + '/api/zklogin/proof', { jwt, maxEpoch: String(pending.maxEpoch),
       extendedEphemeralPublicKey: String(getExtendedEphemeralPublicKey(kp.getPublicKey())), jwtRandomness: pending.randomness, salt: salt.toString() });
     const claims = JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
     zk.session = { address: w.address, salt: salt.toString(), maxEpoch: pending.maxEpoch, sk: pending.sk, proof: p.zkProof,
@@ -5563,7 +5590,8 @@ const toast = { t: 0, el: null };
 function chainToast(msg, secs) {
   toast.el = toast.el || $('chainToast');
   toast.el.innerHTML = msg; toast.el.style.opacity = '1'; clearTimeout(toast.t);
-  if (secs) toast.t = setTimeout(() => { toast.el.style.opacity = '0'; }, secs * 1000);
+  toast.el.style.pointerEvents = msg.includes('<button') ? 'auto' : 'none';
+  if (secs) toast.t = setTimeout(() => { toast.el.style.opacity = '0'; toast.el.style.pointerEvents = 'none'; }, secs * 1000);
 }
 // build -> sponsor -> sign -> execute; returns the transaction digest
 async function chainCall(fn, args) {
@@ -5574,7 +5602,7 @@ async function chainCall(fn, args) {
   const clock = tx.sharedObjectRef({ objectId: '0x6', initialSharedVersion: 1, mutable: false });
   tx.moveCall({ target: `${cfg.packageId}::rally::${fn}`, arguments: [rally, ...args(tx), clock] });
   const kind = await tx.build({ onlyTransactionKind: true });
-  const sp = await apiPost('/api/sponsor', { txKind: b64(kind), sender: zk.session.address });
+  const sp = await apiPost(API + '/api/sponsor', { txKind: b64(kind), sender: zk.session.address });
   const userSig = await zkSign(unb64(sp.txBytes));
   const d = await gql('mutation($t: String!, $s: [String!]!) { executeTransaction(transactionDataBcs: $t, signatures: $s) { effects { status digest } } }',
     { t: sp.txBytes, s: [userSig, sp.signature] });
@@ -5586,21 +5614,35 @@ async function chainLap(track, lapTime, rec) {
   if (!chain() || !zk.session) return;
   chainToast('⛓️ Saving your lap to Sui…');
   try {
-    const a = await apiPost('/api/lap', { address: zk.session.address, track, lapMs: Math.round(lapTime * 1000), kart: settings.kart, name: myName(), ghost: rec });
+    const a = await apiPost(API + '/api/lap', { address: zk.session.address, track, lapMs: Math.round(lapTime * 1000), kart: settings.kart, name: myName(), ghost: rec });
     await chainCall('submit_lap', tx => [tx.pure.string(a.track), tx.pure.u64(a.lapMs), tx.pure.string(a.kart), tx.pure.string(a.name), tx.pure.string(a.ghost),
       tx.pure.u8(a.medal), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
     const rank = (await readBoards())[track].findIndex(e => e.player === zk.session.address) + 1;
-    chainToast(rank ? `✅ On the global leaderboard: <b>#${rank}</b>${a.medal ? ' · 🥇 trophy' : ''}${rank === 1 ? ' · 🏆 record trophy' : ''}` : '✅ Lap saved on Sui', 5);
+    const share = `<button type="button" data-shareblob="${a.ghost}" data-ms="${a.lapMs}" data-track="${a.track}">🔗 Challenge a friend</button>`;
+    chainToast((rank ? `✅ On the global leaderboard: <b>#${rank}</b>${a.medal ? ' · 🥇 trophy' : ''}${rank === 1 ? ' · 🏆 record trophy' : ''}` : '✅ Lap saved on Sui') + share, 9);
   } catch (e) { chainToast('⚠️ Lap not saved on chain: ' + String(e.message || e).slice(0, 80), 6); }
 }
 async function chainCup() {
   if (!chain() || !zk.session) return;
   try {
-    const a = await apiPost('/api/cup', { address: zk.session.address, name: myName() });
+    const a = await apiPost(API + '/api/cup', { address: zk.session.address, name: myName() });
     await chainCall('claim_cup', tx => [tx.pure.string(a.name), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
     chainToast('🏆 Snow Cup trophy minted to your Sui wallet', 5);
   } catch (e) { chainToast('⚠️ Cup trophy not minted: ' + String(e.message || e).slice(0, 80), 6); }
 }
+// SuiNS: show a player's .sui name instead of their address when they have set one
+const suiNames = new Map();
+async function resolveNames(addrs) {
+  const todo = [...new Set(addrs)].filter(a => a && !suiNames.has(a)).slice(0, 50);
+  if (!todo.length) return;
+  try {
+    const d = await gql('query($k: [AddressKey!]!) { multiGetAddresses(keys: $k) { address defaultNameRecord { domain } } }', { k: todo.map(address => ({ address })) });
+    for (const a of d.multiGetAddresses || []) if (a) suiNames.set(a.address, (a.defaultNameRecord && a.defaultNameRecord.domain) || '');
+  } catch (e) {}
+  for (const a of todo) if (!suiNames.has(a)) suiNames.set(a, '');
+}
+const shortAddr = a => a.slice(0, 6) + '…' + a.slice(-4);
+const whoHtml = a => suiNames.get(a) ? `<span class="sns" title="${a}">${suiNames.get(a).replace(/[<&]/g, '')}</span>` : `<span title="${a}">${shortAddr(a)}</span>`;
 async function readBoards() {
   const cfg = chain(); const out = { snow: [], bridge: [], circuit: [] };
   if (!cfg) return out;
@@ -5624,10 +5666,12 @@ async function renderBoard() {
   if (!boardCache) list.innerHTML = '<li class="empty">Loading from Sui…</li>';
   try { boardCache = await readBoards(); } catch (e) { list.innerHTML = `<li class="empty">Could not read the leaderboard: ${String(e.message).slice(0, 80)}</li>`; return; }
   const key = boardTrack === 'daily' ? dailyDef().key : boardTrack;
+  await resolveNames(Object.values(boardCache).flat().map(e => e.player));
   const rows = boardCache[key] || [], me = zk.session && zk.session.address, gold = TRACKS[boardTrack] ? TRACKS[boardTrack].medals[0] * 1000 : -1;
   list.innerHTML = rows.length ? rows.map((e, i) => `<li class="${e.player === me ? 'me' : ''}"><span class="rk">${i + 1}</span>` +
-    `<span>${e.name.replace(/[<&]/g, '')}${e.player === me ? ' <small>(you)</small>' : ''} <small>${(KARTS[e.kart] || KARTS.green).name} · ${e.player.slice(0, 6)}…</small></span>` +
-    `<span>${e.lapMs <= gold ? '🥇 ' : ''}${fmt(e.lapMs / 1000)}</span><button type="button" data-ghost="${i}">👻 Race</button></li>`).join('')
+    `<span>${e.name.replace(/[<&]/g, '')}${e.player === me ? ' <small>(you)</small>' : ''} <small>${(KARTS[e.kart] || KARTS.green).name} · ${whoHtml(e.player)}</small></span>` +
+    `<span>${e.lapMs <= gold ? '🥇 ' : ''}${fmt(e.lapMs / 1000)}</span><button type="button" data-ghost="${i}">👻 Race</button>` +
+    `<button type="button" data-share="${i}" title="Copy a link that challenges a friend to race this ghost" aria-label="Share challenge link">🔗</button></li>`).join('')
     : '<li class="empty">No laps yet. Set one in Time Trial while signed in with Google, and it lands here.</li>';
   const shelf = $('trophyShelf');
   if (!zk.session) { shelf.innerHTML = 'Sign in with Google to put your laps on the board and earn trophies.'; return; }
@@ -5643,18 +5687,64 @@ async function raceGhost(i) {   // download the lap's replay from Walrus and rac
   $('gboard').querySelectorAll('button')[i].textContent = 'Loading…';
   try {
     const g = await fetch(`${cfg.aggregator}/v1/blobs/${e.ghost}`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-    if (boardTrack === 'daily') return startDaily({ time: g.time, s: g.s });
-    settings.mode = 'trial'; saveSettings();
-    if (currentTrack !== boardTrack) await selectTrack(boardTrack);
-    ghost.data = { time: g.time, s: g.s };
-    startRun();
-    flash(`GHOST: ${e.name.toUpperCase()}<small>${fmt(e.lapMs / 1000)} · loaded from Walrus</small>`, 2.2);
+    await raceGhostData(boardTrack, { time: g.time, s: g.s }, e.name, e.lapMs);
   } catch (err) { $('gboard').querySelectorAll('button')[i].textContent = 'Failed'; }
+}
+async function raceGhostData(track, g, name, lapMs) {
+  if (track === 'daily') return startDaily(g);
+  settings.mode = 'trial'; saveSettings();
+  if (currentTrack !== track) await selectTrack(track);
+  ghost.data = g;
+  startRun();
+  flash(`GHOST: ${name.toUpperCase()}<small>${fmt(lapMs / 1000)} · loaded from Walrus</small>`, 2.2);
+}
+// ----- ghost challenge links: ?ghost=<Walrus blob id>&by=<name> lets a friend race that exact lap -----
+const WALRUS_AGG = 'https://aggregator.walrus-testnet.walrus.space';
+const trackLabel = k => TRACKS[k] ? TRACKS[k].name : /^d\d{8}:/.test(k) ? 'the daily challenge' : k;
+function ghostLink(blob, name) {
+  const u = new URL(location.href.split(/[?#]/)[0]);
+  u.searchParams.set('ghost', blob); if (name) u.searchParams.set('by', name.slice(0, 18));
+  return u.toString();
+}
+async function shareGhost(blob, name, lapMs, track) {
+  const url = ghostLink(blob, name), text = `Can you beat ${name}'s ${fmt(lapMs / 1000)} on ${trackLabel(track)} in Yeti Slide?`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'Yeti Slide ghost challenge', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); chainToast('🔗 Challenge link copied. Send it to a friend!', 3.5); }
+  catch (e) { window.prompt('Copy this challenge link:', url); }
+}
+async function openChallenge() {
+  const q = new URLSearchParams(location.search), blob = q.get('ghost');
+  if (!blob) return;
+  q.delete('ghost'); const by = (q.get('by') || 'A friend').replace(/[<&>"]/g, '').slice(0, 18) || 'A friend'; q.delete('by');
+  history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '') + location.hash);
+  const card = $('challenge'), done = html => { card.innerHTML = html + '<button type="button" class="ghost" id="chNo" aria-label="Dismiss">✕</button>'; $('chNo').onclick = () => { card.hidden = true; }; };
+  card.hidden = false; card.innerHTML = `<span>👻 Loading ${by}'s ghost from Walrus…</span>`;
+  try {
+    if (!/^[A-Za-z0-9_-]{20,100}$/.test(blob)) throw new Error('bad link');
+    const agg = (chain() && chain().aggregator) || WALRUS_AGG;
+    const g = await fetch(`${agg}/v1/blobs/${blob}`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    if (!g || g.game !== 'lofi-snow-rally' || !Array.isArray(g.s) || !(g.time > 0)) throw new Error('not a ghost from this game');
+    const daily = /^d\d{8}:/.test(g.track || '');
+    if (daily && g.track !== dailyDef().key) throw new Error('that daily challenge is over');
+    const track = daily ? 'daily' : g.track;
+    if (!daily && !TRACKS[track]) throw new Error('unknown track');
+    done(`<span>👻 <b>${by}</b> challenges you: beat <b>${fmt(g.time)}</b> on ${daily ? "today's daily challenge" : TRACKS[track].name}<br><small>Their lap replay is stored on Walrus. Race it as a ghost in Time Trial.</small></span>` +
+      `<button type="button" class="go" id="chGo">Race</button>`);
+    $('chGo').onclick = async () => { $('chGo').disabled = true; await bootReady; card.hidden = true; raceGhostData(track, { time: g.time, s: g.s }, by, g.time * 1000); };
+  } catch (e) { done(`<span>⚠️ Could not load that ghost: ${String(e.message || e).slice(0, 60)}</span>`); }
 }
 $('toBoard').addEventListener('click', () => showMenu('board'));
 $('boardBack').addEventListener('click', () => showMenu(menuMain));
 document.querySelectorAll('[data-board]').forEach(b => b.addEventListener('click', () => { boardTrack = b.dataset.board; renderBoard(); }));
-$('gboard').addEventListener('click', e => { const b = e.target.closest('[data-ghost]'); if (b) raceGhost(+b.dataset.ghost); });
+$('gboard').addEventListener('click', e => {
+  const b = e.target.closest('[data-ghost]'); if (b) return raceGhost(+b.dataset.ghost);
+  const s = e.target.closest('[data-share]'), key = boardTrack === 'daily' ? dailyDef().key : boardTrack;
+  const row = s && boardCache && boardCache[key] && boardCache[key][+s.dataset.share];
+  if (row) shareGhost(row.ghost, row.name, row.lapMs, key);
+});
+$('chainToast').addEventListener('click', e => { const b = e.target.closest('[data-shareblob]'); if (b) shareGhost(b.dataset.shareblob, myName(), +b.dataset.ms, b.dataset.track); });
 $('acctBtn').addEventListener('click', () => {
   if (zk.session) { zk.session = null; try { localStorage.removeItem(ZK_STORE); } catch (e) {} zk.msg = 'Signed out.'; zk.err = false; renderAcct(); }
   else zkSignIn();
@@ -5663,6 +5753,8 @@ $('acctBtn').addEventListener('click', () => {
   try { const s = JSON.parse(localStorage.getItem(ZK_STORE) || 'null'); if (s && s.address) zk.session = s; } catch (e) {}
   await zkConfig();
   renderAcct();
+  loadDailyDraw();
+  openChallenge();
   const invite = new URLSearchParams(location.search).get('room');
   if (invite && /^[A-Za-z]{4}$/.test(invite)) { $('onCode').value = invite.toUpperCase(); showMenu('online'); }
   await zkFinish();
@@ -5672,7 +5764,7 @@ $('acctBtn').addEventListener('click', () => {
 })();
 
 showMenu('home');
-selectTrack('snow').then(() => { startBtn.disabled = false; applyMode(); syncOptions(); refreshBests(); bootCheck(); });
+const bootReady = selectTrack('snow').then(() => { startBtn.disabled = false; applyMode(); syncOptions(); refreshBests(); bootCheck(); });
 requestAnimationFrame(frame);
 })();
 </script>

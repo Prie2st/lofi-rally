@@ -8,6 +8,7 @@
 //   WALRUS_PUBLISHER, WALRUS_AGGREGATOR   optional, default to the public testnet ones
 import crypto from 'node:crypto';
 import { attestationBytes, signerFromSeed } from './attest.mjs';
+import { currentDaily, dailyTrack, ymdOf } from './daily.mjs';
 
 // the published package and its shared Rally object are public: these are the testnet defaults
 const DEFAULTS = {
@@ -89,6 +90,9 @@ export async function handleLap(body) {
   if (daily) {
     const ymd = t => new Date(t).toISOString().slice(0, 10).replace(/-/g, '');
     if (![ymd(Date.now()), ymd(Date.now() - 86400000)].includes(daily[1])) return [400, { error: 'that daily challenge is over' }];
+    // today's track comes from the on-chain draw: a lap on another track is not today's challenge
+    const d = await currentDaily().catch(() => null);
+    if (d && ymdOf(d.day) === daily[1] && dailyTrack(d.seed) !== daily[2]) return [400, { error: "that is not today's daily track" }];
   }
   const base = daily ? daily[2] : body.track;
   const lapMs = Math.round(Number(body.lapMs));
