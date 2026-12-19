@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f2233">
-<title>Lofi Snow Rally</title>
+<title>Yeti Slide</title>
 <meta name="claude:search" content="A 3D kart racing prototype in the browser: a cartoon yeti drives a green kart around a snowy mountain trail. Pick a wide snow trail, a figure-eight kit circuit with a bridge, or a hilly 3.3 km circuit lined with pine trees, race three AI yeti rivals, each in their own kart, bounce off barriers, grab ice-crystal power-ups (cocoa boost, homing snowball, ice patch, snow shield), nail a rocket start, chase your best-lap ghost in time trial, pick from six karts (golf kart, pink racer, red wing kart, blue cartoon cruiser, pro frame kart, scooter kart) and rival difficulty, all with a synthesised lofi soundtrack and sound effects, drift through corners to charge a speed boost, and finish on a results screen. Low-poly snowy forest, toon-shaded characters with black outlines, a mini-map and speedometer. Similar to arcade kart racers.">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1044,6 +1044,7 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
   #landscapeNotice p{max-width:28ch;margin:0;font-size:clamp(16px,4.4vw,20px);font-weight:700;line-height:1.45;}
 }
 </style>
+<link rel="stylesheet" href="alpine.css">
 
 </head>
 <body class="inMenu">
@@ -1065,22 +1066,19 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 </div>
 <canvas id="game" aria-label="3D kart racing view"></canvas>
 
-<div id="loader"><div class="box"><h1>Lofi <span>Snow</span> Rally</h1><div class="track"><i id="loadFill"></i></div><small id="loadTip">Waxing the sled…</small><span class="label">Loading <b id="loadPct">0%</b></span></div></div>
-<div class="hud" id="tl">
-  <div class="posBox"><span class="label">Place</span><span class="big" id="pos">4th<small>/4</small></span></div>
+<div id="loader"><div class="box"><h1>Yeti <span>Slide</span></h1><div class="track"><i id="loadFill"></i></div><small id="loadTip">Waxing the sled…</small><span class="label">Loading <b id="loadPct">0%</b></span></div></div>
+
+<div class="hud" id="raceStrip">
+  <div class="counter"><strong id="pos">4<small>/4</small></strong><span id="placeLabel">Place</span></div>
+  <div class="courseRail"><svg aria-hidden="true"><use href="#flag"/></svg><div id="pins"><div id="distanceFill"></div></div><svg aria-hidden="true"><use href="#flag"/></svg></div>
+  <div class="counter"><strong><b id="lapNo">1</b><small>/<span id="lapTotal">3</span></small></strong><span>Lap</span></div>
+  <div id="trialClock"><b id="time">0:00.00</b><span>Best <b id="best">--:--.--</b></span><span id="last"></span></div>
+  <span id="lapPips" hidden></span>
 </div>
-<div class="hud" id="tc">
-  <button type="button" id="pauseBtn" aria-label="Pause" title="Pause"><i></i><i></i></button>
-</div>
-<div class="hud" id="tr">
-  <div class="lapBox">
-    <div class="lapTop"><span class="label">Lap</span><span class="big"><b id="lapNo">1</b><small>/<span id="lapTotal">3</span></small></span><span class="sep"></span><span id="time">0:00.00</span></div>
-    <div class="small bestRow">Best <span id="best">--:--.--</span><span id="last"></span></div>
-  </div>
-  <span class="pips" id="lapPips" hidden></span>
-  <canvas id="map" width="280" height="280" aria-label="Track map"></canvas>
-  <ol id="board" aria-label="Live standings"></ol>
-</div>
+<div id="tc" class="hud"><button type="button" id="pauseBtn" aria-label="Pause" title="Pause"><i></i><i></i></button></div>
+<div id="courseIntro" class="hud" hidden><svg aria-hidden="true"><use href="#flag"/></svg><div><b></b><small></small></div></div>
+<canvas class="hud" id="map" width="280" height="280" aria-label="Track map"></canvas>
+<ol id="board" hidden aria-label="Live standings"></ol>
 <button type="button" id="muteBtn" aria-pressed="true">Sound on</button>
 <div class="hud" id="itemBox">
   <div class="slot" id="slot"><span class="ico" id="itemIco"></span></div>
@@ -1088,6 +1086,13 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
   <div class="slotText"><span class="label">Item</span><b id="itemName">No item</b><small><kbd>E</kbd> to use</small></div>
 </div>
 <div class="hud" id="dash">
+  <svg class="turbo" viewBox="0 0 80 80" aria-hidden="true">
+    <path d="M56 12C32 1 26 35 6 30l15 10Q11 52 1 50l18 10-8 11 38-8" fill="#61dcff" stroke="#0a203f" stroke-width="3"/>
+    <g transform="rotate(28 48 41)" stroke="#071733" stroke-width="3">
+      <rect x="23" y="12" width="46" height="58" rx="22" fill="#3a5278"/><ellipse cx="52" cy="41" rx="21" ry="29" fill="#172b45"/>
+      <ellipse cx="52" cy="41" rx="14" ry="21" fill="#9abbd8"/>
+    </g><path d="M51 21 32 46h13l-6 18 26-29H52l10-14z" fill="#ffcf1c" stroke="#152039" stroke-width="2"/>
+  </svg>
   <svg class="gauge" viewBox="0 0 120 120" aria-hidden="true">
     <circle class="gTrack" cx="60" cy="60" r="48"/>
     <circle class="gFill" id="gFill" cx="60" cy="60" r="48"/>
@@ -1120,7 +1125,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 
 <div id="touch" aria-hidden="true">
   <div class="steerZone" id="steerZone"><div class="steerHint"><span class="steerKnob" id="steerKnob"></span></div></div>
-  <button type="button" class="tLook" data-k="look" aria-label="Look back">👀</button>
+  <button type="button" class="tLook" data-k="look" aria-label="Look back"><svg viewBox="0 0 48 40" width="70%" height="70%" fill="none" stroke="currentColor" stroke-width="3.8"><path d="M24 2v9m-15 0h30q5 0 5 5l-2 13q-1 4-6 4H12q-5 0-6-4L4 16q0-5 5-5Z"/><path d="M11 26l8-8m-1 10 9-9"/></svg></button>
   <div class="tBtns">
     <button type="button" class="tItem" id="tItem" data-k="item"><b id="tItemIco"></b><small>ITEM</small><span class="n" id="tItemN"></span></button>
     <button type="button" class="tGas" data-k="gas">GAS</button>
@@ -1130,40 +1135,110 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 </div>
 
 <div id="menu">
-  <nav class="menuTop" aria-label="Menu">
-    <button id="menuBack" type="button" aria-label="Back" title="Back">◀</button>
-    <span class="grow"></span>
-    <button id="toBoard" type="button" aria-label="Leaderboard" title="Leaderboard">🏆</button>
-    <button id="toSettings" type="button" aria-label="Settings" title="Settings">⚙️</button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="flag" viewBox="0 0 48 48">
+        <path d="M7 7l8 37" stroke="#061934" stroke-width="7" stroke-linecap="round"/><path d="M7 7l8 37" stroke="#ffca38" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M8 8Q17 2 26 7T42 6L46 29Q37 35 29 30T12 31Z" fill="white" stroke="#071733" stroke-width="2.6"/>
+        <path d="M8 8q5-3 9-3l1 8q-5 0-9 3m9-3q5 0 9 2l1 8q-5-3-9-2m-9 3q5-3 9-3l1 7q-3 0-8 3M26 7q5 3 9 2l1 8q-5 1-9-2m9 2q5 0 7-3l2 8q-3 3-8 3m-9-2q5 3 9 2l1 7q-4 1-9-2" fill="#071733"/>
+      </symbol>
+      <symbol id="garageIcon" viewBox="0 0 48 48">
+        <path fill="currentColor" d="M3 15 24 4l21 11v28h-6V19H9v24H3zM12 21h24v3H12zM11 33l3-6h20l3 6v10h-6v-3H17v3h-6z"/><path stroke="#123b6d" stroke-width="3" d="M14 35h5m10 0h5"/>
+      </symbol>
+      <symbol id="clockIcon" viewBox="0 0 48 48">
+        <path stroke="#172842" stroke-width="7" stroke-linecap="round" d="M24 5v7m-5-8h10m8 12 4-4"/>
+        <circle cx="24" cy="27" r="18" fill="#63edff" stroke="#111d42" stroke-width="3"/>
+        <circle cx="24" cy="27" r="14" fill="#fbffff"/><path fill="#1eb4f3" d="M24 13a14 14 0 0 1 10 24L24 27z"/>
+        <path stroke="#ed4525" stroke-width="3" d="M21 30l13-13"/><circle cx="24" cy="27" r="3" fill="#101e39"/>
+      </symbol>
+      <symbol id="cups" viewBox="0 0 48 48">
+        <path stroke="#ffa609" stroke-width="4" fill="none" d="M14 10H4q0 13 13 14m17-14h10q0 13-13 14"/>
+        <path fill="#ffe265" stroke="#a3470b" stroke-width="1.8" d="M11 5h26q-1 22-10 24v6q1 3 8 4v4H13v-4q7-1 8-4v-6Q12 27 11 5z"/>
+        <path fill="#ffab03" d="M24 6h12q0 18-12 23zm0 24v12h10v-2q-8-1-8-10z"/>
+        <path fill="white" d="m24 9 2 5 6 1-5 3 1 6-4-3-5 3 1-6-4-3 6-1z"/>
+      </symbol>
+      <symbol id="network" viewBox="0 0 48 48">
+        <g fill="none" stroke="currentColor" stroke-width="3.6"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="8" ry="19"/><path d="M7 16h34M7 32h34"/></g>
+      </symbol>
+      <symbol id="calendar" viewBox="0 0 48 48">
+        <rect x="6" y="10" width="36" height="32" rx="4" fill="currentColor"/><path stroke="#183b67" stroke-width="3" d="M6 19h36"/><path stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M15 5v8M33 5v8"/><path fill="#147ace" d="m24 21 3 6 6 1-5 4 1 6-5-3-6 3 2-6-5-4 6-1z"/>
+      </symbol>
+      <symbol id="gear" viewBox="0 0 48 48">
+        <g stroke="currentColor" fill="none" stroke-width="9"><circle cx="24" cy="24" r="13"/><path d="M24 2v7m0 30v7M2 24h7m30 0h7M9 9l5 5m20 20 5 5M9 39l5-5m20-20 5-5"/></g>
+      </symbol>
+<symbol id="ball" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="27" fill="#89cdff" stroke="#102445" stroke-width="4"/>
+        <path fill="#fafcff" d="M12 44A25 25 0 1 1 54 24Q53 49 35 43T12 44"/>
+        <path d="M18 30l4-7m5-5 2-1m10 15 4-5" stroke="#bbebff" stroke-width="5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="power-triple" viewBox="0 0 64 64"><use href="#ball" x="13" width="38" height="38"/><use href="#ball" y="24" width="38" height="38"/><use href="#ball" x="26" y="25" width="38" height="38"/></symbol>
+      <symbol id="power-snowball" viewBox="0 0 64 64"><use href="#ball"/></symbol>
+      <symbol id="power-ice" viewBox="0 0 64 64">
+        <path d="m4 19 34-14 22 11-2 32-30 12L6 46Z" stroke="#0a285a" stroke-width="4" stroke-linejoin="round" fill="#00c6fa"/>
+        <path d="m7 20 31-12 19 8-29 12" fill="#f1ffff"/><path fill="#82ffff" d="m7 21 19 9 1 27L9 45"/>
+        <path d="m29 57-1-28 29-12M35 39l8-10m-7 19 5-6" stroke="white" stroke-width="3" fill="none"/>
+      </symbol>
+      <symbol id="power-shield" viewBox="0 0 64 64">
+        <path d="M32 3Q46 12 59 12Q59 46 32 61Q5 46 5 12Q18 12 32 3Z" stroke="#151933" stroke-width="4" fill="#ffbf17"/>
+        <path d="M32 11Q43 18 51 18Q51 40 32 53Q13 40 13 18Q21 18 32 11Z" stroke="#895000" stroke-width="2" fill="#53f3ff"/>
+        <path d="M32 12Q42 18 50 19Q50 39 32 52Z" fill="#1874d9"/>
+        <path fill="white" d="m32 17 3 10 10 3-10 3-3 11-3-11-10-3 10-3z"/>
+      </symbol>
+      <symbol id="power-decoy" viewBox="0 0 64 64">
+        <path d="m32 3 26 30-26 28L6 33Z" fill="#cb23c3" stroke="#241237" stroke-width="4"/>
+        <path d="M32 6 9 33l23-6 23 6Z" fill="#ff9cf1"/><path fill="#ffefff" d="M32 6 9 33l17-6Z"/>
+        <path d="m32 27 23 6-23 25z" fill="#931696"/>
+        <path d="M32 20v16m0 7v1" stroke="#25153c" stroke-width="7" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="power-cocoa" viewBox="0 0 64 64">
+        <path d="M42 25Q62 18 59 33Q57 47 41 44Z" fill="none" stroke="#13213b" stroke-width="9"/>
+        <path d="M42 25Q62 18 59 33Q57 47 41 44Z" fill="none" stroke="white" stroke-width="5"/>
+        <path d="M6 21H47L44 49Q42 61 17 57Q10 56 9 49Z" fill="#f54523" stroke="#15203f" stroke-width="4"/>
+        <ellipse cx="26" cy="21" rx="20" ry="5" fill="#703316" stroke="white" stroke-width="3"/>
+        <path stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" d="M20 15q-8-5 0-12m10 12q-4-4 1-10"/>
+        <path d="m26 28-10 13h9l-3 12 15-16h-9l6-9Z" fill="#ffe846"/>
+      </symbol>
+      <symbol id="power-blizzard" viewBox="0 0 64 64">
+        <path d="M14 37Q-3 36 6 20Q8 16 15 16Q23-5 40 9L45 16Q63 12 59 32Q58 37 50 37Z" fill="#fff" stroke="#132545" stroke-width="4"/>
+        <path d="M7 31Q16 24 29 30T58 28L54 35H11Z" fill="#8ed9ff"/>
+        <path d="M17 43 9 53m25-10L21 59m30-16L40 57" stroke="#96ffff" stroke-width="6" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+  <nav class="skiBar" aria-label="Main menu">
+    <div class="brand" id="homeTitle">Yeti <em>Slide</em></div>
+    <button id="menuBack" aria-label="Back"><svg viewBox="0 0 48 48"><path fill="currentColor" d="M24 5 2 24l22 19V31h20V17H24z"/></svg></button>
+    <div class="skiNav">
+      <button id="garageHome"><svg><use href="#garageIcon"/></svg>Garage</button>
+      <button id="raceTab"><svg><use href="#flag"/></svg>Race</button>
+      <button id="goOnline"><svg><use href="#network"/></svg>Online</button>
+      <button id="dailyTab"><svg><use href="#calendar"/></svg>Daily</button>
+      <button id="toBoard"><svg><use href="#cups"/></svg>Ranks</button>
+    </div>
+    <button id="toSettings" aria-label="Settings"><svg><use href="#gear"/></svg></button>
   </nav>
-
-  <!-- home: offline or online -->
-  <section class="screen home" id="scrHome" aria-labelledby="homeTitle">
-    <h1 id="homeTitle" class="logo">Lofi <span>Snow</span> Rally</h1>
-    <p class="blurb">Drift through snowy forests, grab ice crystals and race Lofi’s yeti friends.</p>
-    <div class="playCards">
-      <button type="button" class="playCard" id="goOffline"><span class="pIcon">🏁</span><b>Play offline</b><small>Race the yeti rivals, chase lap records, win the Snow Cup</small></button>
-      <button type="button" class="playCard online" id="goOnline"><span class="pIcon">🌐</span><b>Play online</b><small>Race up to 3 friends with a room code, or jump into a quick race</small></button>
-    </div>
-    <div class="dailyCard" id="dailyCard"></div>
-    <div class="acct" id="acct" hidden aria-live="polite">
-      <span id="acctText">Sign in to get your own Sui wallet (testnet) for the leaderboard.</span>
-      <span><button type="button" id="acctBtn" class="gbtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2.2 1.5-5.1 2.4-8.7 2.4-6.4 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button></span>
-    </div>
+  <canvas id="kartView" aria-label="Garage preview. Drag to rotate."></canvas>
+  <span id="kartLoading" hidden>Loading…</span>
+  <section class="screen" id="scrHome" aria-labelledby="homeTitle">
+    <button class="changePick" id="pickRide"><i class="rideArt"></i><span><small>Change kart</small><b></b></span></button>
+    <button id="goOffline" class="launch"><svg><use href="#flag"/></svg>Play<svg><use href="#flag"/></svg></button>
+    <button class="changePick" id="pickRider"><span><small>Change driver</small><b></b></span><i class="faceArt"></i></button>
   </section>
-
+  <section class="screen" id="scrDaily" hidden>
+    <h2>Daily challenge</h2><div class="dailyCard" id="dailyCard"></div>
+  </section>
   <!-- offline step 1: mode -->
   <section class="screen" id="scrMode" hidden aria-labelledby="modeTitle">
     <header class="scrHead">
-      <h2 id="modeTitle">Choose a mode</h2>
+      <h2 id="modeTitle">Choose an event</h2>
       <ol class="steps"><li class="on">1 · Mode</li><li>2 · Track</li><li>3 · Kart</li></ol>
     </header>
     <div class="modeCards" role="radiogroup" aria-label="Mode">
-      <button type="button" class="modeCard" data-mode="race" role="radio"><span class="pIcon">🏎️</span><b>Race</b><small>Three yeti rivals, items on. First across the line wins.</small></button>
-      <button type="button" class="modeCard" data-mode="trial" role="radio"><span class="pIcon">⏱️</span><b>Time trial</b><small>Just you and your ghost. Earn medals and a spot on the global leaderboard.</small></button>
-      <button type="button" class="modeCard" data-mode="cup" role="radio"><span class="pIcon">🏆</span><b>Snow Cup</b><small>All three tracks in a row. Points for every finish, a trophy for the winner.</small></button>
+      <button type="button" class="modeCard" data-mode="race" role="radio"><svg aria-hidden="true"><use href="#flag"/></svg><b>Race</b><small>Beat three rivals with drifts and power-ups.</small></button>
+      <button type="button" class="modeCard" data-mode="trial" role="radio"><svg aria-hidden="true"><use href="#clockIcon"/></svg><b>Time trial</b><small>Chase your ghost and earn lap medals.</small></button>
+      <button type="button" class="modeCard" data-mode="cup" role="radio"><svg aria-hidden="true"><use href="#cups"/></svg><b>Snow Cup</b><small>Three tracks. Most points wins the cup.</small></button>
     </div>
-      <div class="row" id="diffRow" role="radiogroup" aria-label="Rivals"><span class="label">Rivals</span>
+      <div class="row" id="diffRow" role="radiogroup" aria-label="Rivals"><span class="label">AI rivals</span>
         <button type="button" data-opt="diff" data-val="chill" role="radio">Chill</button>
         <button type="button" data-opt="diff" data-val="normal" role="radio">Normal</button>
         <button type="button" data-opt="diff" data-val="blizzard" role="radio">Blizzard</button></div>
@@ -1203,7 +1278,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
       </button>
     </div>
     <div class="scrFoot">
-      <span class="onBtns"><button id="toKart" class="go" type="button">Driver &amp; kart →</button></span>
+      <button id="loadout" aria-label="Change kart and driver"></button><button id="toKart" class="launch">Start race</button>
     </div>
   </section>
 
@@ -1248,6 +1323,10 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
       <h2 id="boardTitle">🏆 Global leaderboard</h2>
       <ol class="steps"><li class="on">On Sui testnet</li></ol>
     </header>
+    <div class="acct" id="acct" hidden aria-live="polite">
+      <span id="acctText">Sign in to get your own Sui wallet (testnet) for the leaderboard.</span>
+      <span><button type="button" id="acctBtn" class="gbtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2.2 1.5-5.1 2.4-8.7 2.4-6.4 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button></span>
+    </div>
     <div class="boardTabs" role="tablist" aria-label="Track">
       <button type="button" data-board="snow" role="tab">Snow Trail</button>
       <button type="button" data-board="bridge" role="tab">Bridge Circuit</button>
@@ -1298,31 +1377,19 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 
   <!-- step 2: kart, shown turning on a snow plinth with its stats -->
   <section class="screen" id="scrKart" hidden aria-labelledby="kartTitle">
-    <header class="scrHead">
-      <h2 id="kartTitle">Driver &amp; kart</h2>
-      <ol class="steps"><li class="done">1 · Mode</li><li class="done" id="kartStepTrack">2 · Track</li><li class="on">3 · Kart</li></ol>
-    </header>
-    <div class="kartPick">
-      <div class="garage">
-      <div class="kartStage">
-        <canvas id="kartView" aria-label="Selected driver and kart rotating on a plinth"></canvas>
-        <button type="button" class="arrow prev" id="kartPrev" aria-label="Previous kart">‹</button>
-        <button type="button" class="arrow next" id="kartNext" aria-label="Next kart">›</button>
-        <span class="stageNote" id="kartLoading">Loading kart…</span>
-        <span class="lockNote" id="kartLock" hidden></span>
-      </div>
-      <div id="driverPick" role="radiogroup" aria-label="Driver"></div>
-      </div>
-      <div class="kartInfo">
-        <span class="label" id="kartIndex">Kart 1 of 6</span>
-        <h3 id="kartName">Golf Kart</h3>
-        <p id="kartTag"></p>
-        <span class="owner" id="kartOwner"></span>
-        <dl class="stats" id="kartStats"></dl>
-        <div class="furRow" id="furRow" role="radiogroup" aria-label="Lofi's fur"><span class="label">Lofi's fur</span></div>
-        <span class="trackLine">Track: <b id="kartTrack">Snow Trail</b> · <span id="kartMode">Race</span></span>
-      </div>
+
+    <div class="garageTabs"><button id="switchKart">Karts</button><button id="switchDriver">Drivers</button></div>
+    <div class="previewName">
+      <button id="kartPrev" aria-label="Previous">‹</button><h2 id="kartTitle"></h2><button id="kartNext" aria-label="Next">›</button>
     </div>
+    <div class="infoPanel">
+      <span id="kartIndex"></span><span id="kartName" hidden></span>
+      <p id="kartTag"></p><dl class="stats" id="kartStats"></dl>
+      <p id="bio"></p><div id="furRow" class="furRow" role="radiogroup" aria-label="Fur colour"></div>
+      <span id="kartLock" hidden></span>
+    </div>
+    <div id="driverPick" role="radiogroup" aria-label="Driver"></div>
+    <div id="cupBrief" hidden>Snow Cup · All three tracks</div>
     <div class="kartChips" role="radiogroup" aria-label="Kart">
       <button type="button" data-opt="kart" data-val="green" role="radio"><i class="sw" style="background:#3f9a4f"></i>Golf Kart</button>
       <button type="button" data-opt="kart" data-val="pink" role="radio"><i class="sw" style="background:#de54ff"></i>Pink Racer</button>
@@ -1337,8 +1404,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
       <button type="button" data-opt="kart" data-val="vespa" role="radio"><i class="sw" style="background:#9cc3e6"></i>Scooter</button>
     </div>
     <div class="scrFoot">
-      <button id="toTrack" class="ghost" type="button">← Back</button>
-      <button id="start" class="go" type="button">Start race</button>
+      <button id="start" class="launch" type="button">Start race</button>
     </div>
   </section>
 </div>
@@ -1408,7 +1474,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 
 const scene = new THREE.Scene();
-const SKY = 0xbcd6ea;
+const SKY = 0xb5dffa;
 scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, 60, MOBILE ? 300 : 330);
 
@@ -1440,7 +1506,7 @@ function followSun(x, y, z) {
 // Draw the sky only in uncovered pixels. The horizon matches the track fog.
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false,
-  uniforms: { horizon: { value: scene.fog.color }, zenith: { value: new THREE.Color(0x4089cf) } },
+  uniforms: { horizon: { value: scene.fog.color }, zenith: { value: new THREE.Color(0x0872df) } },
   vertexShader: `varying vec3 direction;
     void main() {
       direction = position;
@@ -1449,8 +1515,15 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.Shader
   fragmentShader: `uniform vec3 horizon, zenith;
     varying vec3 direction;
     void main() {
-      float t = smoothstep(-0.06, 0.76, normalize(direction).y);
-      gl_FragColor = vec4(mix(horizon, zenith, t), 1.0);
+      vec3 ray = normalize(direction);
+      float t = smoothstep(-0.05, 0.55, ray.y);
+      vec3 shade = mix(horizon, zenith, t);
+      vec2 uv = ray.xz / max(ray.y, 0.04);
+      vec2 wave = sin(uv * 4.1 + cos(uv.yx * 2.9)) + 0.36 * sin(uv * 11.0);
+      float clouds = smoothstep(0.73, 1.38, wave.x + wave.y);
+      float day = smoothstep(.6, .93, zenith.b) * (1.0 - smoothstep(.25,.6,zenith.r));
+      shade = mix(shade, vec3(1.,.988,.96), day * clouds * smoothstep(.13,.48,ray.y) * .8);
+      gl_FragColor = vec4(shade, 1.0);
     }`
 }));
 sky.frustumCulled = false; sky.renderOrder = 100; scene.add(sky);
@@ -1777,7 +1850,7 @@ function trackBounds() {
 function buildGate(g, hw) {
   const p = P[0], n = NRM[0], t = T[0], y = H[0];
   const line = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, 2), new THREE.MeshStandardMaterial({ map: checkTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4 }));
-  line.rotation.x = -Math.PI / 2; line.rotation.z = Math.atan2(t.x, t.z) + Math.PI / 2;
+  line.rotation.x = -Math.PI / 2; line.rotation.z = Math.atan2(t.x, t.z);
   line.position.set(p.x, y + 0.07, p.z); g.add(line);
   for (const s of [1, -1]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 7, 0.6), wood);
@@ -1785,14 +1858,19 @@ function buildGate(g, hw) {
     post.castShadow = true; g.add(post);
   }
   const bc = document.createElement('canvas'); bc.width = 2048; bc.height = 256;
-  const banner = new THREE.CanvasTexture(bc); banner.encoding = THREE.sRGBEncoding;
+  const banner = new THREE.CanvasTexture(bc); banner.anisotropy = MAX_ANISO; banner.encoding = THREE.sRGBEncoding;
   const draw = () => {
     const c = bc.getContext('2d');
     c.setTransform(2, 0, 0, 2, 0, 0);
     c.fillStyle = '#0f2233'; c.fillRect(0, 0, 1024, 128);
     c.fillStyle = '#7cc4e8'; c.fillRect(0, 0, 1024, 10); c.fillRect(0, 118, 1024, 10);
     c.fillStyle = '#f2f7fb'; c.font = '64px Bungee, Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText('LOFI SNOW RALLY', 512, 68);
+    for (let col=0;col<8;col++) for (let row=0;row<4;row++) {
+      c.fillStyle = (row + col) % 2 ? '#f8fdff' : '#0e2036';
+      for (const edge of [0,808]) c.fillRect(edge + col*27,10 + row*27,27,27);
+    }
+    c.fillStyle = '#ffffff'; c.fillText('YETI', 412, 68);
+    c.fillStyle = '#ffca22'; c.fillText('SLIDE', 607, 68);
     banner.needsUpdate = true;
   };
   draw();
@@ -1805,6 +1883,137 @@ function buildGate(g, hw) {
 
 // Instanced meshes in r128 submit the entire forest. Compact only their draw
 // lists, keeping the same trees and collision data for every player.
+// Instanced, snow-capped pines at existing collision points, one shared mesh.
+function triangleBatch() {
+  const pos = [], rgb = [];
+  function tri(a,b,c,color) {
+    const shade = new THREE.Color(color).convertSRGBToLinear();
+    pos.push(...a,...b,...c);
+    for (let k=0;k<3;k++) rgb.push(shade.r,shade.g,shade.b);
+  }
+  function quad(a,b,c,d,color) { tri(a,b,c,color); tri(c,d,a,color); }
+  function finish() {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+    geo.computeVertexNormals(); geo.computeBoundingSphere(); return geo;
+  }
+  return {tri,quad,finish};
+}
+const alpineMaterial = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+let firShape;
+function plantSpruce(group,trees) {
+  if (!trees.length) return;
+  if (!firShape) {
+    const {tri,quad,finish} = triangleBatch();
+    const ring = (r,y,phase,drop=0) => Array.from({length:10},(_,j)=>{
+      const a = j*TAU/10 + phase, radius = r*(j%2 ? .85 : 1);
+      return [radius*Math.cos(a),y-(j%2 ? 0 : drop),radius*Math.sin(a)];
+    });
+    const band = (a,b,color) => a.forEach((p,i)=>quad(p,b[i],b[(i+1)%10],a[(i+1)%10],color));
+    band(ring(.32,-.2,0),ring(.21,3,0),0x753927);
+    for (let i=0;i<4;i++) {
+      const y = 1.45 + i*1.78, r = 2.36-i*.405, a = .33*i;
+      const hem = ring(r,y,a,.44), edge = ring(r*.88,y+.74,a,.27);
+      const snow = ring(r*.97,y+.58,a,.29);
+      band(hem,edge,[0x004b48,0x056258,0x07746a,0x0f8980][i]);
+      band(edge,snow,0xb1d7fc);
+      for (let k=0;k<10;k++) {
+        const j=(k+1)%10;
+        tri(hem[k],hem[j],[0,y+.55,0],0x052c34);
+        tri(snow[k],[.06,y+3.18,.1],snow[j],k%2 ? 0xd0edff : 0xeffbff);
+      }
+    }
+    firShape = finish();
+  }
+  const mesh = new THREE.InstancedMesh(firShape,alpineMaterial,trees.length);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
+  const instances = trees.map(t=>{
+    const s = .54+t.grow*.97;
+    const matrix = new THREE.Matrix4().makeRotationY(t.r).scale(new THREE.Vector3(s,s,s)).setPosition(t.x,t.y,t.z);
+    return {matrix,bounds:firShape.boundingSphere.clone().applyMatrix4(matrix)};
+  });
+  forestBatches.push({meshes:[mesh],instances,near:true,slots:[]});
+}
+// One batch of pennants and cloth course markers, independent of physics.
+function addRaceDecor(group,id) {
+  const {tri,quad,finish} = triangleBatch();
+  const hw = TRACKS[id].hw, colors = [0xff393e,0xffaf08,0x0079f8,0xffffff];
+  let meters = 0, interval = 0;
+  for (let i=0;i<S;i++) {
+    if (i) meters += P[i].distanceTo(P[i-1]);
+    if (i && (meters < (id === 'circuit' ? 34 : 24) || WALLS[i])) continue;
+    meters = 0;
+    const point = (l,y,s=0)=>[P[i].x+NRM[i].x*l+T[i].x*s,H[i]+y,P[i].z+NRM[i].z*l+T[i].z*s];
+    for (const side of [-1,1]) {
+      const offset = (hw + (i ? 1.25 : 2.4)) * side, col = colors[(interval + (side>0?0:2))%4];
+      const v = (x,h,layer=0)=>point(offset+side*x,h,-layer);
+      const height = i===0 ? 8.6 : (interval%4===0 ? 5.8 : 2.8);
+      quad(v(-.065,-.8),v(.065,-.8),v(.065,height),v(-.065,height),0x12294b);
+      quad(v(.064,height*.34),v(.86,height*.34+.32),v(1.12,height-.2),v(.064,height),col);
+      quad(v(.064,height*.47,.025),v(.89,height*.47+.32,.025),v(.92,height*.47+.58,.025),v(.064,height*.47+.26,.025),0xffffff);
+    }
+    if (interval % 8===0 && !(id==='bridge' && !i)) {
+      const width = hw+1.25, count = Math.round(2*width/1.05);
+      const loc = (t,down=0)=>point((2*t-1)*width,(i?5.8:8.6)-.8*Math.sin(t*Math.PI)-down);
+      for(let j=0;j<count;j++){
+        const a=j/count,b=(j+1)/count;
+        quad(loc(a),loc(b),loc(b,.05),loc(a,.05),0x162c46);
+        tri(loc(a+.004),loc(b-.004),loc((a+b)/2,.9),colors[(j+interval)%4]);
+      }
+    }
+    interval++;
+  }
+  const m = new THREE.Mesh(finish(),alpineMaterial); m.receiveShadow=true; group.add(m);
+}
+// A distant ski village outside the drivable boundary. One static draw, no
+// random-number consumption (the race seed must stay identical online).
+function buildVillage(group,bb) {
+  const {quad,tri,finish} = triangleBatch();
+  const snow = 0xe6f6ff, trim = 0x462635;
+  function lodge(ox,oz,angle,s,seed) {
+    const oy = terrainH(ox,oz), dx = Math.cos(angle)*s, dz = Math.sin(angle)*s;
+    const v = (x,y,z)=>[ox+x*dx-z*dz,oy+y*s,oz+x*dz+z*dx];
+    const body = [0xca572f,0xe1a040,0x256998,0xb34231][seed%4];
+    const roof = [0x872e35,0x1a3859,0x164d59][seed%3];
+    function box(x0,y0,z0,x1,y1,z1,col) {
+      const a=v(x0,y0,z0),b=v(x1,y0,z0),c=v(x1,y0,z1),d=v(x0,y0,z1);
+      const e=v(x0,y1,z0),f=v(x1,y1,z0),g=v(x1,y1,z1),h=v(x0,y1,z1);
+      quad(a,e,f,b,col);quad(b,f,g,c,col);quad(c,g,h,d,col);quad(d,h,e,a,col);quad(e,h,g,f,col);
+    }
+    box(-5,-8,-4,5,6,4,body);
+    box(-5.1,2.7,-4.1,5.1,3.1,4.1,trim);
+    for(const side of [-1,1]){
+      const front = (a,b,c,d,col,depth)=>quad(v(a,b,side*depth),v(c,b,side*depth),v(c,d,side*depth),v(a,d,side*depth),col);
+      tri(v(-5,6,4*side),v(5,6,4*side),v(0,9,4*side),body);
+      for(const y of [1,4,6.5])for(const x of (y>6?[0]:[-3,0,3])){
+        front(x-1,y-.2,x+1,y+1.5,trim,4.14);
+        front(x-.69,y,x+.69,y+1.24,0xffdb66,4.2);
+        front(x-.06,y,x+.06,y+1.24,trim,4.24);
+        front(x-1.1,y-.24,x+1.1,y-.05,snow,4.26);
+      }
+      const eave=6*side;
+      quad(v(0,9,-5),v(0,9,5),v(eave,5.4,5),v(eave,5.4,-5),roof);
+      quad(v(0,9.55,-5),v(0,9.55,5),v(eave,5.95,5),v(eave,5.95,-5),snow);
+      quad(v(eave,5.4,-5),v(eave,5.4,5),v(eave,5.95,5),v(eave,5.95,-5),snow);
+      for(const z of [-5,5])quad(v(0,9,z),v(eave,5.4,z),v(eave,5.95,z),v(0,9.55,z),snow);
+    }
+    box(2,7,-2,3,10,-1,trim);box(1.82,10,-2.18,3.18,10.42,-.82,snow);
+  }
+  for(let side=0;side<4;side++) {
+    const alongZ = side%2, sign = side<2 ? 1 : -1;
+    const length = alongZ ? bb.z1-bb.z0 : bb.x1-bb.x0;
+    for(let i=0;i<length/74;i++){
+      const d = (i+.23)*74, offset = (73+12*Math.sin(i*1.65))*sign;
+      const x = alongZ ? (sign>0 ? bb.x1 : bb.x0)+offset : bb.x0+d;
+      const z = alongZ ? bb.z0+d : (sign>0 ? bb.z1 : bb.z0)+offset;
+      lodge(x,z,alongZ*Math.PI/2 + .25*Math.sin(i),1.65+.4*Math.cos(i),i+side);
+      lodge(x+(alongZ ? 12*sign : 22),z+(alongZ ? 22 : 12*sign),alongZ*Math.PI/2-.23,1.25,i+side+2);
+    }
+  }
+  group.add(new THREE.Mesh(finish(),alpineMaterial));
+}
 const forestBatches = [], viewFrustum = new THREE.Frustum(), viewMatrix = new THREE.Matrix4();
 function cullForest() {
   camera.updateMatrixWorld();
@@ -1857,9 +2066,10 @@ function buildForest(g, hw, count) {
       t.cr = t.type.size === 'small' ? 0.6 : 0.5 + 0.06 * t.scale * (t.type.size === 'large' ? 4 : 3);   // trunk, not canopy
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    plantSpruce(g, list.filter(t => t.spruce = t.d < 55 || t.pick < .5));
     for (const kt of types) {
       for (const near of [true, false]) {
-        const mine = list.filter(t => t.type === kt && t.near === near);
+        const mine = list.filter(t => !t.spruce && t.type === kt && t.near === near);
         if (!mine.length) continue;
         const meshes = near
           ? [kt.bark && new THREE.InstancedMesh(kt.bark, treeKit.barkMat, mine.length), new THREE.InstancedMesh(kt.leaf, treeKit.leafMat, mine.length)].filter(Boolean)
@@ -2172,8 +2382,8 @@ const ITEMS = {
   shield: { label: 'Snow shield', color: '#d9f1ff', glyph: '🛡️' },
 };
 const crystals = [];
-const crystalGeo = new THREE.OctahedronGeometry(0.7, 0);
-const crystalMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0xa8e2ff).convertSRGBToLinear(), emissive: new THREE.Color(0x2b86c9).convertSRGBToLinear(),
+const crystalGeo = new THREE.OctahedronGeometry(.84, 0);
+const crystalMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x5affff).convertSRGBToLinear(), emissive: new THREE.Color(0x005bcf).convertSRGBToLinear(),
   emissiveIntensity: 0.7, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88, flatShading: true });
 function placeCrystals(g) {
   crystals.length = 0;
@@ -2223,11 +2433,13 @@ async function selectTrack(id) {
   RAMPS = pickRamps(id === 'bridge' ? 0 : 3);
   buildRamps(trackGroup);
   buildSurface(trackGroup);
+  addRaceDecor(trackGroup, id);
   placeCrystals(trackGroup);
   scene.add(trackGroup);
   currentTrack = id; HW = def.hw; LAPS = def.laps;
   const bb = trackBounds();
   world = { x0: bb.x0 - 60, x1: bb.x1 + 60, z0: bb.z0 - 60, z1: bb.z1 + 60 };
+  buildVillage(trackGroup,bb);
   mountains.position.set(bb.cx, Math.min(...H) - 2, bb.cz);
   mountains.scale.setScalar(Math.max(1, (bb.r + 160) / 470));
   camera.far = Math.max(1200, bb.r + 800 * mountains.scale.x);
@@ -2245,7 +2457,7 @@ const mountains = new THREE.Group(); scene.add(mountains);
       shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `
         float relief = smoothstep(0.025, 0.28, dot(-normalize(vViewPosition), viewMatrix[1].xyz));
         float clearDay = smoothstep(180.0, 300.0, fogFar);
-        gl_FragColor.rgb = mix(fogColor, gl_FragColor.rgb, 0.64 * relief * clearDay);
+        gl_FragColor.rgb = mix(fogColor, gl_FragColor.rgb, 0.82 * relief * clearDay);
       `);
     };
     return m;
@@ -2253,7 +2465,7 @@ const mountains = new THREE.Group(); scene.add(mountains);
   // Join the snowline to the rock faces so there are no coplanar shells
   // flickering at distance. Batch the entire ring into one draw.
   const pos = [], colors = [];
-  const rock = new THREE.Color(0x6084ab), snow = new THREE.Color(0xe9f5ff);
+  const rock = new THREE.Color(0x305690), snow = new THREE.Color(0xe9f5ff);
   function face(a, b, c, tint) {
     for (const v of [a, b, c]) {
       pos.push(v.x, v.y, v.z);
@@ -2343,7 +2555,7 @@ const DRIVERS = {
   slush: { name: 'Slush', seat: 0.63, grip: [0.34, 1.37, 0.52], pump: 1.19, light: 0.63 }
 };
 const driverModels = new Map(), driverLoads = new Map();
-let kartKit = null, assignKarts = () => {}, dressLofi = root => root, loadDriver = () => {};
+let prepareStand, kartKit = null, assignKarts = () => {}, dressLofi = root => root, loadDriver = () => {};
 function withDriver(root, id = 'lofi', fur = 'classic') {
   const model = driverModels.get(id);
   if (!model) return dressLofi(root, fur);
@@ -2516,6 +2728,7 @@ function hueShifted(base, hue) {
   };
   const ready = () => { if (!loaded.green) return; outlineMatRef = outlineMat; kartKit = loaded; assignKarts(); };
   // The new Yeti is also used by the rivals. Keep the kart's built-in driver as a network fallback.
+  prepareStand = (g, spec) => sharpen(toonify(g.scene, spec.light));
   loadDriver = id => {
     if (!Object.hasOwn(DRIVERS, id)) return;
     if (driverLoads.has(id)) return driverLoads.get(id);
@@ -2813,9 +3026,12 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR' && state.mode === 'race' && car.finish == null) resetToTrail(car);
   if (state.mode === 'race' && net.racing && /^Digit[123]$/.test(e.code) && !e.repeat) sendEmote(['👋', '❄️', '📯'][+e.code.slice(5) - 1]);
   if (e.code === 'KeyE' && !e.repeat && state.mode === 'race' && car.finish == null && car.spin <= 0) useItem(car);
+  if (state.mode === 'menu' && e.code === 'Escape' && !$('menu').hidden && !$('menuBack').hidden && !e.repeat) {
+    $('menuBack').click(); return;
+  }
   if (e.code === 'Enter' && e.target.tagName !== 'BUTTON') {   // a focused button handles Enter itself
     if (!$('results').hidden) $('again').click();
-    else if (state.mode === 'menu' && !$('scrTrack').hidden) showMenu('kart');
+    else if (state.mode === 'menu' && !$('scrTrack').hidden) $('toKart').click();
     else if (state.mode === 'menu' && !$('scrKart').hidden) $('start').click();
   }
   if (state.mode === 'menu' && !$('menu').hidden && !$('scrKart').hidden && !e.repeat) {
@@ -2827,7 +3043,7 @@ addEventListener('keydown', e => {
     }
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') cycleKart(-1);
     if (e.code === 'ArrowRight' || e.code === 'KeyD') cycleKart(1);
-    if (e.code === 'Escape' || e.code === 'Backspace') showMenu(menuParent('kart'));
+    if (e.code === 'Backspace') showMenu(menuParent('kart'));
   }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -3727,7 +3943,7 @@ function physics(c, dt, inp) {
 const $ = id => document.getElementById(id);
 const hud = { gauge: $('gFill'), dash: $('dash'), pips: $('lapPips'), board: $('board'), time: $('time'), best: $('best'), lap: $('lapNo'), last: $('last'), speed: $('speed'), fill: $('driftFill'), dlabel: $('driftLabel'), surface: $('surface'), msg: $('msg'), pos: $('pos') };
 function fmt(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(2).padStart(5, '0')}`; }
-function flash(html, dur, small) { hud.msg.innerHTML = html; hud.msg.style.fontSize = small ? 'clamp(28px,6vw,52px)' : ''; state.msgT = dur; }
+function flash(html, dur, small) { hud.msg.classList.toggle('signal', /^(1|2|3|GO!)$/.test(html)); hud.msg.innerHTML = html; hud.msg.style.fontSize = small ? 'clamp(28px,6vw,52px)' : ''; state.msgT = dur; }
 
 const mapC = $('map'), mapG = mapC.getContext('2d');
 let mapDensity = 0;
@@ -3756,6 +3972,7 @@ function drawMap() {
   mapG.strokeStyle = '#f2f7fb'; mapG.lineWidth = 6; mapG.stroke(mapPath);
   mapG.fillStyle = '#ffc53d'; mapG.fillRect(mx(P[0].x) - 6, mz(P[0].z) - 6, 12, 12);
   for (const c of [...ais, car]) {  // Lofi drawn last, on top and a little bigger
+    if (c.out) continue;
     mapG.fillStyle = c.color; mapG.beginPath(); mapG.arc(mx(c.x), mz(c.z), c === car ? 10 : 7, 0, TAU); mapG.fill();
     mapG.strokeStyle = '#0f2233'; mapG.lineWidth = 3; mapG.stroke();
   }
@@ -3788,7 +4005,46 @@ function setHudText(element, value) {
   const text = String(value);
   if (element.textContent !== text) element.textContent = text;
 }
+// Distance along the sampled centreline, including completed laps.
+function pinStyle(c) {
+  const driver = c === car ? car.mpDriver || settings.driver : c.mpHuman?.driver;
+  const tint = driver ? 0 : [28,93,-48][ais.indexOf(c)] || 0;
+  return '--pos:' + facePosition(driver) + ';--tint:' + tint + 'deg;--rim:' + (c === car ? '#ffce32' : c.color);
+}
+function itemArt(id) {
+  return id && Object.hasOwn(ITEMS,id)
+    ? '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#power-' + id + '"/></svg>' : '';
+}
+function updateRail() {
+  for (const c of karts) {
+    if (!c.pin) {
+      c.pin = document.createElement('i');
+      c.pin.className = 'pinFace' + (c === car ? ' mine' : '');
+      $('pins').appendChild(c.pin);
+    }
+    if (c.pin.hidden !== !!c.out) c.pin.hidden = !!c.out;
+    if (c.out) continue;
+    const style = pinStyle(c);
+    if (style !== c.pinStyle || c.pin.title !== c.name) { c.pin.style.cssText = c.pinStyle = style; c.pin.title = c.name; }
+    const pct = c.finish != null ? 100 : clamp(total(c) * 100 / (S * LAPS),0,100);
+    const x = pct.toFixed(2) + '%';
+    if (c.pin.style.left !== x) c.pin.style.left = x;
+    if (c === car) $('distanceFill').style.width = x;
+  }
+  const intro = state.mode === 'count' && state.count > 3.25;
+  if (intro !== hud.intro) {
+    hud.intro = intro; $('courseIntro').hidden = !intro;
+    document.body.classList.toggle('flyover',intro);
+    if (intro) {
+      $('courseIntro').querySelector('b').textContent = TRACKS[currentTrack].name;
+      const event = state.daily ? 'Daily challenge' : net.racing ? 'Online race' : settings.mode === 'cup' ? 'Snow Cup' : settings.mode === 'trial' ? 'Time trial' : 'Single race';
+      $('courseIntro').querySelector('small').textContent = event + '  •  ' + LAPS + ' laps';
+    }
+  }
+  document.body.classList.toggle('starting', state.mode === 'count');
+}
 function updateHud(dt) {
+  updateRail();
   const t = state.mode === 'race' && car.finish == null ? state.now - state.lapStart : 0;
   const trialNow = settings.mode === 'trial';
   if (hud.trialCls !== trialNow) { hud.trialCls = trialNow; document.body.classList.toggle('trialMode', trialNow); }
@@ -3797,9 +4053,10 @@ function updateHud(dt) {
   setHudText(hud.best, state.best ? fmt(state.best) : '--:--.--');
   setHudText(hud.lap, Math.min(car.lap, LAPS));
   const trial = settings.mode === 'trial';
-  const place = trial ? 'Trial' : ord(standings().indexOf(car) + 1);
+  const place = trial ? 'TT' : String(standings().indexOf(car) + 1);
+  setHudText($('placeLabel'), trial ? 'Trial' : 'Place');
   if (hud.pos.firstChild.nodeValue !== place) hud.pos.firstChild.nodeValue = place;
-  setHudText(hud.pos.lastChild, trial ? (ghost.data ? ' ghost ' + fmt(ghost.data.time) : '') : '/' + standings().length);
+  setHudText(hud.pos.lastChild, trial ? '' : '/' + standings().length);
   setHudText(hud.last, state.lastLaps.length ? 'Last ' + state.lastLaps.map(fmt).join(' · ') : '');
   const kmh = Math.round(Math.abs(car.vf) * 3.3);
   setHudText(hud.speed, kmh);
@@ -3813,6 +4070,8 @@ function updateHud(dt) {
   }
   updateBoard(trial);
   const c = car.drifting ? clamp(car.charge / 1.9, 0, 1) : 0;
+  hud.dash.style.setProperty('--charge', (car.boost > 0 ? 100 : c * 100) + '%');
+  hud.dash.classList.toggle('sliding', !!car.drifting);
   hud.fill.style.width = (c * 100) + '%';
   hud.fill.style.background = car.charge > 1.9 ? '#e5484d' : car.charge > 0.9 ? '#ffc53d' : '#7cc4e8';
   setHudText(hud.dlabel, car.boost > 0 ? 'Boost!' : car.drifting ? (car.charge > 1.9 ? 'Super boost ready' : car.charge > 0.9 ? 'Boost ready' : 'Drifting') : 'Drift');
@@ -3822,14 +4081,16 @@ function updateHud(dt) {
     hud.lastItem = car.item + (car.ammo || 0) + car.bag.join();
     [...$('bag').children].forEach((el, n) => {
       const b = car.bag[n] ? ITEMS[car.bag[n]] : null;
-      el.textContent = b ? b.glyph : ''; el.style.background = b ? b.color : 'transparent'; el.classList.toggle('has', !!b);
+      el.innerHTML = itemArt(car.bag[n]); el.title = b ? b.label : ''; el.classList.toggle('has', !!b);
     });
     $('itemName').textContent = it ? it.label + (car.item === 'triple' ? ' ×' + (car.ammo || 3) : '') : 'No item';
-    $('itemIco').style.background = it ? it.color : 'transparent';
-    $('itemIco').textContent = it ? it.glyph : '';
-    $('tItemIco').textContent = it ? it.glyph : '';
+    const art = itemArt(car.item);
+    $('itemIco').innerHTML = art;
+    $('tItemIco').innerHTML = art;
     $('tItem').classList.toggle('has', !!it);
-    $('tItemN').textContent = car.bag.length ? '+' + car.bag.length : '';
+    $('tItemN').textContent = car.item === 'triple' ? (car.ammo || 3) : '';
+    $('tItem').setAttribute('aria-label', it ? 'Use ' + it.label : 'No item');
+    $('slot').title = it ? it.label + ' (E)' : 'No item';
     $('slot').classList.toggle('has', !!it);
   }
   if (state.msgT > 0) { state.msgT -= dt; if (state.msgT <= 0) hud.msg.innerHTML = ''; }
@@ -3920,7 +4181,7 @@ function syncOptions() {
     if (b.dataset.opt === 'driver') b.tabIndex = on ? 0 : -1;
     b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
   });
-  $('diffRow').hidden = settings.mode === 'trial';
+  $('diffRow').hidden = false;
   $('cupNote').hidden = settings.mode !== 'cup';
   const locked = !unlocked('kart', settings.kart);
   startBtn.textContent = startBtn.disabled ? startBtn.textContent : driverPending() ? 'Loading driver…' : locked ? '🔒 Locked' : net.room ? 'Confirm selection' : settings.mode === 'trial' ? 'Start time trial' : settings.mode === 'cup' ? 'Start Snow Cup' : 'Start race';
@@ -3931,12 +4192,13 @@ function syncOptions() {
   document.querySelectorAll('.kartChips [data-val]').forEach(b => b.classList.toggle('locked', !unlocked('kart', b.dataset.val)));
   const chips = document.querySelector('.kartChips'), chip = chips && chips.querySelector('.on');
   if (chip && chips.scrollWidth > chips.clientWidth) chips.scrollTo({ left: chip.offsetLeft - chips.clientWidth / 2 + chip.offsetWidth / 2, behavior: 'smooth' });   // keep the chosen kart in the sideways row
-  syncKartInfo();
+  syncKartInfo(); syncGarage();
 }
 document.querySelectorAll('[data-opt]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.opt, v = b.dataset.val;
   if (settings[k] === v) return;
-  settings[k] = v; saveSettings();
+  settings[k] = v;
+  if (k !== 'kart' || unlocked('kart', v)) saveSettings();
   if (k === 'driver') loadDriver(v);
   if (k === 'kart' || k === 'driver') assignKarts();
   if (k === 'mode') applyMode();
@@ -3948,6 +4210,7 @@ setMuted(settings.muted);
 document.querySelectorAll('.trk').forEach(b => b.addEventListener('click', async () => {
   const id = b.dataset.track;
   if (id === currentTrack || startBtn.disabled) return;
+  $('dailyTab').disabled = $('toKart').disabled = true; $('toKart').textContent = 'Loading…';
   document.querySelectorAll('.trk').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
   startBtn.disabled = true; startBtn.textContent = 'Loading track…';
   try { await selectTrack(id); startBtn.disabled = false; syncOptions(); }
@@ -3957,7 +4220,7 @@ document.querySelectorAll('.trk').forEach(b => b.addEventListener('click', async
     document.querySelectorAll('.trk').forEach(x => { const on = x.dataset.track === currentTrack; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
     setTimeout(syncOptions, 2500);
   }
-  startBtn.disabled = false;
+  startBtn.disabled = false; syncGarage();
 }));
 function bestFor(id) {
   try { const b = parseFloat(localStorage.getItem(id === 'snow' ? 'lofi-rally-best' : 'lofi-rally-best-' + id)); return b >= TRACKS[id].minLap ? b : null; } catch (e) { return null; }
@@ -3968,32 +4231,46 @@ function refreshBests() {
     el.textContent = b ? 'Best lap ' + fmt(b) : 'No best lap yet'; el.classList.toggle('has', !!b);
   });
 }
-// Menu screens: home (offline or online) -> mode -> track -> kart -> race. Leaderboard and settings open from the top bar.
-const SCREENS = { home: 'scrHome', mode: 'scrMode', track: 'scrTrack', kart: 'scrKart', online: 'scrOnline', board: 'scrBoard', settings: 'scrSettings' };
+// Garage and event selection are independent. The online lobby owns its loadout.
+const SCREENS = { home: 'scrHome', daily: 'scrDaily', mode: 'scrMode', track: 'scrTrack', kart: 'scrKart', online: 'scrOnline', board: 'scrBoard', settings: 'scrSettings' };
 let menuNow = 'home', menuMain = 'home';
 function menuParent(screen) {
   if (screen === 'board' || screen === 'settings') return menuMain;
-  if (screen === 'kart') return net.room ? 'online' : settings.mode === 'cup' ? 'mode' : 'track';
-  return { mode: 'home', track: 'mode', online: 'home' }[screen] || null;
+  if (screen === 'kart') return net.room ? 'online' : garage.from === 'cup' ? 'mode' : garage.from;
+  return { daily: 'home', mode: 'home', track: 'mode', online: 'home' }[screen] || null;
 }
 function showMenu(screen) {
+  if (menuNow === 'kart' && screen !== 'kart' && !unlocked('kart',settings.kart)) {
+    settings.kart = garage.saved; saveSettings(); assignKarts();
+  }
+  document.body.classList.remove('flyover','starting'); hud.intro = false; $('courseIntro').hidden = true;
+  $('menu').dataset.screen = screen; kartView.id = null;
+  const active = {home:'garageHome', kart:'garageHome', online:'goOnline', daily:'dailyTab', board:'toBoard', settings:'toSettings'}[screen] || 'raceTab';
+  document.querySelectorAll('.skiBar button').forEach(b => {
+    b.classList.toggle('current', b.id === active);
+    b.disabled = !!net.room && !!b.closest('.skiNav');
+  });
   $('menu').hidden = false; $('results').hidden = true;
   if (screen !== menuNow) $('menu').scrollTop = 0;
   document.body.classList.add('inMenu'); document.body.classList.remove('racing');
   for (const [k, id] of Object.entries(SCREENS)) $(id).hidden = k !== screen;
   menuNow = screen; if (screen !== 'board' && screen !== 'settings') menuMain = screen;
   $('menuBack').hidden = !menuParent(screen);
-  $('toBoard').hidden = screen === 'board'; $('toSettings').hidden = screen === 'settings';
-  if (screen === 'home') { renderDaily(); renderAcct(); }
+  if (screen === 'daily') renderDaily();
+  if (screen === 'board') renderAcct();
   if (screen === 'mode') document.querySelectorAll('.modeCard').forEach(b => { const on = b.dataset.mode === settings.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
-  if (screen === 'kart') $('kartStepTrack').hidden = settings.mode === 'cup' || !!net.room;
-  $('scrTrack').hidden = screen !== 'track'; $('scrKart').hidden = screen !== 'kart'; $('scrOnline').hidden = screen !== 'online'; $('scrBoard').hidden = screen !== 'board'; $('scrSettings').hidden = screen !== 'settings';
+
   if (screen === 'settings') { if ($('setForm').parentElement !== $('scrSettings')) $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.scrFoot')); syncSettings(); }
   $('pauseMenu').hidden = true; state.paused = false;
   if (screen === 'board') { boardTrack = currentTrack || 'snow'; renderBoard(); }
   if (screen === 'online') renderLobby();
-  if (screen === 'kart') { startBtn.dataset.online = net.room ? '1' : ''; $('toTrack').textContent = '← Lobby'; $('toTrack').hidden = !net.room; }
-  if (screen === 'track') { refreshBests(); refreshMedals(); }
+
+  if (screen === 'track') {
+    document.querySelectorAll('.trk').forEach(b => {
+      const on = b.dataset.track === currentTrack;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
+    });
+    refreshBests(); refreshMedals(); }
   syncOptions();
   const focusEl = screen === 'kart' ? $('start') : screen === 'online' ? (net.room ? $('onStart') : $('onQuick')) : screen === 'home' ? $('goOffline') : screen === 'track' ? $('toKart') : null;
   if (focusEl && !focusEl.hidden) focusEl.focus({ preventScroll: true });
@@ -4008,22 +4285,27 @@ function dropKart(id) {
   syncOptions();
 }
 function cycleKart(step) {
+  if (garage.page === 'driver') {
+    const choices = [...$('driverPick').querySelectorAll('button:enabled')];
+    const next = (choices.findIndex(b => b.dataset.val === settings.driver) + step + choices.length) % choices.length;
+    choices[next]?.click(); return;
+  }
   const i = KART_IDS.indexOf(settings.kart);
   settings.kart = KART_IDS[(i + step + KART_IDS.length) % KART_IDS.length];
-  saveSettings(); assignKarts(); syncOptions();
+  if (unlocked('kart',settings.kart)) saveSettings();
+  assignKarts(); syncOptions();
 }
 function syncKartInfo() {
   const id = KARTS[settings.kart] ? settings.kart : 'green', k = KARTS[id];
   $('kartIndex').textContent = `Kart ${KART_IDS.indexOf(id) + 1} of ${KART_IDS.length}`;
   $('kartName').textContent = k.name; $('kartName').style.color = k.color;
   $('kartTag').textContent = k.tag;
-  const owner = RIVALS.find(r => r.kart === id);
-  $('kartOwner').textContent = owner ? `${owner.name}'s usual ride: pick it and ${owner.name} borrows a spare` : '';
+
   $('kartStats').innerHTML = Object.entries(STAT_NAMES).map(([key, label]) => {
     const v = k.stats[key];
     return `<dt>${label}</dt><dd class="${v === 5 ? 'best' : ''}" aria-label="${label} ${v} out of 5">${'<i class="on"></i>'.repeat(v)}${'<i></i>'.repeat(5 - v)}</dd>`;
   }).join('');
-  $('kartTrack').textContent = settings.mode === 'cup' ? 'Snow Cup (all three)' : TRACKS[currentTrack] ? TRACKS[currentTrack].name : '';
+
   const lk = UNLOCKS.kart[id];
   $('kartLock').hidden = !lk || lk.ok();
   if (lk && !lk.ok()) $('kartLock').textContent = '🔒 Locked · ' + lk.need;
@@ -4031,14 +4313,16 @@ function syncKartInfo() {
     const ok = unlocked('fur', fid), need = UNLOCKS.fur[fid] ? UNLOCKS.fur[fid].need : '';
     return `<button type="button" role="radio" data-fur="${fid}" class="${settings.fur === fid ? 'on' : ''} ${ok ? '' : 'locked'}" aria-checked="${settings.fur === fid}" ${ok ? '' : `title="${need}" aria-disabled="true"`}><i style="background:#${f.skin.toString(16).padStart(6, '0')}"></i>${ok ? f.name : '🔒 ' + f.name}</button>`;
   }).join('');
-  $('kartMode').textContent = settings.mode === 'trial' ? 'Time trial' : `Race · ${settings.diff[0].toUpperCase() + settings.diff.slice(1)} rivals`;
 }
-$('toKart').addEventListener('click', () => showMenu('kart'));
+$('toKart').addEventListener('click', () => {
+  if (!unlocked('kart',settings.kart)) return openCollection('kart','track');
+  if (!driverPending()) startRun();
+});
 $('goOffline').addEventListener('click', () => { if (settings.mode !== 'race' && settings.mode !== 'trial' && settings.mode !== 'cup') settings.mode = 'race'; showMenu('mode'); });
 $('goOnline').addEventListener('click', () => showMenu('online'));
 document.querySelectorAll('.modeCard').forEach(b => b.addEventListener('click', () => {
   settings.mode = b.dataset.mode; saveSettings(); applyMode(); syncOptions();
-  showMenu(settings.mode === 'cup' ? 'kart' : 'track');   // the Snow Cup runs all three tracks
+  if (settings.mode === 'cup') openCollection('kart','cup'); else showMenu('track');   // the Snow Cup runs all three tracks
 }));
 $('menuBack').addEventListener('click', () => {
   if (menuNow === 'online' && net.room) netLeave();
@@ -4052,49 +4336,160 @@ $('furRow').addEventListener('click', e => {
 });
 if (!unlocked('kart', settings.kart)) settings.kart = 'green';
 if (!unlocked('fur', settings.fur || 'classic') || !FURS[settings.fur]) settings.fur = 'classic';
-$('toTrack').addEventListener('click', () => showMenu(menuParent('kart')));
+
 $('kartPrev').addEventListener('click', () => cycleKart(-1));
 $('kartNext').addEventListener('click', () => cycleKart(1));
 
-// the kart selector's turntable: its own small renderer and scene
-const kartView = { id: null, r: null, model: null, w: 0, h: 0 };
+// The garage shares the racing models' textures. Only fetch a standing pose on demand.
+const standing = new Map(), garage = { page: 'kart', from: 'home', saved: settings.kart };
+const stories = {
+  lofi: 'The mountain local. He knows every bend on Snow Trail and always saves a snowball for the last lap.',
+  chilly: 'An ice fisherman with a lead foot. His favourite corner is the one he can take sideways.',
+  boulder: 'The strong, silent type. He came down from the peaks for a quiet ride and stayed for the trophies.',
+  wally: 'A harbour regular who trades the sea for the slopes every winter. Those whiskers can sense a tailwind.',
+  slush: 'A downhill daredevil. The goggles stay on, even when the snow stops.'
+};
+const kartAtlas = ['green','pink','red','blue','frame','candy','donut','berry','choc','mint'];
+function rideArt(el, id) {
+  const n = kartAtlas.indexOf(id);
+  el.style.backgroundPosition = (n % 5 * 25) + '% ' + (n >= 5 ? 100 : 0) + '%';
+  el.hidden = n < 0;
+}
+function facePosition(id) { return Math.max(0, Object.keys(DRIVERS).indexOf(id)) * 25 + '%'; }
+function openCollection(page, from) {
+  garage.from = from; garage.page = page; garage.saved = settings.kart;
+  showMenu('kart');
+}
+function changeCollection(page) {
+  if (!unlocked('kart', settings.kart)) { settings.kart = garage.saved; assignKarts(); }
+  garage.page = page; syncOptions();
+}
+function syncGarage() {
+  const driver = DRIVERS[settings.driver], kart = KARTS[settings.kart];
+  if (!driver || !kart) return;
+  const person = garage.page === 'driver';
+  $('scrKart').dataset.page = garage.page;
+  $('kartTitle').textContent = person ? driver.name : kart.name;
+  $('bio').textContent = stories[settings.driver];
+  $('switchKart').setAttribute('aria-pressed', String(!person));
+  $('switchDriver').setAttribute('aria-pressed', String(person));
+  $('pickRide').querySelector('b').textContent = kart.name;
+  $('pickRider').querySelector('b').textContent = driver.name;
+  rideArt($('pickRide').querySelector('i'), settings.kart);
+  $('pickRider').querySelector('i').style.setProperty('--pos',facePosition(settings.driver));
+  $('loadout').textContent = driver.name + '  /  ' + kart.name;
+  $('scrTrack').classList.toggle('timed',settings.mode === 'trial');
+  $('title').textContent = settings.mode === 'trial' ? 'Time trial' : 'Single race';
+  if (!startBtn.disabled && !driverPending() && unlocked('kart', settings.kart) && !net.room) {
+    if (garage.from !== 'cup') startBtn.textContent = garage.from === 'track' ? 'Done' : 'Select';
+  }
+  $('toKart').disabled = startBtn.disabled || driverPending();
+  $('dailyTab').disabled = !!net.room || startBtn.disabled || driverPending();
+  $('toKart').textContent = startBtn.disabled ? 'Loading…' : driverPending() ? 'Loading driver…' : 'Start race';
+  $('cupBrief').hidden = garage.from !== 'cup';
+}
+for (const b of document.querySelectorAll('.kartChips button')) {
+  const icon = b.querySelector('i'); icon.removeAttribute('style'); icon.className = 'rideArt';
+  rideArt(icon,b.dataset.val);
+}
+$('pickRide').onclick = () => openCollection('kart', 'home');
+$('pickRider').onclick = () => openCollection('driver', 'home');
+$('loadout').onclick = () => openCollection('kart', 'track');
+$('switchKart').onclick = () => changeCollection('kart');
+$('switchDriver').onclick = () => changeCollection('driver');
+$('raceTab').onclick = () => $('goOffline').click();
+$('garageHome').onclick = () => showMenu('home');
+$('dailyTab').onclick = () => showMenu('daily');
+
+const kartView = { id: null, r: null, w: 0, h: 0, angle: 0, idle: 0 };
+function loadPose(id) {
+  if (standing.has(id)) return;
+  standing.set(id, null);
+  fetchGLB('stand-' + id + '-model.txt').then(g => {
+    standing.set(id, prepareStand(g, DRIVERS[id]));
+  }).catch(e => {
+    console.warn('Using race pose for ' + id, e);
+    standing.set(id, false);
+  }).finally(() => { kartView.id = null; });
+}
+function previewObject(src, person) {
+  const root = src.clone(true);
+  if (!person) {
+    const pilot = root.getObjectByName('Lofi');
+    if (pilot) pilot.parent.remove(pilot);
+  } else if (settings.driver === 'lofi') dressLofi(root, settings.fur);
+  const bounds = new THREE.Box3().setFromObject(root);
+  const size = bounds.getSize(new THREE.Vector3());
+  const frame = new THREE.Group(), pivot = new THREE.Group();
+  root.position.sub(bounds.getCenter(new THREE.Vector3()));
+  root.position.y += size.y / 2;
+  pivot.add(root); frame.add(pivot);
+  const shadow = addContact(frame);
+  shadow.scale.set(size.x * .5, 1, (person ? size.x * .32 : size.z * .35));
+  shadow.position.y = .002;
+  const inner = addContact(frame);
+  inner.scale.set(size.x * .35, 1, (person ? size.x * .22 : size.z * .26));
+  inner.position.y = .003;
+  return { frame, pivot, size, person };
+}
 function renderKartView(dt) {
-  if ($('menu').hidden || $('scrKart').hidden) return;
-  const kv = kartView, cv = $('kartView');
+  const kv = kartView, home = !$('scrHome').hidden, cv = $('kartView');
+  if ($('menu').hidden || (!home && $('scrKart').hidden)) return;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
   if (!kv.r) {
     kv.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
     kv.r.outputEncoding = THREE.sRGBEncoding;
     kv.scene = new THREE.Scene();
-    kv.scene.add(new THREE.HemisphereLight(0xeef6ff, 0x8aa6bf, 0.85));
-    const key = new THREE.DirectionalLight(0xfff1dc, 0.95); key.position.set(4, 8, 6); kv.scene.add(key);
-    const rim = new THREE.DirectionalLight(0xbfe3ff, 0.45); rim.position.set(-5, 3, -6); kv.scene.add(rim);
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.1, 0.4, 56),
-      new THREE.MeshStandardMaterial({ color: new THREE.Color(0xf4f8fc).convertSRGBToLinear(), roughness: 1 }));
-    plinth.position.y = -0.2; kv.scene.add(plinth);
-    kv.turn = new THREE.Group(); kv.scene.add(kv.turn);
-    addContact(kv.turn);
-    kv.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    kv.cam.position.set(0, 2.5, 7.6); kv.cam.lookAt(0, 0.9, 0);
+    kv.scene.add(new THREE.HemisphereLight(0xeef6ff, 0x879acc, 0.78));
+    const key = new THREE.DirectionalLight(0xfff3e1, .94); key.position.set(4, 8, 6); kv.scene.add(key);
+    const rim = new THREE.DirectionalLight(0xbee3ff, .53); rim.position.set(-5, 4, -6); kv.scene.add(rim);
+    kv.cam = new THREE.OrthographicCamera(-10,10,5,-5,.1,100);
+    kv.cam.position.set(0,5.8,20); kv.cam.lookAt(0,0,0);
+    cv.addEventListener('pointerdown',e => {
+      cv.setPointerCapture(e.pointerId); kv.drag = e.clientX; kv.idle = 0;
+    });
+    cv.addEventListener('pointermove',e => {
+      if (!cv.hasPointerCapture(e.pointerId)) return;
+      kv.angle += (e.clientX - kv.drag) * 8 / h; kv.drag = e.clientX;
+    });
   }
-  const id = settings.kart;
-  const key = [id, settings.driver, settings.fur].join('/');
-  if (kv.id !== key) {
-    if (kv.model) kv.turn.remove(kv.model);
-    kv.model = kartKit && kartKit[id] && !driverPending() ? withDriver(kartKit[id].clone(true), settings.driver, settings.fur) : null;
-    $('kartLoading').textContent = driverPending() ? 'Loading driver…' : 'Loading kart…';
-    if (kv.model) { kv.turn.add(kv.model); kv.id = key; kv.turn.rotation.y = 0.52; }
-    $('kartLoading').hidden = !!kv.model;
-  }
-  const w = cv.clientWidth, h = cv.clientHeight;
-  if (!w || !h) return;
-  const ratio = density(w, h, true);
+  const ratio = density(w,h,true), span = 10 * w / h;
   if (w !== kv.w || h !== kv.h || ratio !== kv.r.getPixelRatio()) {
-    kv.w = w; kv.h = h; kv.r.setDrawingBufferSize(w, h, ratio);
-    kv.cam.aspect = w / h; kv.cam.updateProjectionMatrix();
+    kv.w = w; kv.h = h; kv.r.setDrawingBufferSize(w,h,ratio);
+    kv.cam.left = -span/2; kv.cam.right = span/2; kv.cam.updateProjectionMatrix();
+    kv.id = null;
   }
-  kv.cam.position.z = Math.max(id === 'blue' ? 8.45 : 7.8, 8.6 / Math.max(0.4, kv.cam.aspect));
-  kv.cam.lookAt(0, id === 'blue' ? 1.57 : 1.31, 0);
-  kv.turn.rotation.y += dt * 0.55;
+  const driver = settings.driver, kart = settings.kart, page = home ? 'both' : garage.page;
+  if (page !== 'kart') loadPose(driver);
+  const pilot = standing.get(driver) === false ? driverModels.get(driver) : standing.get(driver);
+  const ride = kartKit && kartKit[kart];
+  const key = [page,kart,driver,settings.fur,!!pilot,!!ride].join('/');
+  if (kv.id !== key) {
+    for (const m of kv.objects || []) kv.scene.remove(m.frame);
+    kv.objects = []; kv.angle = 0; kv.id = key; kv.redraw = true; kv.idle = 0;
+    if (page !== 'driver' && ride) kv.objects.push(previewObject(ride,false));
+    if (page !== 'kart' && pilot) kv.objects.push(previewObject(pilot,true));
+    for (const m of kv.objects) {
+      const {frame, size, person} = m;
+      const target = person ? (home ? 5.1 : 4.88) : (home ? 3.55 : 3.9);
+      const width = person ? size.x : Math.hypot(size.x, size.z);
+      const scale = Math.min(target / size.y, span * (person ? .25 : home ? .39 : .43) / width);
+      frame.scale.setScalar(scale);
+      frame.position.set(span * (home ? (person ? .143 : -.113) : person ? -.213 : .212), home ? (person ? -2.48 : -2.04) : (person ? -2.48 : -1.18), 0);
+      kv.scene.add(frame);
+    }
+    $('kartLoading').hidden = kv.objects.length === (home ? 2 : 1);
+  }
+  kv.idle += dt;
+  if (!kv.redraw && (kv.idle < 1/30 || (reduceMotion && kv.lastAngle === kv.angle))) return;
+  kv.lastAngle = kv.angle;
+  kv.redraw = false;
+  kv.idle = 0;
+  const t = reduceMotion ? 0 : performance.now() / 1000;
+  for (const {pivot,person} of kv.objects) {
+    pivot.rotation.y = kv.angle + (person ? -.24 + Math.sin(t*.74)*.075 : -.69 + Math.sin(t*.51)*.095);
+  }
   kv.r.render(kv.scene, kv.cam);
 }
 
@@ -4146,13 +4541,15 @@ function startRun() {
   state.paused = false; $('pauseMenu').hidden = true;
   document.body.classList.toggle('online', !!net.racing);
   tutStart();
-  state.mode = 'count'; state.count = 3.2; state.now = 0; state.lapStart = 0; state.lastLaps = []; state.laps = []; state.order = []; state.resultsAt = null;
+  camInit = false;
+  state.mode = 'count'; state.count = reduceMotion ? 3.2 : 5.05; state.now = 0; state.lapStart = 0; state.lastLaps = []; state.laps = []; state.order = []; state.resultsAt = null;
   state.revAt = null; state.beeped = 4; audio.musicRate = 1; slowmo = 0; wrongT = 0;
   ghost.rec = []; ghost.recT = 0;
   renderer.domElement.focus?.();
 }
 $('start').addEventListener('click', () => {
-  if (driverPending()) return;
+  if (driverPending() || !unlocked('kart',settings.kart)) return;
+  if (!net.room && garage.from !== 'cup') return showMenu(garage.from);
   if (net.room) {   // online: the kart screen just sets your kart, then back to the lobby
     if (!unlocked('kart', settings.kart)) return;
     netSend({ t: 'set', kart: settings.kart, driver: settings.driver, fur: settings.fur }); return showMenu('online');
@@ -4227,7 +4624,7 @@ function renderResults() {
   const place = list.indexOf(car) + 1;
   $('resTitle').textContent = (settings.mode === 'cup' && cup ? `Race ${cup.round + 1}: ` : '') + (place === 1 ? 'You won!' : `You finished ${ord(place)}`);
   $('resList').innerHTML = list.map((c, k) =>
-    `<li class="${c === car ? 'me' : ''}"><span class="p">${ord(k + 1)}</span><span class="dot" style="background:${c.color}"></span>` +
+    `<li class="${c === car ? 'me' : ''}"><span class="p">${ord(k + 1)}</span><i class="pinFace" style="${pinStyle(c)}"></i>` +
     `<span>${c.name}</span><span class="t">${c.finish != null ? fmt(c.finish) : 'Still racing'}</span></li>`).join('');
 }
 // a share card: an image of the result, shared with the phone's share sheet (or downloaded, with a ready-made post)
@@ -4239,7 +4636,7 @@ async function shareResult() {
   const trial = settings.mode === 'trial', place = standings().indexOf(car) + 1;
   const big = trial ? fmt(Math.min(...(state.laps.length ? state.laps : [car.finish || 0]))) : ord(place);
   try { await document.fonts.load('80px Bungee'); } catch (e) {}
-  g.fillStyle = '#7cc4e8'; g.font = '40px Bungee, Impact, sans-serif'; g.fillText('LOFI SNOW RALLY', 60, 92);
+  g.fillStyle = '#7cc4e8'; g.font = '40px Bungee, Impact, sans-serif'; g.fillText('YETI SLIDE', 60, 92);
   g.fillStyle = '#ffc53d'; g.font = '170px Bungee, Impact, sans-serif'; g.fillText(big, 56, 300);
   g.fillStyle = '#f2f7fb'; g.font = '800 44px Rubik, system-ui, sans-serif';
   g.fillText(`${state.daily ? 'Daily challenge · ' : ''}${TRACKS[currentTrack].name} · ${trial ? 'best lap' : 'place'}`, 60, 380);
@@ -4248,7 +4645,7 @@ async function shareResult() {
   g.fillStyle = '#7cc4e8'; g.font = '600 30px Rubik, system-ui, sans-serif'; g.fillText(location.host || 'lofi-snow-rally', 60, 560);
   g.fillStyle = '#a9c2d6'; g.font = '26px Rubik, system-ui, sans-serif'; g.fillText('Race me on Sui ❄️', 60, 600);
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-  const text = `${trial ? 'Lap of ' + big : 'Finished ' + big} on ${TRACKS[currentTrack].name} in Lofi Snow Rally ❄️🏎️`, url = location.origin;
+  const text = `${trial ? 'Lap of ' + big : 'Finished ' + big} on ${TRACKS[currentTrack].name} in Yeti Slide ❄️🏎️`, url = location.origin;
   const file = new File([blob], 'lofi-snow-rally.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lofi-snow-rally.png'; a.click();
@@ -4376,9 +4773,10 @@ function updateVisuals(dt, time) {
   if (spd > 3) { dx = fx * 0.7 + car.vx / spd * 0.3; dz = fz * 0.7 + car.vz / spd * 0.3; const l = Math.hypot(dx, dz); dx /= l; dz /= l; }
   const CAM = { close: [-1.6, -0.5], normal: [0, 0], far: [2.8, 1.0] }[settings.cam] || [0, 0];
   const portrait = clamp((1 - camera.aspect) * 2, 0, 1);
-  const dist = 7.6 + CAM[0] + 1.45 * portrait + clamp(spd / 36, 0, 1) * 1.8 + camKick * 1.4;
+  const launch = !reduceMotion && state.mode === 'count' ? clamp((state.count - .15) / 2.65, 0, 1) : 0;
+  const dist = 6.35 + CAM[0] + 1.45 * portrait - launch * (settings.cam === 'close' ? .25 : 1.5) + clamp(spd / 36, 0, 1) * 1.2 + camKick * 1.4;
   const cy = car.yVis || 0;
-  tmp.set(car.x - dx * dist, cy + 3.3 + CAM[1] + clamp(spd / 36, 0, 1) * 0.5, car.z - dz * dist);
+  tmp.set(car.x - dx * dist, cy + 3.05 - launch * .47 + CAM[1] + clamp(spd / 36, 0, 1) * 0.5, car.z - dz * dist);
   const lookBack = (state.mode === 'race' || state.mode === 'count') && (keys.KeyQ || keys.KeyC || touch.look);
   if (lookBack) tmp.set(car.x + fx * 7, cy + 3.4, car.z + fz * 7);   // a quick look behind
   if (!camInit || state.mode === 'menu') {
@@ -4394,7 +4792,7 @@ function updateVisuals(dt, time) {
     camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake * 0.6; camera.position.z += (Math.random() - 0.5) * shake;
   }
   shake = Math.max(0, shake - dt * 2.2);
-  camLook.set(car.x + fx * 7, cy + 1.7, car.z + fz * 7);
+  camLook.set(car.x + fx * 7, cy + 2.04, car.z + fz * 7);
   if (lookBack) camLook.set(car.x - fx * 12, cy + 1.2, car.z - fz * 12);
   if (state.mode === 'menu') {
     const wide = innerWidth >= 900;
@@ -4404,8 +4802,14 @@ function updateVisuals(dt, time) {
       camLook.addScaledVector(right, -3.0);
     }
   }
+  // The starting grid stays live underneath the short course reveal.
+  if (!reduceMotion && state.mode === 'count' && state.count > 3.25 && !lookBack) {
+    const t = clamp((state.count - 3.25) / 1.8, 0, 1), ease = t*t*(3-2*t);
+    camera.position.addScaledVector(tmp.set(5.6*fz-7*fx,7.5,-5.6*fx-7*fz),ease);
+    camLook.y += ease*.8;
+  }
   camera.lookAt(camLook);
-  const fov = 70 + 12 * portrait + (car.boost > 0 ? 10 : 0) + clamp(spd / 36, 0, 1) * 4 + camKick * 8 + (car.slip > 0 ? 4 : 0);
+  const fov = 65 - launch * 4 + 12 * portrait + (car.boost > 0 ? 10 : 0) + clamp(spd / 36, 0, 1) * 4 + camKick * 8 + (car.slip > 0 ? 4 : 0);
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix();
 
   followSun(car.x, cy, car.z);
@@ -4443,7 +4847,10 @@ function frame(now) {
     if (!state.paused && $('results').hidden && (state.mode === 'count' || state.mode === 'race')) togglePause(true);
     resetTiming(); requestAnimationFrame(frame); return;
   }
-  if (!S || !WL.length) { renderKartView(realDt); requestAnimationFrame(frame); return; }   // first track still loading
+  if (state.mode === 'menu' || !S || !WL.length) {
+    // The full-screen garage covers the course. Avoid rendering both scenes.
+    renderKartView(realDt); requestAnimationFrame(frame); return;
+  }
   if (state.paused) { resetTiming(); renderer.render(scene, camera); requestAnimationFrame(frame); return; }
   // slow motion for a beat after you cross the finish line
   const dt = slowmo > 0 ? realDt * 0.35 : realDt;
@@ -4456,14 +4863,14 @@ function frame(now) {
     if (net.racing && net.startAt) state.count = (net.startAt - serverNow()) / 1000;   // online: everyone's GO is the same moment
     const after = Math.ceil(state.count);
     // start-line boost: first press the gas while "1" is showing; pressing earlier bogs the engine down
-    if (state.revAt == null && gasHeld()) state.revAt = state.count;
+    if (state.count <= 3.2 && state.revAt == null && gasHeld()) state.revAt = state.count;
     if (state.count <= 0) {
       state.mode = 'race'; state.now = 0; state.lapStart = 0; flash('GO!', 0.8); play('go');
       if (state.revAt != null && state.revAt <= 1.0) { car.boost = 1.3; flash('ROCKET START!', 1, true); play('rocket'); shake = 0.2; }
       else if (state.revAt != null && state.revAt > 1.0) { car.stall = 0.9; flash('TOO EARLY!', 0.9, true); play('stall'); }
       for (const c of ais) if (!c.out && Math.random() < DIFF[settings.diff].rocket) c.boost = 1.0;
     } else if (after !== before || !hud.msg.innerHTML) {
-      flash(after > 3 ? 'GET READY' : String(after), 1);
+      flash(after > 3 ? '' : String(after), 1);
       if (after !== before && after < state.beeped) { state.beeped = after; play('beep'); }
     }
   }
@@ -4499,7 +4906,6 @@ function frame(now) {
   updateChat(realDt);
   sampleFrame(now, state.mode === 'race');
   renderer.render(scene, camera);
-  renderKartView(realDt);
   requestAnimationFrame(frame);
 }
 startBtn.disabled = true; startBtn.textContent = 'Loading…';
@@ -4730,7 +5136,7 @@ $('onCopy').addEventListener('click', async () => {
   const link = location.origin + '/?room=' + net.room.code;
   try { await navigator.clipboard.writeText(link); netNote('Invite link copied: ' + link); } catch (e) { netNote('Invite link: ' + link); }
 });
-$('onKart').addEventListener('click', () => showMenu('kart'));
+$('onKart').addEventListener('click', () => openCollection('kart','online'));
 $('onReady').addEventListener('click', () => { const me = net.room && net.room.players.find(p => p.id === net.you); netSend({ t: 'set', ready: !(me && me.ready) }); });
 $('onStart').addEventListener('click', () => netSend({ t: 'start' }));
 $('onTrack').addEventListener('change', e => netSend({ t: 'host', track: e.target.value }));
@@ -4796,10 +5202,10 @@ document.addEventListener('visibilitychange', () => {   // switching apps or tak
 // ---------- first-race tutorial ----------
 const tut = { on: false, step: 0, t: 0, flags: {}, endT: 0 };
 const TUT_STEPS = () => TOUCH ? [
-  ['Slide your left thumb to steer', 'Gas is automatic. Hold BRAKE to slow down.'],
+  [settings.lefty ? 'Slide your right thumb to steer' : 'Slide your left thumb to steer', settings.autoGas ? 'Gas is automatic. Hold BRAKE to slow down.' : 'Hold GAS to accelerate and BRAKE to slow down.'],
   ['Hold DRIFT through a corner, then let go', 'Blue, gold, then pink sparks: the longer the drift, the bigger the boost.'],
   ['Drive through an ice crystal', 'It gives you an item. You can carry three.'],
-  ['Tap ITEM to use it', 'Snowballs home in on the kart ahead.'],
+  [settings.lefty ? 'Tap the top left item' : 'Tap the top right item', 'Snowballs home in on the kart ahead.'],
 ] : [
   ['Steer with A / D or ← →', 'W or ↑ is the gas, S or ↓ the brake.'],
   ['Hold Space through a corner, then let go', 'Blue, gold, then pink sparks: the longer the drift, the bigger the boost.'],
@@ -4923,7 +5329,7 @@ function applyCond(id) {
   scene.background.copy(condSaved.bg); scene.fog.color.copy(condSaved.fogC); scene.fog.near = condSaved.near; scene.fog.far = condSaved.far;
   hemi.intensity = condSaved.hemi; sun.intensity = condSaved.sun;
   if (headlight) { headlight.parent && headlight.parent.remove(headlight); headlight = null; }
-  sky.material.uniforms.zenith.value.set(id === 'night' ? 0x030915 : id === 'blizzard' ? 0xadc7db : 0x4089cf);
+  sky.material.uniforms.zenith.value.set(id === 'night' ? 0x030915 : id === 'blizzard' ? 0xadc7db : 0x0872df);
   if (id === 'blizzard') { scene.background.set(0xdfe8f0); scene.fog.color.set(0xdfe8f0); scene.fog.near = 12; scene.fog.far = 110; }
   if (id === 'night') {
     scene.background.set(0x0b1626); scene.fog.color.set(0x0b1626); scene.fog.near = 25; scene.fog.far = 170; hemi.intensity = 0.28; sun.intensity = 0.18;

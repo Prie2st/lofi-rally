@@ -1,8 +1,16 @@
-# Lofi Snow Rally
+# Yeti Slide
 
 A 3D arcade kart racer in the browser starring **Lofi the Yeti**, built for **CLAY Hackathon III**.
 Drift through snowy forests, grab ice-crystal power-ups, race friends online, and sign in with Google to get your own
 **Sui** wallet through zkLogin.
+
+## Race from the garage
+
+Use **Change kart** or **Change driver** to browse the collection. Drag a preview to rotate it. Locked karts show their unlock conditions. Select **Play** for a single race, time trial or Snow Cup. Single races and time trials let you choose a course and change your driver or kart before starting.
+
+**Online** opens the room lobby. **Daily** shows the current challenge. **Ranks** contains the leaderboard and sign-in options. Use the gear to change the camera, graphics and controls.
+
+On touchscreens, slide on the steering side and use the opposite side for drift and braking. Tap the large power-up to use it. The smaller icons show queued items. The checkered strip shows each racer's progress across all laps.
 
 ## Features
 
@@ -70,7 +78,8 @@ Free Render services sleep after 15 minutes without visitors; the first visit af
 
 ## How it works
 
-- `lofi-snow-rally.html`: the whole game (Three.js r128, toon shading, physics, AI, UI, online client).
+- `lofi-snow-rally.html`: the game (Three.js r128, toon shading, physics, AI, online client and interface logic).
+- `alpine.css` styles the menus and race overlays. `lodge.jpg` is the garage backdrop. The kart and course previews are rendered from the game assets.
 - `server/zklogin-server.mjs`: a dependency-free Node server that serves the game, runs online rooms over WebSocket
   (rooms, start time, relaying kart states and item events), and forwards exactly two zkLogin calls to Shinami
   (`shinami_zkw_getOrCreateZkLoginWallet`, `shinami_zkp_createZkLoginProof`) so the access key never reaches the browser.
