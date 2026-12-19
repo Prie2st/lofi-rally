@@ -92,19 +92,33 @@ function limited(ip) {
 
 // Static files: compressed once (Brotli, else gzip) and kept in memory, with ETags and caching. The 3D models are
 // base64 text (the artifact host can't serve binary), which compresses back down to roughly binary size.
+// Compression runs on zlib's thread pool (never blocking the server), and every file is warmed up at start, so a
+// freshly woken instance keeps answering (a blocked event loop is what made Render return 502s).
 const staticCache = new Map();
-function serveStatic(req, res, file) {
-  fs.stat(file, (err, st) => {
-    if (err || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
-    let c = staticCache.get(file);
-    if (!c || c.mtime !== st.mtimeMs) {
-      const raw = fs.readFileSync(file), type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+const brAsync = (buf, q) => new Promise((ok, no) => zlib.brotliCompress(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: q, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } }, (e, r) => e ? no(e) : ok(r)));
+const gzAsync = buf => new Promise((ok, no) => zlib.gzip(buf, { level: 6 }, (e, r) => e ? no(e) : ok(r)));
+function loadStatic(file) {   // -> promise of the cache entry (shared while it is being built)
+  return new Promise((ok, no) => fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return ok(null);
+    const c = staticCache.get(file);
+    if (c && c.mtime === st.mtimeMs) return c.ready.then(() => ok(c), no);
+    const entry = { mtime: st.mtimeMs, etag: '"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + '"' };
+    entry.ready = fs.promises.readFile(file).then(async raw => {
+      const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
       const squeeze = /^(text|application\/json|image\/svg)/.test(type) && raw.length > 1024;
-      c = { mtime: st.mtimeMs, raw, type, etag: '"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + '"',
-        br: squeeze ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }) : null,
-        gz: squeeze ? zlib.gzipSync(raw, { level: 9 }) : null };
-      staticCache.set(file, c);
-    }
+      Object.assign(entry, { raw, type, br: null, gz: null });
+      if (squeeze) {
+        const [br, gz] = await Promise.all([brAsync(raw, raw.length > 2e6 ? 7 : 9), gzAsync(raw)]);
+        entry.br = br; entry.gz = gz;
+      }
+    });
+    staticCache.set(file, entry);
+    entry.ready.then(() => ok(entry), e => { staticCache.delete(file); no(e); });
+  }));
+}
+function serveStatic(req, res, file) {
+  loadStatic(file).then(c => {
+    if (!c) return send(res, 404, 'not found', 'text/plain');
     const cache = /\.html$/.test(file) ? 'no-cache' : /(-model\.txt|\.json|\.png)$/.test(file) ? 'public, max-age=86400, stale-while-revalidate=604800' : 'public, max-age=3600';
     const headers = { 'Content-Type': c.type, 'Cache-Control': cache, ETag: c.etag, Vary: 'Accept-Encoding', 'X-Raw-Length': String(c.raw.length),
       'Access-Control-Expose-Headers': 'X-Raw-Length' };
@@ -116,7 +130,18 @@ function serveStatic(req, res, file) {
     headers['Content-Length'] = body.length;
     res.writeHead(200, headers);
     res.end(req.method === 'HEAD' ? undefined : body);
-  });
+  }, () => send(res, 500, 'read error', 'text/plain'));
+}
+// warm up: compress the page and every model one after another in the background right after start
+function warmStatic() {
+  const files = [];
+  for (const dir of [ROOT, path.join(ROOT, 'tracks')]) {
+    try { for (const f of fs.readdirSync(dir)) if (/(\.html|\.css|-model\.txt|\.json)$/.test(f) && !/^package/.test(f)) files.push(path.join(dir, f)); } catch (e) {}
+  }
+  const t0 = Date.now();
+  files.sort((a, b) => (/\.html$/.test(b) - /\.html$/.test(a)));   // the page first
+  files.reduce((p, f) => p.then(() => loadStatic(f).catch(() => {})), Promise.resolve())
+    .then(() => console.log(`warmed ${files.length} static files in ${((Date.now() - t0) / 1000).toFixed(1)} s`));
 }
 
 const server = http.createServer(async (req, res) => {
@@ -335,5 +360,6 @@ server.on('upgrade', (req, socket) => {
 });
 
 server.listen(PORT, () => {
+  warmStatic();
   console.log(`Lofi Snow Rally on http://localhost:${PORT}/  (zkLogin ${KEY && GOOGLE_CLIENT_ID ? 'ready' : 'NOT configured: set SHINAMI_WALLET_KEY and GOOGLE_CLIENT_ID in .env'})`);
 });
