@@ -48,7 +48,9 @@ Choose a preset in **Settings → Graphics**.
   - **Soulbound trophy NFTs** (Display V2): Gold medal, Track record and Snow Cup champion, minted straight to the player.
   - **Daily challenge drawn by `sui::random`** (`daily` module): once per UTC day a number from Sui's random beacon picks
     the day's track, kart and weather, so nobody (not even the game server) can choose an easy challenge. The server
-    sends the draw for the first player of the day; anyone can check it on chain.
+    sends the draw for the first player of the day; anyone can check it on chain. Added by an upgrade: package version
+    `0x4d812c776be0033cc4ce86339cc00f5bea140dfa15fcbdc3c896d5f497f007d8`, shared `Daily` object
+    `0x8900808f48b892412d5e2640f1de86ac8d041747b31066c410bbfb37701709ad`.
   - Source and unit tests in `move/` (`sui move test`).
 - **Walrus**: every leaderboard lap's ghost replay is stored on Walrus; the leaderboard's 👻 Race button downloads it from a
   Walrus aggregator so you can race anyone on the board. The 🔗 button (and "Challenge a friend" after a saved lap) makes

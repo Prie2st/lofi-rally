@@ -7,9 +7,9 @@ import crypto from 'node:crypto';
 import { signerFromSeed } from './attest.mjs';
 
 const DEFAULTS = {
-  DAILY_PACKAGE_ID: '',   // the package version that added the daily module (set once published)
-  DAILY_OBJECT_ID: '',
-  DAILY_OBJECT_VERSION: '',
+  DAILY_PACKAGE_ID: '0x4d812c776be0033cc4ce86339cc00f5bea140dfa15fcbdc3c896d5f497f007d8',   // the upgrade that added daily
+  DAILY_OBJECT_ID: '0x8900808f48b892412d5e2640f1de86ac8d041747b31066c410bbfb37701709ad',
+  DAILY_OBJECT_VERSION: '1124159773',
 };
 const env = k => process.env[k] || DEFAULTS[k] || '';
 const GRAPHQL = 'https://graphql.testnet.sui.io/graphql';
@@ -96,10 +96,10 @@ async function roll() {
   const txBytes = Buffer.from(sp.result.txBytes, 'base64');
   const sig = getSigner().sign(blake2b256(Buffer.concat([Buffer.from([0, 0, 0]), txBytes])));   // intent: TransactionData, V0, Sui
   const userSig = Buffer.concat([Buffer.from([0]), sig, getSigner().publicKey]).toString('base64');
-  const d = await gql('mutation($t: String!, $s: [String!]!) { executeTransaction(transactionDataBcs: $t, signatures: $s) { effects { status digest } errors } }',
+  const d = await gql('mutation($t: String!, $s: [String!]!) { executeTransaction(transactionDataBcs: $t, signatures: $s) { effects { status digest executionError { message } } } }',
     { t: sp.result.txBytes, s: [userSig, sp.result.signature] });
   const e = d.executeTransaction;
-  if (!e || !e.effects || String(e.effects.status).toUpperCase() !== 'SUCCESS') throw new Error('roll failed: ' + JSON.stringify(e && (e.errors || e.effects)).slice(0, 200));
+  if (!e || !e.effects || String(e.effects.status).toUpperCase() !== 'SUCCESS') throw new Error('roll failed: ' + JSON.stringify(e && e.effects).slice(0, 200));
   return e.effects.digest;
 }
 
