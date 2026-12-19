@@ -22,7 +22,8 @@ Drift through snowy forests, grab ice-crystal power-ups, race friends online, an
 
 ## Display and graphics
 
-Race in portrait or landscape. The camera and touch controls adapt when you rotate the screen.
+Phones and tablets require landscape orientation. Turning upright pauses solo play.
+Online races continue while the rotation prompt is visible. Desktop windows can use either orientation.
 Choose a preset in **Settings → Graphics**.
 
 - **Sharp** keeps the race at the screen's resolution within the GPU limits, up to 4× pixel density and 8.3 million pixels. It adjusts shadow detail under load.

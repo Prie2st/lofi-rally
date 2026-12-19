@@ -984,7 +984,7 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
   #scrKart .scrFoot .go{font-size:18px;padding:8px 14px;}
 }
 /* Narrow screens reserve the centre of the chase view for the kart. */
-@media (max-width:760px) and (min-height:461px), (orientation:portrait) and (max-width:960px){
+@media (max-width:760px) and (min-height:461px){
   body.touch #dash{bottom:calc(12px + var(--safe-b));}
   body.touch .tBtns{right:calc(12px + var(--safe-r));bottom:calc(60px + var(--safe-b));gap:9px;}
   body.lefty.touch .tBtns{right:auto;left:calc(12px + var(--safe-l));}
@@ -1030,10 +1030,39 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
 @media (prefers-reduced-motion: reduce){
   .turnHint.r,.turnHint.l,.tDrift.go{animation:none;}
 }
+#landscapeNotice{display:none;}
+@media (orientation:portrait){
+  body.touch > :not(#landscapeNotice){visibility:hidden !important;pointer-events:none !important;}
+  body.touch #landscapeNotice{
+    position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;
+    box-sizing:border-box;text-align:center;touch-action:none;color:#fff;
+    padding:calc(22px + var(--safe-t)) calc(22px + var(--safe-r)) calc(22px + var(--safe-b)) calc(22px + var(--safe-l));
+    background:radial-gradient(ellipse at 50% 32%,#3a96e8,#1a5bb0 65%,#0b2547);
+  }
+  #landscapeNotice svg{width:clamp(92px,32vw,158px);filter:drop-shadow(0 5px 0 var(--navy));}
+  #landscapeNotice h1{margin:24px 0 10px;font:400 clamp(25px,7.8vw,42px)/1.18 var(--font-display);text-shadow:var(--stroke2),0 5px 0 var(--navy);}
+  #landscapeNotice p{max-width:28ch;margin:0;font-size:clamp(16px,4.4vw,20px);font-weight:700;line-height:1.45;}
+}
 </style>
 
 </head>
 <body class="inMenu">
+<script>
+// Establish the mobile layout before the loader or external scripts appear.
+if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').matches ||
+    (navigator.maxTouchPoints > 0 && 'ontouchstart' in window)) document.body.classList.add('touch');
+</script>
+<div id="landscapeNotice" role="status" aria-live="polite">
+  <svg viewBox="0 0 144 116" fill="none" stroke="#0b2547" stroke-width="4" stroke-linejoin="round" aria-hidden="true">
+    <path d="M30 45C35 17 59 6 90 13L89 4L114 26L83 34L87 24C66 17 49 24 42 45Z" fill="#ffce47"/>
+    <rect x="7" y="50" width="130" height="61" rx="14" fill="#fff"/>
+    <rect x="17" y="58" width="105" height="45" rx="6" fill="#83d3ff"/>
+    <path d="M25 96L50 70L65 85L82 66L112 96Z" fill="#fff" stroke-width="3"/>
+    <circle cx="129" cy="81" r="3" fill="#0b2547" stroke="none"/>
+  </svg>
+  <h1>Rotate your device</h1>
+  <p>Hold it sideways to play in landscape.</p>
+</div>
 <canvas id="game" aria-label="3D kart racing view"></canvas>
 
 <div id="loader"><div class="box"><h1>Lofi <span>Snow</span> Rally</h1><div class="track"><i id="loadFill"></i></div><small id="loadTip">Waxing the sled…</small><span class="label">Loading <b id="loadPct">0%</b></span></div></div>
@@ -2763,12 +2792,15 @@ function startMusic() {
 
 // ---------- input ----------
 // phones and tablets (or ?touch=1 to try the touch layout on a computer)
-const TOUCH = /[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && 'ontouchstart' in window);
-if (TOUCH) document.body.classList.add('touch');
+const TOUCH = document.body.classList.contains('touch');
+const portraitScreen = matchMedia('(orientation: portrait)');
+const rotationBlocked = () => TOUCH && portraitScreen.matches;
 const HAPTIC = { bonk: 40, spin: [60, 40, 60], boost: 25, pickup: 15, splat: 50, land: 30, block: 30 };
 async function enterFullscreen() {
   if (!TOUCH) return;
   try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+  // Some browsers only allow locking in fullscreen. The CSS gate works without it.
+  try { await screen.orientation?.lock?.('landscape'); } catch (e) {}
 }
 const keys = {};
 const touch = { left: false, right: false, gas: false, brake: false, drift: false, item: false };
@@ -2834,6 +2866,7 @@ document.querySelectorAll('#touch button').forEach(b => {
   b.addEventListener('contextmenu', e => e.preventDefault());
 });
 function readInput() {
+  if (rotationBlocked()) return { throttle: 0, brake: 0, steer: 0, drift: false };
   const left = keys.KeyA || keys.ArrowLeft || touch.left, right = keys.KeyD || keys.ArrowRight || touch.right;
   const keySteer = (right ? 1 : 0) - (left ? 1 : 0);
   return {
@@ -4405,6 +4438,11 @@ let last = performance.now(), time = 0;
 function frame(now) {
   if ((window.devicePixelRatio || 1) !== screenDensity) resize();
   const realDt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now);
+  if (rotationBlocked() && !net.racing) {
+    // This also covers a solo race that finishes loading after the device turned.
+    if (!state.paused && $('results').hidden && (state.mode === 'count' || state.mode === 'race')) togglePause(true);
+    resetTiming(); requestAnimationFrame(frame); return;
+  }
   if (!S || !WL.length) { renderKartView(realDt); requestAnimationFrame(frame); return; }   // first track still loading
   if (state.paused) { resetTiming(); renderer.render(scene, camera); requestAnimationFrame(frame); return; }
   // slow motion for a beat after you cross the finish line
@@ -4704,6 +4742,24 @@ function bootCheck() { if (S && kartKit && kartKit.green && driverModels.has('lo
 setTimeout(loaderDone, 45000);   // never trap anyone behind the loader
 
 // ---------- pause ----------
+if (TOUCH) {
+  const resetOnRotate = () => {
+    if (!rotationBlocked()) return;
+    document.activeElement?.blur?.();
+    for (const k in keys) keys[k] = false;
+    for (const k in touch) touch[k] = false;
+    steerPad.id = null; steerPad.v = 0;
+    $('steerKnob').style.transform = '';
+    $('steerZone').classList.remove('on');
+    document.querySelectorAll('#touch button.on').forEach(b => b.classList.remove('on'));
+    if (!net.racing && $('pauseMenu').hidden && $('results').hidden) togglePause(true);
+  };
+  if (portraitScreen.addEventListener) portraitScreen.addEventListener('change', resetOnRotate);
+  else portraitScreen.addListener(resetOnRotate);
+  addEventListener('keydown', e => {
+    if (rotationBlocked()) e.stopImmediatePropagation();
+  }, true);
+}
 function togglePause(force) {
   const want = force != null ? force : $('pauseMenu').hidden;
   if (want) {
