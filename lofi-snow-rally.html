@@ -9,6 +9,9 @@
 <meta name="theme-color" content="#0f2233">
 <title>Yeti Slide</title>
 <meta name="lofi-api" content="">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="claude:search" content="A 3D kart racing prototype in the browser: a cartoon yeti drives a green kart around a snowy mountain trail. Pick a wide snow trail, a figure-eight kit circuit with a bridge, or a hilly 3.3 km circuit lined with pine trees, race three AI yeti rivals, each in their own kart, bounce off barriers, grab ice-crystal power-ups (cocoa boost, homing snowball, ice patch, snow shield), nail a rocket start, chase your best-lap ghost in time trial, pick from six karts (golf kart, pink racer, red wing kart, blue cartoon cruiser, pro frame kart, scooter kart) and rival difficulty, all with a synthesised lofi soundtrack and sound effects, drift through corners to charge a speed boost, and finish on a results screen. Low-poly snowy forest, toon-shaded characters with black outlines, a mini-map and speedometer. Similar to arcade kart racers.">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1322,7 +1325,8 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
     Bridge Circuit: <a href="https://sketchfab.com/3d-models/lowpoly-racetrack-a2bd81e85612454c8f978f38f1aae0f2" target="_blank" rel="noopener">“Lowpoly Racetrack”</a> by FSkala, CC BY 4.0, modified (spare pieces removed).
     Trees: <a href="https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7" target="_blank" rel="noopener">“Realistic fir trees pack (LODS, gameready)”</a> by LOLIPOP, CC BY 4.0, modified (fewer detail levels, smaller textures).
     Circuit C: <a href="https://sketchfab.com/3d-models/race-track-c-001-33km-ae5378bd1cde4f13830eec4bf71eb3bd" target="_blank" rel="noopener">“Race Track - C .001 - 3.3km”</a> by Kristo.V, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> (non-commercial use only), modified (snow terrain added, re-coloured).</p></details>
-    <div class="scrFoot"><button id="setBack" class="go" type="button">Done</button></div>
+    <p class="small" id="installNote" hidden></p>
+    <div class="scrFoot"><button id="installBtn" class="ghost" type="button" hidden>📲 Install the game</button><button id="setBack" class="go" type="button">Done</button></div>
   </section>
 
   <!-- global leaderboard, kept on Sui; ghost replays stored on Walrus -->
@@ -4982,7 +4986,7 @@ function frame(now) {
       }
     }
   }
-  if (net.racing) netApply();   // other players' karts (and the host's rivals) from their latest states
+  if (net.racing) netApply(realDt);   // other players' karts (and the host's rivals) from their latest states
   const steps = 2, h = dt / steps;
   for (let s = 0; s < steps; s++) {
     for (const c of karts) if (!c.out && !c.net) physics(c, h, !racing ? noInput : c.ai ? aiInput(c, h) : readInput());
@@ -5047,7 +5051,17 @@ function netMsg(m) {
     beginOnlineRace(m);
   } else if (m.t === 's') {
     if (!net.racing) return;
-    const push = (key, st) => { const c = net.keys.get(key); if (c && c.net && st) { c.net.buf.push(Object.assign({ ts: m.ts }, st)); if (c.net.buf.length > 40) c.net.buf.shift(); } };
+    const push = (key, st) => {
+      const c = net.keys.get(key); if (!c || !c.net || !st) return;
+      const buf = c.net.buf, e = Object.assign({ ts: m.ts }, st);
+      let n = buf.length; while (n > 0 && buf[n - 1].ts > e.ts) n--;   // keep time order if packets arrive out of order
+      if (n > 0 && buf[n - 1].ts === e.ts) return;
+      buf.splice(n, 0, e); if (buf.length > 40) buf.shift();
+      // how late this kart's states arrive, and how much that varies: sets how far in the past we draw it
+      const late = serverNow() - m.ts, j = c.net;
+      j.late = j.late == null ? late : j.late + (late - j.late) * 0.1;
+      j.jit = j.jit == null ? 15 : j.jit + (Math.abs(late - j.late) - j.jit) * 0.1;
+    };
     push('p' + m.id, m.me);
     if (Array.isArray(m.ai)) for (const a of m.ai) push(a.k, a);
   } else if (m.t === 'ev') {
@@ -5154,18 +5168,29 @@ function netTick(dt) {
   netSend({ t: 's', ts: serverNow(), me: pack(car), ai: net.host ? ais.filter(c => !c.net && c.aiKey && !c.out).map(c => Object.assign({ k: c.aiKey }, pack(c))) : undefined });
 }
 const lerpAng = (a, b, u) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * u; };
-function netApply() {
-  const at = serverNow() - 110;
+// Each remote kart is drawn a little in the past (its own delay: arrival lag + 2x jitter + one send interval), between
+// the two states around that moment. When states are late it carries on along its last motion for up to 0.3 s instead
+// of freezing, and when a fresh state disagrees with where we drew it, it glides over instead of snapping.
+function netApply(dt) {
+  const now = serverNow();
   for (const c of karts) {
     if (!c.net || c.out) continue;
     const buf = c.net.buf; if (!buf.length) continue;
+    const j = c.net, delay = clamp((j.late || 60) + 2 * (j.jit || 15) + 50, 90, 320);
+    j.delay = j.delay == null ? delay : j.delay + (delay - j.delay) * Math.min(1, dt * 2);   // change it gently
+    const at = now - j.delay;
     let a = buf[0], b = buf[buf.length - 1];
     for (let n = buf.length - 1; n > 0; n--) if (buf[n - 1].ts <= at) { a = buf[n - 1]; b = buf[n]; break; }
-    const u = b.ts > a.ts ? clamp((at - a.ts) / (b.ts - a.ts), 0, 1.2) : 1;
-    c.x = a.x + (b.x - a.x) * u; c.y = a.y + (b.y - a.y) * u; c.z = a.z + (b.z - a.z) * u;
-    c.h = lerpAng(a.h, b.h, u); c.pitch = a.p + (b.p - a.p) * u; c.roll = a.r + (b.r - a.r) * u;
+    if (a === b && buf.length > 1) a = buf[buf.length - 2];
+    const span = b.ts - a.ts;
+    // past the newest state: extrapolate along the last motion, at most 0.3 s
+    const u = span > 0 ? Math.min((at - a.ts) / span, 1 + 300 / span) : 1;
+    const tx = a.x + (b.x - a.x) * u, ty = a.y + (b.y - a.y) * Math.min(u, 1), tz = a.z + (b.z - a.z) * u;
+    const err = Math.hypot(tx - c.x, tz - c.z), k = err > 6 || !j.drawn ? 1 : Math.min(1, dt * 14);
+    c.x += (tx - c.x) * k; c.y += (ty - c.y) * k; c.z += (tz - c.z) * k; j.drawn = true;
+    c.h = lerpAng(c.h, lerpAng(a.h, b.h, Math.min(u, 1)), k); const v = Math.min(u, 1); c.pitch = a.p + (b.p - a.p) * v; c.roll = a.r + (b.r - a.r) * v;
     c.vf = b.vf; c.vl = b.vl; c.steer = b.st; c.drifting = !!b.d; c.driftDir = b.d || 0; c.charge = b.ch; c.boost = b.b;
-    c.air = !!b.a; c.trick = !!b.tk; c.trickT = b.tt; c.spin = b.sp; c.spinAng = a.sa + (b.sa - a.sa) * u; c.shield = b.sh;
+    c.air = !!b.a; c.trick = !!b.tk; c.trickT = b.tt; c.spin = b.sp; c.spinAng = a.sa + (b.sa - a.sa) * Math.min(u, 1); c.shield = b.sh;
     c.lap = b.lap; c.progress = b.pr; c.powder = !!b.pw; c.sink = b.sk; c.blind = b.bl;
     c.idx = nearestIdx(c, 80); c.lastIdx = c.idx;
     c.lat = (c.x - P[c.idx].x) * NRM[c.idx].x + (c.z - P[c.idx].z) * NRM[c.idx].z;
@@ -5762,6 +5787,23 @@ $('acctBtn').addEventListener('click', () => {
     try { if ((await suiEpoch()) > zk.session.maxEpoch) { zk.session = null; localStorage.removeItem(ZK_STORE); zk.msg = 'Your sign-in expired. Sign in again to keep using your wallet.'; renderAcct(); } } catch (e) {}
   }
 })();
+
+// ---------- install as an app, and start offline (sw.js) ----------
+// Not on a Walrus Site: its portal runs its own service worker for the site.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/\.wal\.app$/.test(location.hostname))
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installBtn').hidden = false; });
+addEventListener('appinstalled', () => { installEvt = null; $('installBtn').hidden = true; });
+$('installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $('installBtn').hidden = true;
+});
+if (!standalone() && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+  $('installNote').hidden = false;
+  $('installNote').textContent = 'Play it like an app: tap Share, then "Add to Home Screen". After the first visit it starts even without a connection.';
+}
 
 showMenu('home');
 const bootReady = selectTrack('snow').then(() => { startBtn.disabled = false; applyMode(); syncOptions(); refreshBests(); bootCheck(); });

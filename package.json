@@ -5,7 +5,11 @@
   "description": "A 3D kart racer in the browser starring Lofi the Yeti: online rooms, Snow Cup, and Sui zkLogin sign-in.",
   "type": "module",
   "scripts": {
-    "start": "node server/zklogin-server.mjs"
+    "start": "node server/zklogin-server.mjs",
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "watch": "node scripts/build.mjs --watch",
+    "walrus-site": "node scripts/walrus-site.mjs"
   },
   "engines": {
     "node": ">=20"

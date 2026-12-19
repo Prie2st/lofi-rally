@@ -1,0 +1,383 @@
+</style>
+<link rel="stylesheet" href="alpine.css">
+
+</head>
+<body class="inMenu">
+<script>
+// Establish the mobile layout before the loader or external scripts appear.
+if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').matches ||
+    (navigator.maxTouchPoints > 0 && 'ontouchstart' in window)) document.body.classList.add('touch');
+</script>
+<div id="landscapeNotice" role="status" aria-live="polite">
+  <svg viewBox="0 0 144 116" fill="none" stroke="#0b2547" stroke-width="4" stroke-linejoin="round" aria-hidden="true">
+    <path d="M30 45C35 17 59 6 90 13L89 4L114 26L83 34L87 24C66 17 49 24 42 45Z" fill="#ffce47"/>
+    <rect x="7" y="50" width="130" height="61" rx="14" fill="#fff"/>
+    <rect x="17" y="58" width="105" height="45" rx="6" fill="#83d3ff"/>
+    <path d="M25 96L50 70L65 85L82 66L112 96Z" fill="#fff" stroke-width="3"/>
+    <circle cx="129" cy="81" r="3" fill="#0b2547" stroke="none"/>
+  </svg>
+  <h1>Rotate your device</h1>
+  <p>Hold it sideways to play in landscape.</p>
+</div>
+<canvas id="game" aria-label="3D kart racing view"></canvas>
+
+<div id="loader"><div class="box"><h1>Yeti <span>Slide</span></h1><div class="track"><i id="loadFill"></i></div><small id="loadTip">Waxing the sled…</small><span class="label">Loading <b id="loadPct">0%</b></span></div></div>
+
+<div class="hud" id="raceStrip">
+  <div class="counter"><strong id="pos">4<small>/4</small></strong><span id="placeLabel">Place</span></div>
+  <div class="courseRail"><svg aria-hidden="true"><use href="#flag"/></svg><div id="pins"><div id="distanceFill"></div></div><svg aria-hidden="true"><use href="#flag"/></svg></div>
+  <div class="counter"><strong><b id="lapNo">1</b><small>/<span id="lapTotal">3</span></small></strong><span>Lap</span></div>
+  <div id="trialClock"><b id="time">0:00.00</b><span>Best <b id="best">--:--.--</b></span><span id="last"></span></div>
+  <span id="lapPips" hidden></span>
+</div>
+<div id="tc" class="hud"><button type="button" id="pauseBtn" aria-label="Pause" title="Pause"><i></i><i></i></button></div>
+<div id="courseIntro" class="hud" hidden><svg aria-hidden="true"><use href="#flag"/></svg><div><b></b><small></small></div></div>
+<canvas class="hud" id="map" width="280" height="280" aria-label="Track map"></canvas>
+<ol id="board" hidden aria-label="Live standings"></ol>
+<button type="button" id="muteBtn" aria-pressed="true">Sound on</button>
+<div class="hud" id="itemBox">
+  <div class="slot" id="slot"><span class="ico" id="itemIco"></span></div>
+  <div class="bag" id="bag" aria-label="Items waiting"><span></span><span></span></div>
+  <div class="slotText"><span class="label">Item</span><b id="itemName">No item</b><small><kbd>E</kbd> to use</small></div>
+</div>
+<div class="hud" id="dash">
+  <svg class="turbo" viewBox="0 0 80 80" aria-hidden="true">
+    <path d="M56 12C32 1 26 35 6 30l15 10Q11 52 1 50l18 10-8 11 38-8" fill="#61dcff" stroke="#0a203f" stroke-width="3"/>
+    <g transform="rotate(28 48 41)" stroke="#071733" stroke-width="3">
+      <rect x="23" y="12" width="46" height="58" rx="22" fill="#3a5278"/><ellipse cx="52" cy="41" rx="21" ry="29" fill="#172b45"/>
+      <ellipse cx="52" cy="41" rx="14" ry="21" fill="#9abbd8"/>
+    </g><path d="M51 21 32 46h13l-6 18 26-29H52l10-14z" fill="#ffcf1c" stroke="#152039" stroke-width="2"/>
+  </svg>
+  <svg class="gauge" viewBox="0 0 120 120" aria-hidden="true">
+    <circle class="gTrack" cx="60" cy="60" r="48"/>
+    <circle class="gFill" id="gFill" cx="60" cy="60" r="48"/>
+  </svg>
+  <div class="gNum"><span id="speed">0</span><small>KM/H</small></div>
+  <div class="meter">
+    <span class="label" id="driftLabel">Drift</span>
+    <div class="bar"><i id="driftFill"></i></div>
+    <span id="surface"></span>
+  </div>
+</div>
+<div class="hud" id="msg"></div>
+<div class="hud turnHint" id="turnHint" aria-hidden="true"><i></i><i></i></div>
+<div class="hud" id="chat" aria-live="polite"></div>
+<div class="hud" id="tutor" hidden aria-live="polite"><b id="tutText"></b><button type="button" id="tutSkip">Skip</button><small id="tutHint"></small><span class="dots" id="tutDots"></span></div>
+<div id="emotes" aria-label="Emotes"><button type="button" data-emote="👋">👋</button><button type="button" data-emote="❄️">❄️</button><button type="button" data-emote="📯">📯</button></div>
+<div id="pauseMenu" hidden><div class="card">
+  <h1 id="pauseTitle">Paused</h1>
+  <p id="pauseNote" class="chainNote"></p>
+  <div class="pauseBtns">
+    <button id="pResume" class="go" type="button">Resume</button>
+    <button id="pRestart" class="ghost" type="button">Restart</button>
+    <button id="pSettings" class="ghost" type="button">⚙️ Settings</button>
+    <button id="pQuit" class="ghost" type="button">Quit to menu</button>
+  </div>
+  <div id="pauseSettings"></div>
+</div></div>
+<div class="hud" id="chainToast" aria-live="polite" style="position:fixed;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:20px;background:var(--panel);font-size:13px;font-weight:600;opacity:0;transition:opacity .25s;white-space:nowrap"></div>
+<div id="whiteout" aria-hidden="true"></div>
+
+<div id="touch" aria-hidden="true">
+  <div class="steerZone" id="steerZone"><div class="steerHint"><span class="steerKnob" id="steerKnob"></span></div></div>
+  <button type="button" class="tLook" data-k="look" aria-label="Look back"><svg viewBox="0 0 48 40" width="70%" height="70%" fill="none" stroke="currentColor" stroke-width="3.8"><path d="M24 2v9m-15 0h30q5 0 5 5l-2 13q-1 4-6 4H12q-5 0-6-4L4 16q0-5 5-5Z"/><path d="M11 26l8-8m-1 10 9-9"/></svg></button>
+  <div class="tBtns">
+    <button type="button" class="tItem" id="tItem" data-k="item"><b id="tItemIco"></b><small>ITEM</small><span class="n" id="tItemN"></span></button>
+    <button type="button" class="tGas" data-k="gas">GAS</button>
+    <button type="button" class="tBrake" data-k="brake">BRAKE</button>
+    <button type="button" class="tDrift" data-k="drift" id="tDrift">DRIFT</button>
+  </div>
+</div>
+
+<div id="menu">
+<div class="dailyCard challengeCard" id="challenge" hidden aria-live="polite"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="flag" viewBox="0 0 48 48">
+        <path d="M7 7l8 37" stroke="#061934" stroke-width="7" stroke-linecap="round"/><path d="M7 7l8 37" stroke="#ffca38" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M8 8Q17 2 26 7T42 6L46 29Q37 35 29 30T12 31Z" fill="white" stroke="#071733" stroke-width="2.6"/>
+        <path d="M8 8q5-3 9-3l1 8q-5 0-9 3m9-3q5 0 9 2l1 8q-5-3-9-2m-9 3q5-3 9-3l1 7q-3 0-8 3M26 7q5 3 9 2l1 8q-5 1-9-2m9 2q5 0 7-3l2 8q-3 3-8 3m-9-2q5 3 9 2l1 7q-4 1-9-2" fill="#071733"/>
+      </symbol>
+      <symbol id="garageIcon" viewBox="0 0 48 48">
+        <path fill="currentColor" d="M3 15 24 4l21 11v28h-6V19H9v24H3zM12 21h24v3H12zM11 33l3-6h20l3 6v10h-6v-3H17v3h-6z"/><path stroke="#123b6d" stroke-width="3" d="M14 35h5m10 0h5"/>
+      </symbol>
+      <symbol id="clockIcon" viewBox="0 0 48 48">
+        <path stroke="#172842" stroke-width="7" stroke-linecap="round" d="M24 5v7m-5-8h10m8 12 4-4"/>
+        <circle cx="24" cy="27" r="18" fill="#63edff" stroke="#111d42" stroke-width="3"/>
+        <circle cx="24" cy="27" r="14" fill="#fbffff"/><path fill="#1eb4f3" d="M24 13a14 14 0 0 1 10 24L24 27z"/>
+        <path stroke="#ed4525" stroke-width="3" d="M21 30l13-13"/><circle cx="24" cy="27" r="3" fill="#101e39"/>
+      </symbol>
+      <symbol id="cups" viewBox="0 0 48 48">
+        <path stroke="#ffa609" stroke-width="4" fill="none" d="M14 10H4q0 13 13 14m17-14h10q0 13-13 14"/>
+        <path fill="#ffe265" stroke="#a3470b" stroke-width="1.8" d="M11 5h26q-1 22-10 24v6q1 3 8 4v4H13v-4q7-1 8-4v-6Q12 27 11 5z"/>
+        <path fill="#ffab03" d="M24 6h12q0 18-12 23zm0 24v12h10v-2q-8-1-8-10z"/>
+        <path fill="white" d="m24 9 2 5 6 1-5 3 1 6-4-3-5 3 1-6-4-3 6-1z"/>
+      </symbol>
+      <symbol id="network" viewBox="0 0 48 48">
+        <g fill="none" stroke="currentColor" stroke-width="3.6"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="8" ry="19"/><path d="M7 16h34M7 32h34"/></g>
+      </symbol>
+      <symbol id="calendar" viewBox="0 0 48 48">
+        <rect x="6" y="10" width="36" height="32" rx="4" fill="currentColor"/><path stroke="#183b67" stroke-width="3" d="M6 19h36"/><path stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M15 5v8M33 5v8"/><path fill="#147ace" d="m24 21 3 6 6 1-5 4 1 6-5-3-6 3 2-6-5-4 6-1z"/>
+      </symbol>
+      <symbol id="gear" viewBox="0 0 48 48">
+        <g stroke="currentColor" fill="none" stroke-width="9"><circle cx="24" cy="24" r="13"/><path d="M24 2v7m0 30v7M2 24h7m30 0h7M9 9l5 5m20 20 5 5M9 39l5-5m20-20 5-5"/></g>
+      </symbol>
+<symbol id="ball" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="27" fill="#89cdff" stroke="#102445" stroke-width="4"/>
+        <path fill="#fafcff" d="M12 44A25 25 0 1 1 54 24Q53 49 35 43T12 44"/>
+        <path d="M18 30l4-7m5-5 2-1m10 15 4-5" stroke="#bbebff" stroke-width="5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="power-triple" viewBox="0 0 64 64"><use href="#ball" x="13" width="38" height="38"/><use href="#ball" y="24" width="38" height="38"/><use href="#ball" x="26" y="25" width="38" height="38"/></symbol>
+      <symbol id="power-snowball" viewBox="0 0 64 64"><use href="#ball"/></symbol>
+      <symbol id="power-ice" viewBox="0 0 64 64">
+        <path d="m4 19 34-14 22 11-2 32-30 12L6 46Z" stroke="#0a285a" stroke-width="4" stroke-linejoin="round" fill="#00c6fa"/>
+        <path d="m7 20 31-12 19 8-29 12" fill="#f1ffff"/><path fill="#82ffff" d="m7 21 19 9 1 27L9 45"/>
+        <path d="m29 57-1-28 29-12M35 39l8-10m-7 19 5-6" stroke="white" stroke-width="3" fill="none"/>
+      </symbol>
+      <symbol id="power-shield" viewBox="0 0 64 64">
+        <path d="M32 3Q46 12 59 12Q59 46 32 61Q5 46 5 12Q18 12 32 3Z" stroke="#151933" stroke-width="4" fill="#ffbf17"/>
+        <path d="M32 11Q43 18 51 18Q51 40 32 53Q13 40 13 18Q21 18 32 11Z" stroke="#895000" stroke-width="2" fill="#53f3ff"/>
+        <path d="M32 12Q42 18 50 19Q50 39 32 52Z" fill="#1874d9"/>
+        <path fill="white" d="m32 17 3 10 10 3-10 3-3 11-3-11-10-3 10-3z"/>
+      </symbol>
+      <symbol id="power-decoy" viewBox="0 0 64 64">
+        <path d="m32 3 26 30-26 28L6 33Z" fill="#cb23c3" stroke="#241237" stroke-width="4"/>
+        <path d="M32 6 9 33l23-6 23 6Z" fill="#ff9cf1"/><path fill="#ffefff" d="M32 6 9 33l17-6Z"/>
+        <path d="m32 27 23 6-23 25z" fill="#931696"/>
+        <path d="M32 20v16m0 7v1" stroke="#25153c" stroke-width="7" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="power-cocoa" viewBox="0 0 64 64">
+        <path d="M42 25Q62 18 59 33Q57 47 41 44Z" fill="none" stroke="#13213b" stroke-width="9"/>
+        <path d="M42 25Q62 18 59 33Q57 47 41 44Z" fill="none" stroke="white" stroke-width="5"/>
+        <path d="M6 21H47L44 49Q42 61 17 57Q10 56 9 49Z" fill="#f54523" stroke="#15203f" stroke-width="4"/>
+        <ellipse cx="26" cy="21" rx="20" ry="5" fill="#703316" stroke="white" stroke-width="3"/>
+        <path stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" d="M20 15q-8-5 0-12m10 12q-4-4 1-10"/>
+        <path d="m26 28-10 13h9l-3 12 15-16h-9l6-9Z" fill="#ffe846"/>
+      </symbol>
+      <symbol id="power-blizzard" viewBox="0 0 64 64">
+        <path d="M14 37Q-3 36 6 20Q8 16 15 16Q23-5 40 9L45 16Q63 12 59 32Q58 37 50 37Z" fill="#fff" stroke="#132545" stroke-width="4"/>
+        <path d="M7 31Q16 24 29 30T58 28L54 35H11Z" fill="#8ed9ff"/>
+        <path d="M17 43 9 53m25-10L21 59m30-16L40 57" stroke="#96ffff" stroke-width="6" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+  <nav class="skiBar" aria-label="Main menu">
+    <div class="brand" id="homeTitle">Yeti <em>Slide</em></div>
+    <button id="menuBack" aria-label="Back"><svg viewBox="0 0 48 48"><path fill="currentColor" d="M24 5 2 24l22 19V31h20V17H24z"/></svg></button>
+    <div class="skiNav">
+      <button id="garageHome"><svg><use href="#garageIcon"/></svg>Garage</button>
+      <button id="raceTab"><svg><use href="#flag"/></svg>Race</button>
+      <button id="goOnline"><svg><use href="#network"/></svg>Online</button>
+      <button id="dailyTab"><svg><use href="#calendar"/></svg>Daily</button>
+      <button id="toBoard"><svg><use href="#cups"/></svg>Ranks</button>
+    </div>
+    <button id="toSettings" aria-label="Settings"><svg><use href="#gear"/></svg></button>
+  </nav>
+  <canvas id="kartView" aria-label="Garage preview. Drag to rotate."></canvas>
+  <span id="kartLoading" hidden>Loading…</span>
+  <section class="screen" id="scrHome" aria-labelledby="homeTitle">
+    <button class="changePick" id="pickRide"><i class="rideArt"></i><span><small>Change kart</small><b></b></span></button>
+    <button id="goOffline" class="launch"><svg><use href="#flag"/></svg>Play<svg><use href="#flag"/></svg></button>
+    <button class="changePick" id="pickRider"><span><small>Change driver</small><b></b></span><i class="faceArt"></i></button>
+  </section>
+  <section class="screen" id="scrDaily" hidden>
+    <h2>Daily challenge</h2><div class="dailyCard" id="dailyCard"></div>
+  </section>
+  <!-- offline step 1: mode -->
+  <section class="screen" id="scrMode" hidden aria-labelledby="modeTitle">
+    <header class="scrHead">
+      <h2 id="modeTitle">Choose an event</h2>
+      <ol class="steps"><li class="on">1 · Mode</li><li>2 · Track</li><li>3 · Kart</li></ol>
+    </header>
+    <div class="modeCards" role="radiogroup" aria-label="Mode">
+      <button type="button" class="modeCard" data-mode="race" role="radio"><svg aria-hidden="true"><use href="#flag"/></svg><b>Race</b><small>Beat three rivals with drifts and power-ups.</small></button>
+      <button type="button" class="modeCard" data-mode="trial" role="radio"><svg aria-hidden="true"><use href="#clockIcon"/></svg><b>Time trial</b><small>Chase your ghost and earn lap medals.</small></button>
+      <button type="button" class="modeCard" data-mode="cup" role="radio"><svg aria-hidden="true"><use href="#cups"/></svg><b>Snow Cup</b><small>Three tracks. Most points wins the cup.</small></button>
+    </div>
+      <div class="row" id="diffRow" role="radiogroup" aria-label="Rivals"><span class="label">AI rivals</span>
+        <button type="button" data-opt="diff" data-val="chill" role="radio">Chill</button>
+        <button type="button" data-opt="diff" data-val="normal" role="radio">Normal</button>
+        <button type="button" data-opt="diff" data-val="blizzard" role="radio">Blizzard</button></div>
+    <p class="cupNote" id="cupNote" hidden>🏆 <b>Snow Cup:</b> all three tracks in a row, Snow Trail → Bridge Circuit → Circuit C. Points per race: 10 · 7 · 5 · 3. Most points takes the trophy.</p>
+  </section>
+
+  <!-- offline step 2: track -->
+  <section class="screen" id="scrTrack" aria-labelledby="title">
+    <header class="scrHead">
+      <h2 id="title">Choose a track</h2>
+      <ol class="steps"><li class="done">1 · Mode</li><li class="on">2 · Track</li><li>3 · Kart</li></ol>
+    </header>
+    <div class="tracks" role="radiogroup" aria-label="Track">
+      <button type="button" class="trk on" data-track="snow" role="radio" aria-checked="true">
+        <svg class="tmap" viewBox="0 0 220 150" aria-hidden="true"><path class="tEdge" d="M182 78L183 81L183 85L183 88L182 92L182 96L180 99L179 103L176 106L174 109L172 112L169 114L166 117L163 119L161 121L157 124L154 126L151 127L148 129L144 130L140 132L137 133L133 134L129 135L126 136L122 136L118 136L115 136L111 136L107 135L103 134L100 133L97 131L93 129L90 127L88 125L85 122L82 119L80 116L79 113L78 109L77 105L75 102L74 99L72 95L70 92L68 89L65 86L62 84L59 82L56 80L53 77L51 74L48 71L46 69L43 66L41 62L40 59L38 56L37 52L37 48L37 45L37 41L38 37L39 34L40 30L42 27L45 24L48 22L51 20L55 18L58 17L61 16L65 15L69 14L72 14L76 14L80 15L84 16L87 17L91 18L94 19L98 21L101 22L104 24L107 27L110 29L113 32L116 35L118 37L121 39L123 42L126 45L129 48L132 49L135 50L139 51L143 52L146 53L150 54L154 55L157 56L161 57L165 59L168 60L171 63L173 65L176 68L178 71L180 74Z"/><path class="tRoad" d="M182 78L183 81L183 85L183 88L182 92L182 96L180 99L179 103L176 106L174 109L172 112L169 114L166 117L163 119L161 121L157 124L154 126L151 127L148 129L144 130L140 132L137 133L133 134L129 135L126 136L122 136L118 136L115 136L111 136L107 135L103 134L100 133L97 131L93 129L90 127L88 125L85 122L82 119L80 116L79 113L78 109L77 105L75 102L74 99L72 95L70 92L68 89L65 86L62 84L59 82L56 80L53 77L51 74L48 71L46 69L43 66L41 62L40 59L38 56L37 52L37 48L37 45L37 41L38 37L39 34L40 30L42 27L45 24L48 22L51 20L55 18L58 17L61 16L65 15L69 14L72 14L76 14L80 15L84 16L87 17L91 18L94 19L98 21L101 22L104 24L107 27L110 29L113 32L116 35L118 37L121 39L123 42L126 45L129 48L132 49L135 50L139 51L143 52L146 53L150 54L154 55L157 56L161 57L165 59L168 60L171 63L173 65L176 68L178 71L180 74Z"/><circle class="tStart" r="6" cx="182" cy="78"/></svg>
+        <span class="tName">Snow Trail</span>
+        <span class="tDesc">A wide, open trail through the pines. Plenty of room to learn drifting.</span>
+        <span class="tFacts"><span><b>0.9</b> km</span><span><b>3</b> laps</span><span><b>Flat</b></span></span>
+        <span class="tFoot"><span class="diff d1">Easy</span><span class="tBest" data-best="snow">No best lap yet</span></span>
+        <span class="tMedals" data-medals="snow"></span>
+      </button>
+      <button type="button" class="trk" data-track="bridge" role="radio" aria-checked="false">
+        <svg class="tmap" viewBox="0 0 220 150" aria-hidden="true"><path class="tEdge" d="M102 99L102 94L102 89L102 84L102 79L102 75L102 70L102 65L102 60L103 55L106 51L110 49L114 48L119 48L124 48L129 49L134 48L139 48L144 48L148 45L150 41L151 37L151 32L149 27L146 24L142 22L137 21L132 21L127 21L122 22L118 22L113 22L108 22L103 22L98 22L94 20L89 17L85 15L80 14L76 15L71 17L67 20L63 22L58 24L54 25L49 27L47 31L47 36L47 41L48 46L48 50L48 55L48 60L49 65L52 68L57 70L62 71L66 71L71 71L76 70L81 70L86 70L91 70L95 70L100 70L105 70L109 70L114 70L119 70L123 70L128 70L133 70L138 70L143 70L148 70L153 70L157 70L162 70L167 72L170 75L173 79L173 84L172 89L170 93L166 96L162 98L157 98L152 98L147 97L142 97L137 97L133 99L130 103L128 108L128 112L128 117L129 122L129 127L126 131L123 134L118 136L113 136L109 135L105 132L102 128L101 123L101 118L101 113L102 108L102 103Z"/><path class="tRoad" d="M102 99L102 94L102 89L102 84L102 79L102 75L102 70L102 65L102 60L103 55L106 51L110 49L114 48L119 48L124 48L129 49L134 48L139 48L144 48L148 45L150 41L151 37L151 32L149 27L146 24L142 22L137 21L132 21L127 21L122 22L118 22L113 22L108 22L103 22L98 22L94 20L89 17L85 15L80 14L76 15L71 17L67 20L63 22L58 24L54 25L49 27L47 31L47 36L47 41L48 46L48 50L48 55L48 60L49 65L52 68L57 70L62 71L66 71L71 71L76 70L81 70L86 70L91 70L95 70L100 70L105 70L109 70L114 70L119 70L123 70L128 70L133 70L138 70L143 70L148 70L153 70L157 70L162 70L167 72L170 75L173 79L173 84L172 89L170 93L166 96L162 98L157 98L152 98L147 97L142 97L137 97L133 99L130 103L128 108L128 112L128 117L129 122L129 127L126 131L123 134L118 136L113 136L109 135L105 132L102 128L101 123L101 118L101 113L102 108L102 103Z"/><circle class="tStart" r="6" cx="102" cy="99"/></svg>
+        <span class="tName">Bridge Circuit</span>
+        <span class="tDesc">A tight figure-of-eight that crosses itself on a bridge, lined with tyre walls.</span>
+        <span class="tFacts"><span><b>1.0</b> km</span><span><b>3</b> laps</span><span><b>7 m</b> bridge</span></span>
+        <span class="tFoot"><span class="diff d2">Medium</span><span class="tBest" data-best="bridge">No best lap yet</span></span>
+        <span class="tMedals" data-medals="bridge"></span>
+      </button>
+      <button type="button" class="trk" data-track="circuit" role="radio" aria-checked="false">
+        <svg class="tmap" viewBox="0 0 220 150" aria-hidden="true"><path class="tEdge" d="M119 118L119 113L119 108L119 104L119 99L119 94L119 89L119 85L119 80L119 75L119 70L119 66L120 61L122 57L126 55L131 53L135 51L140 50L143 47L146 43L148 39L149 34L149 30L149 25L148 20L145 17L141 15L136 14L132 14L127 14L122 14L118 14L113 14L108 14L103 14L99 14L94 15L89 16L85 17L81 19L77 22L74 26L73 31L72 35L71 40L71 45L71 49L71 54L71 59L71 63L71 68L71 73L71 78L71 82L71 87L71 92L71 96L71 101L71 106L71 111L71 115L71 120L71 125L71 129L74 133L79 135L83 136L88 136L93 135L97 134L101 131L102 127L102 122L102 117L102 113L100 109L96 108L92 106L90 102L89 97L88 92L87 88L87 83L87 78L87 74L87 69L87 64L90 61L94 59L99 58L104 58L108 59L112 62L115 66L115 70L115 75L115 80L115 84L114 89L113 94L112 98L111 103L110 107L109 112L108 117L108 121L109 126L114 128L118 127L119 122Z"/><path class="tRoad" d="M119 118L119 113L119 108L119 104L119 99L119 94L119 89L119 85L119 80L119 75L119 70L119 66L120 61L122 57L126 55L131 53L135 51L140 50L143 47L146 43L148 39L149 34L149 30L149 25L148 20L145 17L141 15L136 14L132 14L127 14L122 14L118 14L113 14L108 14L103 14L99 14L94 15L89 16L85 17L81 19L77 22L74 26L73 31L72 35L71 40L71 45L71 49L71 54L71 59L71 63L71 68L71 73L71 78L71 82L71 87L71 92L71 96L71 101L71 106L71 111L71 115L71 120L71 125L71 129L74 133L79 135L83 136L88 136L93 135L97 134L101 131L102 127L102 122L102 117L102 113L100 109L96 108L92 106L90 102L89 97L88 92L87 88L87 83L87 78L87 74L87 69L87 64L90 61L94 59L99 58L104 58L108 59L112 62L115 66L115 70L115 75L115 80L115 84L114 89L113 94L112 98L111 103L110 107L109 112L108 117L108 121L109 126L114 128L118 127L119 122Z"/><circle class="tStart" r="6" cx="119" cy="118"/></svg>
+        <span class="tName">Circuit C</span>
+        <span class="tDesc">A long, hilly circuit: fast sweepers, blind crests and open snow at the edges.</span>
+        <span class="tFacts"><span><b>3.3</b> km</span><span><b>2</b> laps</span><span><b>20 m</b> climb</span></span>
+        <span class="tFoot"><span class="diff d3">Hard</span><span class="tBest" data-best="circuit">No best lap yet</span></span>
+        <span class="tMedals" data-medals="circuit"></span>
+      </button>
+    </div>
+    <div class="scrFoot">
+      <button id="loadout" aria-label="Change kart and driver"></button><button id="toKart" class="launch">Start race</button>
+    </div>
+  </section>
+
+  <!-- settings -->
+  <section class="screen" id="scrSettings" hidden aria-labelledby="setTitle">
+    <header class="scrHead"><h2 id="setTitle">⚙️ Settings</h2></header>
+    <div class="setGrid" id="setForm">
+      <div class="setRow"><span>Graphics</span><div class="seg" data-set="gfx" aria-describedby="gfxHint"><button type="button" data-val="sharp">Sharp</button><button type="button" data-val="balanced">Balanced</button><button type="button" data-val="battery">Battery saver</button></div><p id="gfxHint" aria-live="polite"></p></div>
+      <div class="setRow"><span>Minimap</span><div class="seg" data-set="map"><button type="button" data-val="on">Show</button><button type="button" data-val="off">Hide</button></div></div>
+      <div class="setRow"><span>Camera</span><div class="seg" data-set="cam"><button type="button" data-val="close">Close</button><button type="button" data-val="normal">Normal</button><button type="button" data-val="far">Far</button></div></div>
+      <div class="setRow touchOnly"><span>Steering sensitivity</span><input type="range" id="setSens" min="50" max="170" step="10"></div>
+      <div class="setRow touchOnly"><span>Gas</span><label><input type="checkbox" id="setAutoGas"> Automatic (hold BRAKE to slow down)</label></div>
+      <div class="setRow touchOnly"><span>Layout</span><label><input type="checkbox" id="setLefty"> Left-handed (steer on the right)</label></div>
+      <div class="setRow"><span>Music volume</span><input type="range" id="setMusic" min="0" max="100" step="5"></div>
+      <div class="setRow"><span>Effects volume</span><input type="range" id="setSfx" min="0" max="100" step="5"></div>
+      <div class="setRow"><span>Tutorial</span><div class="seg"><button type="button" id="setTutorial">Show the tutorial again</button></div></div>
+    </div>
+    <details class="keysBox">
+        <summary>Controls</summary>
+        <div class="keys">
+          <kbd>W / ↑</kbd><span>Accelerate (press on “1” for a rocket start)</span>
+          <kbd>S / ↓</kbd><span>Brake and reverse</span>
+          <kbd>A D / ← →</kbd><span>Steer</span>
+          <kbd>Space / Shift</kbd><span>Hold to drift, release to boost</span>
+          <kbd>E</kbd><span>Use item (drive through ice crystals; carry up to 3)</span>
+          <kbd>R</kbd><span>Reset to the trail</span>
+          <kbd>M</kbd><span>Sound on or off</span>
+        </div>
+      </details>
+    <details class="creditBox"><summary>Credits</summary><p>Karts: <a href="https://sketchfab.com/3d-models/golf-kart-dae-igp-moustachekart-4c961dfb4e9748539a18d2838d35d1a5" target="_blank" rel="noopener">“Golf Kart | DAE IGP | MoustacheKart”</a> by Félicien Lebegge, <a href="https://sketchfab.com/3d-models/race-kart-pink-style-64054549b90340c28acb0f860410b373" target="_blank" rel="noopener">“Race Kart Pink Style”</a> by Zackery S, <a href="https://sketchfab.com/3d-models/modular-go-kart-35ed6acb8016410d9b2a32d41ef2ca54" target="_blank" rel="noopener">“Modular Go-kart”</a> by Jungle Jim, <a href="https://sketchfab.com/3d-models/cartoonish-go-kart-cb5b6546a26d48cd8c80320c11d24737" target="_blank" rel="noopener">“Cartoonish Go-Kart”</a> by CaptCaviness and <a href="https://sketchfab.com/3d-models/go-kart-d604075bcac04c83ad5eeee208e587e0" target="_blank" rel="noopener">“Go-Kart”</a> by oliogam, all <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified (re-shaded, resized, simplified, roof removed).
+    Peppermint, Sprinkles, Strawberry, Fudge Bruiser and Mint Cake: <a href="https://sketchfab.com/3d-models/sugar-rush-karts-storybook-05cffff8f28b4d18965b5b7e0e3b05f3" target="_blank" rel="noopener">“Sugar rush karts | Storybook”</a> by Razy, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified (split into five karts, re-shaded, resized, steering wheels added).
+    <span id="credScooter">Scooter: <a href="https://sketchfab.com/3d-models/vespa-kart-4e56a4acd32d4d27bd61611c5d475892" target="_blank" rel="noopener">“Vespa-Kart”</a> by Lux87, Sketchfab Standard licence, modified (re-shaded, resized, simplified).</span>
+    Bridge Circuit: <a href="https://sketchfab.com/3d-models/lowpoly-racetrack-a2bd81e85612454c8f978f38f1aae0f2" target="_blank" rel="noopener">“Lowpoly Racetrack”</a> by FSkala, CC BY 4.0, modified (spare pieces removed).
+    Trees: <a href="https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7" target="_blank" rel="noopener">“Realistic fir trees pack (LODS, gameready)”</a> by LOLIPOP, CC BY 4.0, modified (fewer detail levels, smaller textures).
+    Circuit C: <a href="https://sketchfab.com/3d-models/race-track-c-001-33km-ae5378bd1cde4f13830eec4bf71eb3bd" target="_blank" rel="noopener">“Race Track - C .001 - 3.3km”</a> by Kristo.V, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> (non-commercial use only), modified (snow terrain added, re-coloured).</p></details>
+    <p class="small" id="installNote" hidden></p>
+    <div class="scrFoot"><button id="installBtn" class="ghost" type="button" hidden>📲 Install the game</button><button id="setBack" class="go" type="button">Done</button></div>
+  </section>
+
+  <!-- global leaderboard, kept on Sui; ghost replays stored on Walrus -->
+  <section class="screen" id="scrBoard" hidden aria-labelledby="boardTitle">
+    <header class="scrHead">
+      <h2 id="boardTitle">🏆 Global leaderboard</h2>
+      <ol class="steps"><li class="on">On Sui testnet</li></ol>
+    </header>
+    <div class="acct" id="acct" hidden aria-live="polite">
+      <span id="acctText">Sign in to get your own Sui wallet (testnet) for the leaderboard.</span>
+      <span><button type="button" id="acctBtn" class="gbtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2.2 1.5-5.1 2.4-8.7 2.4-6.4 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button></span>
+    </div>
+    <div class="boardTabs" role="tablist" aria-label="Track">
+      <button type="button" data-board="snow" role="tab">Snow Trail</button>
+      <button type="button" data-board="bridge" role="tab">Bridge Circuit</button>
+      <button type="button" data-board="circuit" role="tab">Circuit C</button>
+      <button type="button" data-board="daily" role="tab">❄️ Daily</button>
+    </div>
+    <ol class="gboard" id="gboard"></ol>
+    <div class="trophyShelf" id="trophyShelf"></div>
+    <p class="chainNote" id="chainNote">Best laps from Time Trial are checked by the game server, signed, and stored by the <code>lofi_rally</code> Move package on Sui. Every lap's ghost replay lives on Walrus, so you can race anyone on the board. Players pay no gas.</p>
+    <div class="scrFoot"><button id="boardBack" class="ghost" type="button">← Menu</button></div>
+  </section>
+
+  <!-- online: create or join a room, then the lobby -->
+  <section class="screen" id="scrOnline" hidden aria-labelledby="onTitle">
+    <header class="scrHead">
+      <h2 id="onTitle">Online race</h2>
+      <ol class="steps"><li class="on">Up to 4 players</li></ol>
+    </header>
+    <div id="onJoin" class="onJoin" style="display:grid;gap:14px">
+      <label class="field"><span class="label">Your name</span><input id="onName" maxlength="18" autocomplete="nickname"></label>
+      <div class="onActions">
+        <button id="onQuick" class="go" type="button">⚡ Quick race</button>
+        <button id="onCreate" class="ghost" type="button">Create room</button>
+        <span class="or">or join one</span>
+        <label class="field code"><span class="label">Room code</span><input id="onCode" maxlength="4" placeholder="ABCD" autocapitalize="characters" spellcheck="false"></label>
+        <button id="onJoinBtn" class="ghost" type="button">Join</button>
+      </div>
+      <p class="onNote" id="onNote">Race up to 3 friends. Empty grid spots are filled by Blizz, Mochi and Tundra. Share the room code or the invite link.</p>
+    </div>
+    <div id="onLobby" hidden style="display:grid;gap:14px">
+      <div class="onCodeRow"><span class="label">Room code</span><b id="onRoomCode">····</b><button id="onCopy" class="ghost" type="button">Copy invite link</button></div>
+      <ol class="onPlayers" id="onPlayers"></ol>
+      <div class="onHost">
+        <label class="field"><span class="label">Track</span><select id="onTrack"><option value="snow">Snow Trail</option><option value="bridge">Bridge Circuit</option><option value="circuit">Circuit C</option></select></label>
+        <label class="field"><span class="label">Rivals</span><select id="onDiff"><option value="chill">Chill</option><option value="normal">Normal</option><option value="blizzard">Blizzard</option></select></label>
+      </div>
+      <p class="onNote" id="onLobbyNote"></p>
+    </div>
+    <div class="scrFoot">
+      <button id="onBack" class="ghost" type="button">← Menu</button>
+      <span class="onBtns" id="onLobbyBtns" hidden>
+        <button id="onKart" class="ghost" type="button">Driver &amp; kart</button>
+        <button id="onReady" class="ghost" type="button">I'm ready</button>
+        <button id="onStart" class="go" type="button">Start race</button>
+      </span>
+    </div>
+  </section>
+
+  <!-- step 2: kart, shown turning on a snow plinth with its stats -->
+  <section class="screen" id="scrKart" hidden aria-labelledby="kartTitle">
+
+    <div class="garageTabs"><button id="switchKart">Karts</button><button id="switchDriver">Drivers</button></div>
+    <div class="previewName">
+      <button id="kartPrev" aria-label="Previous">‹</button><h2 id="kartTitle"></h2><button id="kartNext" aria-label="Next">›</button>
+    </div>
+    <div class="infoPanel">
+      <span id="kartIndex"></span><span id="kartName" hidden></span>
+      <p id="kartTag"></p><dl class="stats" id="kartStats"></dl>
+      <p id="bio"></p><div id="furRow" class="furRow" role="radiogroup" aria-label="Fur colour"></div>
+      <span id="kartLock" hidden></span>
+    </div>
+    <div id="driverPick" role="radiogroup" aria-label="Driver"></div>
+    <div id="cupBrief" hidden>Snow Cup · All three tracks</div>
+    <div class="kartChips" role="radiogroup" aria-label="Kart">
+      <button type="button" data-opt="kart" data-val="green" role="radio"><i class="sw" style="background:#3f9a4f"></i>Golf Kart</button>
+      <button type="button" data-opt="kart" data-val="pink" role="radio"><i class="sw" style="background:#de54ff"></i>Pink Racer</button>
+      <button type="button" data-opt="kart" data-val="red" role="radio"><i class="sw" style="background:#e2554e"></i>Red Wing</button>
+      <button type="button" data-opt="kart" data-val="blue" role="radio"><i class="sw" style="background:#3e63d8"></i>Blue Cruiser</button>
+      <button type="button" data-opt="kart" data-val="frame" role="radio"><i class="sw" style="background:#43c463"></i>Pro Frame</button>
+      <button type="button" data-opt="kart" data-val="candy" role="radio"><i class="sw" style="background:#ef4a5a"></i>Peppermint</button>
+      <button type="button" data-opt="kart" data-val="donut" role="radio"><i class="sw" style="background:#c0648a"></i>Sprinkles</button>
+      <button type="button" data-opt="kart" data-val="berry" role="radio"><i class="sw" style="background:#e8506b"></i>Strawberry</button>
+      <button type="button" data-opt="kart" data-val="choc" role="radio"><i class="sw" style="background:#8a5a3a"></i>Fudge Bruiser</button>
+      <button type="button" data-opt="kart" data-val="mint" role="radio"><i class="sw" style="background:#7fcf9c"></i>Mint Cake</button>
+      <button type="button" data-opt="kart" data-val="vespa" role="radio"><i class="sw" style="background:#9cc3e6"></i>Scooter</button>
+    </div>
+    <div class="scrFoot">
+      <button id="start" class="launch" type="button">Start race</button>
+    </div>
+  </section>
+</div>
+
+<div id="results" hidden>
+  <div class="card">
+    <div class="stars" id="resStars" aria-hidden="true"></div>
+    <h1 id="resTitle">Finished</h1>
+    <ol id="resList" class="standings"></ol>
+    <div class="resExtra" id="resExtra"></div>
+    <button id="again" class="go" type="button">Race again</button>
+    <button id="shareBtn" class="ghost" type="button">📤 Share result</button>
+    <button id="menuBtn" class="ghost" type="button">Menu</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>

@@ -61,6 +61,22 @@ Choose a preset in **Settings → Graphics**.
 - **zkLogin + gasless**: players sign in with Google (zkLogin via Shinami) and Shinami Gas Station sponsors every
   transaction, so nobody needs SUI or a wallet extension.
 
+## Code layout
+
+The game is one page, `lofi-snow-rally.html`, built from the sources in `src/`: `src/css/game.css`, the page markup in
+`src/10-body.html`, and the game script split by feature in `src/js/` (scene, tracks, karts and AI, items, physics, HUD,
+race flow, online races, daily challenge, Sui and Walrus…). Edit `src/`, then run `node scripts/build.mjs` (or
+`--watch` while working; `--check` fails if the page is out of date). No packages needed. The built page is committed,
+so the server needs no build step.
+
+The game is installable (web app manifest and `sw.js`): after one visit it starts and races offline; sign-in, online
+rooms and the leaderboard need a connection.
+
+Online races stay peer-driven (each game runs its own kart), with the server refusing what no real kart can do:
+malformed or flooding states, teleports, finishes faster than the track allows, item spam, and a guest driving the
+rivals. Other karts are drawn slightly in the past with a delay that adapts to each connection's lag and jitter,
+continue along their last motion briefly when updates are late, and glide (not snap) to corrections.
+
 ## Run it locally
 
 Needs Node 20 or newer. No packages to install.

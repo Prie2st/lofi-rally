@@ -1,0 +1,17 @@
+{
+  "name": "Yeti Slide",
+  "short_name": "Yeti Slide",
+  "description": "A 3D kart racer in the snow, with an on-chain leaderboard on Sui.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0f2233",
+  "theme_color": "#0f2233",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

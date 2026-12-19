@@ -1,0 +1,314 @@
+// ---------- Sui account: zkLogin with Google, through Shinami on this game's own server ----------
+// The browser makes a throwaway key pair and puts its public key (with an expiry epoch and randomness) in the Google
+// sign-in nonce. Google returns a signed token; our server asks Shinami for this player's salt and Sui address, then
+// for a zero-knowledge proof. The player's address stays the same every time they sign in with the same Google account.
+// Shinami's key never reaches the browser (server/zklogin-server.mjs holds it).
+const SUI_SDK = 'https://esm.sh/@mysten/sui@1.45.2';
+const SUI_GRAPHQL = 'https://graphql.testnet.sui.io/graphql';   // public JSON-RPC on fullnodes is retired
+const ZK_STORE = 'lofi-rally-zklogin';
+const zk = { cfg: null, session: null, busy: false, msg: '', err: false };
+const suiLib = () => Promise.all([import(SUI_SDK + '/keypairs/ed25519'), import(SUI_SDK + '/zklogin')]);
+async function zkConfig() {
+  if (zk.cfg !== null) return zk.cfg;
+  try { const r = await fetch(API + '/api/config', { cache: 'no-store' }); zk.cfg = r.ok ? await r.json() : false; } catch (e) { zk.cfg = false; }
+  return zk.cfg;
+}
+async function suiEpoch() {
+  const r = await fetch(SUI_GRAPHQL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: '{ epoch { epochId } }' }) });
+  const d = await r.json();
+  const e = Number(d && d.data && d.data.epoch && d.data.epoch.epochId);
+  if (!isFinite(e)) throw new Error('could not read the Sui epoch');
+  return e;
+}
+const b64ToBig = (b64, little) => {   // Shinami returns the salt in Base64; the SDK wants a number
+  const bytes = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+  if (little) bytes.reverse();
+  return bytes.reduce((n, b) => (n << 8n) | BigInt(b), 0n);
+};
+const G_BTN = $('acctBtn').innerHTML;   // the Google button, restored after signing out
+function renderAcct() {
+  const box = $('acct'), txt = $('acctText'), btn = $('acctBtn');
+  const usable = zk.cfg && zk.cfg.ready;
+  box.hidden = !usable && !zk.session;
+  if (zk.session) {
+    const a = zk.session.address;
+    txt.innerHTML = `Signed in${zk.session.name ? ' as <b>' + zk.session.name.replace(/[<&]/g, '') + '</b>' : ''} · Sui wallet <code>${whoHtml(a)}</code> (testnet)`;
+    if (!suiNames.has(a)) resolveNames([a]).then(() => { if (suiNames.get(a)) renderAcct(); });
+    btn.textContent = 'Sign out'; btn.className = 'ghost';
+  } else {
+    txt.innerHTML = zk.busy ? 'Signing in… creating your Sui wallet and proof' : zk.msg ? `<span class="${zk.err ? 'err' : ''}">${zk.msg}</span>` : 'Sign in with Google to get your own Sui wallet (testnet), no seed phrase needed.';
+    btn.className = 'gbtn'; btn.disabled = zk.busy; btn.innerHTML = G_BTN;
+  }
+}
+async function zkSignIn() {
+  const cfg = await zkConfig(); if (!cfg || !cfg.ready) return;
+  zk.busy = true; zk.msg = ''; renderAcct();
+  try {
+    const [{ Ed25519Keypair }, { generateNonce, generateRandomness }] = await suiLib();
+    const maxEpoch = (await suiEpoch()) + 2;   // the sign-in lasts about two days (one epoch is roughly a day)
+    const kp = new Ed25519Keypair(), randomness = generateRandomness();
+    const nonce = generateNonce(kp.getPublicKey(), maxEpoch, randomness);
+    sessionStorage.setItem(ZK_STORE + '-pending', JSON.stringify({ sk: kp.getSecretKey(), maxEpoch, randomness: String(randomness) }));
+    const q = new URLSearchParams({ client_id: cfg.googleClientId, response_type: 'id_token', redirect_uri: location.origin + '/', scope: 'openid email profile', nonce });
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+  } catch (e) {
+    zk.busy = false; zk.msg = 'Could not start sign-in: ' + e.message; zk.err = true; renderAcct();
+  }
+}
+async function zkFinish() {   // back from Google with #id_token=… in the address
+  const m = /[#&]id_token=([^&]+)/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);   // keep the token out of the address bar
+  const pending = JSON.parse(sessionStorage.getItem(ZK_STORE + '-pending') || 'null');
+  sessionStorage.removeItem(ZK_STORE + '-pending');
+  if (!pending) { zk.msg = 'That sign-in expired. Please try again.'; zk.err = true; return renderAcct(); }
+  const jwt = decodeURIComponent(m[1]);
+  zk.busy = true; renderAcct();
+  try {
+    const post = (u, body) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status); return d; });
+    const [{ Ed25519Keypair }, { getExtendedEphemeralPublicKey, jwtToAddress }] = await suiLib();
+    const kp = Ed25519Keypair.fromSecretKey(pending.sk);
+    const w = await post(API + '/api/zklogin/wallet', { jwt });
+    // work out the salt as a number, and check it gives the address Shinami reported
+    const tries = /^\d+$/.test(w.salt) ? [BigInt(w.salt)] : [b64ToBig(w.salt, false), b64ToBig(w.salt, true)];
+    let salt = null;
+    for (const t of tries) for (const legacy of [false, true]) { try { if (!salt && jwtToAddress(jwt, t, legacy) === w.address) salt = t; } catch (e) {} }
+    if (salt == null) throw new Error('the wallet address did not check out');
+    const p = await post(API + '/api/zklogin/proof', { jwt, maxEpoch: String(pending.maxEpoch),
+      extendedEphemeralPublicKey: String(getExtendedEphemeralPublicKey(kp.getPublicKey())), jwtRandomness: pending.randomness, salt: salt.toString() });
+    const claims = JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    zk.session = { address: w.address, salt: salt.toString(), maxEpoch: pending.maxEpoch, sk: pending.sk, proof: p.zkProof,
+      sub: claims.sub, aud: claims.aud, name: claims.given_name || claims.name || '' };
+    try { localStorage.setItem(ZK_STORE, JSON.stringify(zk.session)); } catch (e) {}
+    zk.msg = '';
+  } catch (e) {
+    zk.msg = 'Sign-in failed: ' + e.message; zk.err = true;
+  }
+  zk.busy = false; renderAcct();
+}
+// sign a transaction as this player (for the leaderboard to come): ephemeral signature + proof = zkLogin signature
+async function zkSign(txBytes) {
+  const s = zk.session; if (!s) throw new Error('not signed in');
+  const [{ Ed25519Keypair }, { genAddressSeed, getZkLoginSignature }] = await suiLib();
+  const kp = Ed25519Keypair.fromSecretKey(s.sk);
+  const { signature: userSignature } = await kp.signTransaction(txBytes);
+  const addressSeed = genAddressSeed(BigInt(s.salt), 'sub', s.sub, s.aud).toString();
+  return getZkLoginSignature({ inputs: { ...s.proof, addressSeed }, maxEpoch: s.maxEpoch, userSignature });
+}
+window.lofiZk = { sign: zkSign, get address() { return zk.session && zk.session.address; } };
+
+// ---------- on-chain leaderboard and trophies (Sui testnet) + ghost replays (Walrus) ----------
+// A Time Trial personal best goes to the server, which checks the replay, stores it on Walrus and signs the result.
+// The game builds the Move call, Shinami pays the gas, the player's zkLogin key signs, and Sui GraphQL executes it.
+const chain = () => (zk.cfg && zk.cfg.chain) || null;
+const b64 = bytes => btoa(String.fromCharCode(...bytes));
+const unb64 = str => Uint8Array.from(atob(str), ch => ch.charCodeAt(0));
+const hexBytes = h => Uint8Array.from(h.match(/../g).map(x => parseInt(x, 16)));
+async function gql(query, variables) {
+  const r = await fetch(SUI_GRAPHQL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }) });
+  const d = await r.json();
+  if (d.errors && d.errors.length) throw new Error(d.errors[0].message);
+  return d.data;
+}
+const apiPost = (u, body) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status); return d; });
+const toast = { t: 0, el: null };
+function chainToast(msg, secs) {
+  toast.el = toast.el || $('chainToast');
+  toast.el.innerHTML = msg; toast.el.style.opacity = '1'; clearTimeout(toast.t);
+  toast.el.style.pointerEvents = msg.includes('<button') ? 'auto' : 'none';
+  if (secs) toast.t = setTimeout(() => { toast.el.style.opacity = '0'; toast.el.style.pointerEvents = 'none'; }, secs * 1000);
+}
+// build -> sponsor -> sign -> execute; returns the transaction digest
+async function chainCall(fn, args) {
+  const cfg = chain(); if (!cfg || !zk.session) throw new Error('not signed in');
+  const { Transaction } = await import(SUI_SDK + '/transactions');
+  const tx = new Transaction();
+  const rally = tx.sharedObjectRef({ objectId: cfg.rallyId, initialSharedVersion: cfg.rallyVersion, mutable: true });
+  const clock = tx.sharedObjectRef({ objectId: '0x6', initialSharedVersion: 1, mutable: false });
+  tx.moveCall({ target: `${cfg.packageId}::rally::${fn}`, arguments: [rally, ...args(tx), clock] });
+  const kind = await tx.build({ onlyTransactionKind: true });
+  const sp = await apiPost(API + '/api/sponsor', { txKind: b64(kind), sender: zk.session.address });
+  const userSig = await zkSign(unb64(sp.txBytes));
+  const d = await gql('mutation($t: String!, $s: [String!]!) { executeTransaction(transactionDataBcs: $t, signatures: $s) { effects { status digest } } }',
+    { t: sp.txBytes, s: [userSig, sp.signature] });
+  const eff = d.executeTransaction && d.executeTransaction.effects;
+  if (!eff || String(eff.status).toUpperCase() !== 'SUCCESS') throw new Error('transaction failed (' + (eff && eff.status) + ')');
+  return eff.digest;
+}
+async function chainLap(track, lapTime, rec) {
+  if (!chain() || !zk.session) return;
+  chainToast('⛓️ Saving your lap to Sui…');
+  try {
+    const a = await apiPost(API + '/api/lap', { address: zk.session.address, track, lapMs: Math.round(lapTime * 1000), kart: settings.kart, name: myName(), ghost: rec });
+    await chainCall('submit_lap', tx => [tx.pure.string(a.track), tx.pure.u64(a.lapMs), tx.pure.string(a.kart), tx.pure.string(a.name), tx.pure.string(a.ghost),
+      tx.pure.u8(a.medal), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
+    const rank = (await readBoards())[track].findIndex(e => e.player === zk.session.address) + 1;
+    const share = `<button type="button" data-shareblob="${a.ghost}" data-ms="${a.lapMs}" data-track="${a.track}">🔗 Challenge a friend</button>`;
+    chainToast((rank ? `✅ On the global leaderboard: <b>#${rank}</b>${a.medal ? ' · 🥇 trophy' : ''}${rank === 1 ? ' · 🏆 record trophy' : ''}` : '✅ Lap saved on Sui') + share, 9);
+  } catch (e) { chainToast('⚠️ Lap not saved on chain: ' + String(e.message || e).slice(0, 80), 6); }
+}
+async function chainCup() {
+  if (!chain() || !zk.session) return;
+  try {
+    const a = await apiPost(API + '/api/cup', { address: zk.session.address, name: myName() });
+    await chainCall('claim_cup', tx => [tx.pure.string(a.name), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
+    chainToast('🏆 Snow Cup trophy minted to your Sui wallet', 5);
+  } catch (e) { chainToast('⚠️ Cup trophy not minted: ' + String(e.message || e).slice(0, 80), 6); }
+}
+// SuiNS: show a player's .sui name instead of their address when they have set one
+const suiNames = new Map();
+async function resolveNames(addrs) {
+  const todo = [...new Set(addrs)].filter(a => a && !suiNames.has(a)).slice(0, 50);
+  if (!todo.length) return;
+  try {
+    const d = await gql('query($k: [AddressKey!]!) { multiGetAddresses(keys: $k) { address defaultNameRecord { domain } } }', { k: todo.map(address => ({ address })) });
+    for (const a of d.multiGetAddresses || []) if (a) suiNames.set(a.address, (a.defaultNameRecord && a.defaultNameRecord.domain) || '');
+  } catch (e) {}
+  for (const a of todo) if (!suiNames.has(a)) suiNames.set(a, '');
+}
+const shortAddr = a => a.slice(0, 6) + '…' + a.slice(-4);
+const whoHtml = a => suiNames.get(a) ? `<span class="sns" title="${a}">${suiNames.get(a).replace(/[<&]/g, '')}</span>` : `<span title="${a}">${shortAddr(a)}</span>`;
+async function readBoards() {
+  const cfg = chain(); const out = { snow: [], bridge: [], circuit: [] };
+  if (!cfg) return out;
+  const d = await gql('query($id: SuiAddress!) { object(address: $id) { asMoveObject { contents { json } } } }', { id: cfg.rallyId });
+  const j = d.object && d.object.asMoveObject && d.object.asMoveObject.contents.json;
+  for (const b of (j && j.boards) || []) out[b.track] = b.entries.map(e => ({ player: e.player, name: e.name, kart: e.kart, lapMs: Number(e.lap_ms), ghost: e.ghost }));
+  return out;
+}
+async function readTrophies() {
+  const cfg = chain(); if (!cfg || !zk.session) return [];
+  const d = await gql('query($a: SuiAddress!, $t: String!) { address(address: $a) { objects(filter: { type: $t }) { nodes { contents { json } } } } }',
+    { a: zk.session.address, t: `${cfg.packageId}::rally::Trophy` });
+  return ((d.address && d.address.objects && d.address.objects.nodes) || []).map(n => n.contents.json);
+}
+// ----- the leaderboard screen -----
+let boardTrack = 'snow', boardCache = null;
+async function renderBoard() {
+  document.querySelectorAll('[data-board]').forEach(b => { const on = b.dataset.board === boardTrack; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  const list = $('gboard'), cfg = chain();
+  if (!cfg) { list.innerHTML = '<li class="empty">The global leaderboard needs the game server with the Sui package set up.</li>'; return; }
+  if (!boardCache) list.innerHTML = '<li class="empty">Loading from Sui…</li>';
+  try { boardCache = await readBoards(); } catch (e) { list.innerHTML = `<li class="empty">Could not read the leaderboard: ${String(e.message).slice(0, 80)}</li>`; return; }
+  const key = boardTrack === 'daily' ? dailyDef().key : boardTrack;
+  await resolveNames(Object.values(boardCache).flat().map(e => e.player));
+  const rows = boardCache[key] || [], me = zk.session && zk.session.address, gold = TRACKS[boardTrack] ? TRACKS[boardTrack].medals[0] * 1000 : -1;
+  list.innerHTML = rows.length ? rows.map((e, i) => `<li class="${e.player === me ? 'me' : ''}"><span class="rk">${i + 1}</span>` +
+    `<span>${e.name.replace(/[<&]/g, '')}${e.player === me ? ' <small>(you)</small>' : ''} <small>${(KARTS[e.kart] || KARTS.green).name} · ${whoHtml(e.player)}</small></span>` +
+    `<span>${e.lapMs <= gold ? '🥇 ' : ''}${fmt(e.lapMs / 1000)}</span><button type="button" data-ghost="${i}">👻 Race</button>` +
+    `<button type="button" data-share="${i}" title="Copy a link that challenges a friend to race this ghost" aria-label="Share challenge link">🔗</button></li>`).join('')
+    : '<li class="empty">No laps yet. Set one in Time Trial while signed in with Google, and it lands here.</li>';
+  const shelf = $('trophyShelf');
+  if (!zk.session) { shelf.innerHTML = 'Sign in with Google to put your laps on the board and earn trophies.'; return; }
+  try {
+    const ts = await readTrophies();
+    shelf.innerHTML = ts.length ? '<span>Your trophies:</span>' + ts.map(t => `<figure><img src="${t.image_url}" alt="${t.name}" loading="lazy"><figcaption>${t.name}${t.track !== 'cup' ? ' · ' + (TRACKS[t.track] ? TRACKS[t.track].name : /^d\d{8}:/.test(t.track) ? 'Daily ' + t.track.slice(1, 5) + '-' + t.track.slice(5, 7) + '-' + t.track.slice(7, 9) : t.track) : ''}</figcaption></figure>`).join('')
+      : 'No trophies yet: a gold-medal lap, a track record or a Snow Cup win mints one to your wallet.';
+  } catch (e) { shelf.textContent = ''; }
+}
+async function raceGhost(i) {   // download the lap's replay from Walrus and race it in Time Trial
+  const key = boardTrack === 'daily' ? dailyDef().key : boardTrack;
+  const e = boardCache && boardCache[key] && boardCache[key][i], cfg = chain(); if (!e || !cfg) return;
+  $('gboard').querySelectorAll('button')[i].textContent = 'Loading…';
+  try {
+    const g = await fetch(`${cfg.aggregator}/v1/blobs/${e.ghost}`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    await raceGhostData(boardTrack, { time: g.time, s: g.s }, e.name, e.lapMs);
+  } catch (err) { $('gboard').querySelectorAll('button')[i].textContent = 'Failed'; }
+}
+async function raceGhostData(track, g, name, lapMs) {
+  if (track === 'daily') return startDaily(g);
+  settings.mode = 'trial'; saveSettings();
+  if (currentTrack !== track) await selectTrack(track);
+  ghost.data = g;
+  startRun();
+  flash(`GHOST: ${name.toUpperCase()}<small>${fmt(lapMs / 1000)} · loaded from Walrus</small>`, 2.2);
+}
+// ----- ghost challenge links: ?ghost=<Walrus blob id>&by=<name> lets a friend race that exact lap -----
+const WALRUS_AGG = 'https://aggregator.walrus-testnet.walrus.space';
+const trackLabel = k => TRACKS[k] ? TRACKS[k].name : /^d\d{8}:/.test(k) ? 'the daily challenge' : k;
+function ghostLink(blob, name) {
+  const u = new URL(location.href.split(/[?#]/)[0]);
+  u.searchParams.set('ghost', blob); if (name) u.searchParams.set('by', name.slice(0, 18));
+  return u.toString();
+}
+async function shareGhost(blob, name, lapMs, track) {
+  const url = ghostLink(blob, name), text = `Can you beat ${name}'s ${fmt(lapMs / 1000)} on ${trackLabel(track)} in Yeti Slide?`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'Yeti Slide ghost challenge', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); chainToast('🔗 Challenge link copied. Send it to a friend!', 3.5); }
+  catch (e) { window.prompt('Copy this challenge link:', url); }
+}
+async function openChallenge() {
+  const q = new URLSearchParams(location.search), blob = q.get('ghost');
+  if (!blob) return;
+  q.delete('ghost'); const by = (q.get('by') || 'A friend').replace(/[<&>"]/g, '').slice(0, 18) || 'A friend'; q.delete('by');
+  history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '') + location.hash);
+  const card = $('challenge'), done = html => { card.innerHTML = html + '<button type="button" class="ghost" id="chNo" aria-label="Dismiss">✕</button>'; $('chNo').onclick = () => { card.hidden = true; }; };
+  card.hidden = false; card.innerHTML = `<span>👻 Loading ${by}'s ghost from Walrus…</span>`;
+  try {
+    if (!/^[A-Za-z0-9_-]{20,100}$/.test(blob)) throw new Error('bad link');
+    const agg = (chain() && chain().aggregator) || WALRUS_AGG;
+    const g = await fetch(`${agg}/v1/blobs/${blob}`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    if (!g || g.game !== 'lofi-snow-rally' || !Array.isArray(g.s) || !(g.time > 0)) throw new Error('not a ghost from this game');
+    const daily = /^d\d{8}:/.test(g.track || '');
+    if (daily && g.track !== dailyDef().key) throw new Error('that daily challenge is over');
+    const track = daily ? 'daily' : g.track;
+    if (!daily && !TRACKS[track]) throw new Error('unknown track');
+    done(`<span>👻 <b>${by}</b> challenges you: beat <b>${fmt(g.time)}</b> on ${daily ? "today's daily challenge" : TRACKS[track].name}<br><small>Their lap replay is stored on Walrus. Race it as a ghost in Time Trial.</small></span>` +
+      `<button type="button" class="go" id="chGo">Race</button>`);
+    $('chGo').onclick = async () => { $('chGo').disabled = true; await bootReady; card.hidden = true; raceGhostData(track, { time: g.time, s: g.s }, by, g.time * 1000); };
+  } catch (e) { done(`<span>⚠️ Could not load that ghost: ${String(e.message || e).slice(0, 60)}</span>`); }
+}
+$('toBoard').addEventListener('click', () => showMenu('board'));
+$('boardBack').addEventListener('click', () => showMenu(menuMain));
+document.querySelectorAll('[data-board]').forEach(b => b.addEventListener('click', () => { boardTrack = b.dataset.board; renderBoard(); }));
+$('gboard').addEventListener('click', e => {
+  const b = e.target.closest('[data-ghost]'); if (b) return raceGhost(+b.dataset.ghost);
+  const s = e.target.closest('[data-share]'), key = boardTrack === 'daily' ? dailyDef().key : boardTrack;
+  const row = s && boardCache && boardCache[key] && boardCache[key][+s.dataset.share];
+  if (row) shareGhost(row.ghost, row.name, row.lapMs, key);
+});
+$('chainToast').addEventListener('click', e => { const b = e.target.closest('[data-shareblob]'); if (b) shareGhost(b.dataset.shareblob, myName(), +b.dataset.ms, b.dataset.track); });
+$('acctBtn').addEventListener('click', () => {
+  if (zk.session) { zk.session = null; try { localStorage.removeItem(ZK_STORE); } catch (e) {} zk.msg = 'Signed out.'; zk.err = false; renderAcct(); }
+  else zkSignIn();
+});
+(async () => {
+  try { const s = JSON.parse(localStorage.getItem(ZK_STORE) || 'null'); if (s && s.address) zk.session = s; } catch (e) {}
+  await zkConfig();
+  renderAcct();
+  loadDailyDraw();
+  openChallenge();
+  const invite = new URLSearchParams(location.search).get('room');
+  if (invite && /^[A-Za-z]{4}$/.test(invite)) { $('onCode').value = invite.toUpperCase(); showMenu('online'); }
+  await zkFinish();
+  if (zk.session) {   // a stored sign-in only lasts until its expiry epoch
+    try { if ((await suiEpoch()) > zk.session.maxEpoch) { zk.session = null; localStorage.removeItem(ZK_STORE); zk.msg = 'Your sign-in expired. Sign in again to keep using your wallet.'; renderAcct(); } } catch (e) {}
+  }
+})();
+
+// ---------- install as an app, and start offline (sw.js) ----------
+// Not on a Walrus Site: its portal runs its own service worker for the site.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/\.wal\.app$/.test(location.hostname))
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installBtn').hidden = false; });
+addEventListener('appinstalled', () => { installEvt = null; $('installBtn').hidden = true; });
+$('installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $('installBtn').hidden = true;
+});
+if (!standalone() && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+  $('installNote').hidden = false;
+  $('installNote').textContent = 'Play it like an app: tap Share, then "Add to Home Screen". After the first visit it starts even without a connection.';
+}
+
+showMenu('home');
+const bootReady = selectTrack('snow').then(() => { startBtn.disabled = false; applyMode(); syncOptions(); refreshBests(); bootCheck(); });
+requestAnimationFrame(frame);
+})();
