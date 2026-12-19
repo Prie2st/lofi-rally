@@ -138,12 +138,6 @@ body.touch #pos{font-size:34px;}
 body.touch #tc{padding:6px 14px;}
 body.touch #time{font-size:22px;}
 body.touch .meter{width:110px;}
-/* phones held upright: ask for landscape during a race */
-#rotate{position:fixed;inset:0;z-index:8;display:none;place-items:center;text-align:center;background:rgba(15,34,51,.92);padding:24px;}
-#rotate b{display:block;font-family:var(--font-display);font-weight:400;font-size:26px;margin-top:12px;}
-#rotate span{font-size:54px;display:inline-block;animation:tilt 1.6s ease-in-out infinite;}
-@keyframes tilt{50%{transform:rotate(-90deg);}}
-@media (orientation:portrait){body.touch.racing #rotate{display:grid;}}
 
 /* ---------- menu screens ---------- */
 #menu{position:fixed;inset:0;z-index:5;display:grid;place-items:center;overflow-y:auto;padding:max(16px,var(--safe-t)) max(16px,var(--safe-r)) max(16px,var(--safe-b)) max(16px,var(--safe-l));background:radial-gradient(ellipse at 50% 30%,rgba(15,34,51,.35),rgba(15,34,51,.82));}
@@ -380,7 +374,6 @@ body.lefty .tLook{right:auto;left:calc(14px + var(--safe-l));}
 #emotes{position:fixed;z-index:4;left:calc(12px + var(--safe-l));top:calc(150px + var(--safe-t));display:none;flex-direction:column;gap:8px;}
 body.racing.online #emotes{display:flex;}
 #emotes button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(12,30,48,.6);font-size:20px;padding:0;}
-body.lefty #emotes{left:auto;right:calc(70px + var(--safe-r));}
 /* menu: top bar, home, mode */
 .menuTop{position:fixed;z-index:6;top:calc(10px + var(--safe-t));left:calc(10px + var(--safe-l));right:calc(10px + var(--safe-r));display:flex;gap:8px;align-items:center;pointer-events:none;}
 .menuTop > *{pointer-events:auto;}
@@ -890,6 +883,153 @@ body.touch #surface{font-size:8px;min-height:0;}
   .garage .kartStage{flex-basis:100px;}
   #driverPick i{width:23px;}
 }
+/* Race controls stay anchored to the safe area as the viewport rotates. */
+#tc{bottom:auto;}
+#gfxHint{grid-column:1/-1;margin:0;line-height:1.35;font-size:13px;color:#eaf4ff;}
+#scrSettings .setRow:has(#gfxHint){row-gap:6px;}
+#tr,#dash,#tl{font-variant-numeric:tabular-nums;}
+#menu,#results,#pauseMenu{grid-template-columns:minmax(0,1fr);align-items:safe center;}
+#menu .screen,.card,.kartInfo,.setGrid,.setRow,.onPlayers li,.onPlayers li>span{min-width:0;}
+.onPlayers li>span{overflow-wrap:anywhere;}
+#msg{max-width:94vw;white-space:normal;line-height:1.06;text-wrap:balance;}
+#board li span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+#map{box-sizing:border-box;}
+#scrKart .scrFoot .go{touch-action:manipulation;}
+body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
+@media (max-width:960px) and (min-width:601px) and (min-height:461px){
+  body.touch #emotes{flex-direction:row;top:calc(98px + var(--safe-t));}
+}
+@media (max-height:540px) and (min-width:601px){
+  #tutor{top:calc(62px + var(--safe-t));width:min(380px,44vw);padding:6px 10px;}
+  body.touch #msg{top:40%;}
+}
+@media (max-width:420px){
+  #tc{padding:0;}
+  #scrKart .furRow{gap:5px;}
+  #scrKart .furRow button{padding:5px 7px;}
+  #scrKart .furRow .label{display:none;}
+}
+@media (max-width:760px), (max-height:520px){
+  body:not(.touch) #board{display:none;}
+  body:not(.touch) #dash{grid-template-columns:auto auto;gap:8px;padding:8px 12px;}
+  body:not(.touch) .gauge,body:not(.touch) .slotText{display:none;}
+  body:not(.touch) #speed{font-size:24px;}
+  body:not(.touch) .meter{width:84px;}
+  body:not(.touch) #muteBtn{bottom:calc(102px + var(--safe-b));}
+  #pauseBtn{min-width:40px;min-height:40px;}
+}
+@media (max-width:600px){
+  :root{--hudGap:8px;}
+  .posBox{padding:5px 10px !important;}
+  #pos,body.touch #pos{font-size:27px;}
+  #pos small{font-size:12px;}
+  .lapBox{padding:6px 9px !important;}
+  .lapTop{gap:5px;}
+  .lapBox .big{font-size:21px;}
+  .lapBox .big small{font-size:11px;}
+  .hud .label{font-size:9px !important;}
+  #time,body.touch #time,body.trialMode #time{font-size:15px;}
+  #tc{left:calc(110px + var(--safe-l));transform:none;}
+  #map,body.touch #map{width:clamp(74px,21vw,96px);height:clamp(74px,21vw,96px);}
+  .bestRow{display:none;}
+  .turnHint{width:16vw;height:56px;}
+  .turnHint.r{right:2%;}
+  .turnHint.l{left:2%;}
+  .turnHint i{width:42px;height:54px;}
+  #msg,body.touch #msg{font-size:min(8vw,9vh);top:36%;}
+  body.trialMode #pos small{display:block;font-size:10px;}
+  #tutor,body.touch #tutor{box-sizing:border-box;top:calc(64px + var(--safe-t));width:calc(100% - 26px);gap:4px;padding:8px 10px;}
+  body:has(#tutor:not([hidden])) #map{visibility:hidden;}
+  #tutor b{font-size:13px;}
+  #tutor small{font-size:11px;}
+  #scrKart{grid-template-columns:minmax(0,1fr);gap:10px;}
+  #scrKart .scrFoot{position:static;margin:0;padding:5px 0;background:none;}
+  #scrKart .kartStage{flex-basis:clamp(136px,23vh,200px);}
+  #scrKart .kartPick{gap:14px;}
+  #scrKart #kartTag{min-height:0;font-size:13px;}
+  #scrKart .steps{display:none;}
+  #scrKart .stats{gap:5px 12px;}
+  #scrKart .kartInfo h3{font-size:24px;}
+  #scrKart .furRow{display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:4px;align-items:stretch;}
+  #scrKart .furRow[hidden],#scrKart .furRow .label{display:none;}
+  #scrKart .furRow button{padding:7px 1px;gap:2px;font-size:11px;justify-content:center;}
+  #scrKart .furRow i{width:10px;height:10px;}
+  #scrKart .kartInfo{gap:5px;}
+  #scrKart .kartChips{display:flex;overflow-x:auto;gap:6px;padding:2px 0 6px;}
+  #scrKart .kartChips button{flex:0 0 auto;padding:7px 10px;font-size:12px;}
+  .onPlayers li{grid-template-columns:10px minmax(0,1fr) auto;gap:5px;}
+  .onPlayers li>small{grid-column:2;grid-row:2;}
+  .onPlayers li>.st{grid-column:3;grid-row:1 / 3;}
+  .screen h2{font-size:clamp(21px,6vw,28px);}
+  .home .logo{font-size:clamp(31px,10vw,48px);}
+  #driverPick i{width:clamp(25px,8.5vw,38px);}
+  #driverPick button{font-size:clamp(9px,2.7vw,12px);}
+  .field input,.field select{font-size:16px;}
+}
+@media(max-width:600px) and (max-height:735px){
+  #scrKart .kartChips,#scrKart #kartTag,#scrKart .trackLine{display:none;}
+  #scrKart .stats{gap:3px 8px;}
+  #scrKart .kartStage{flex-basis:clamp(112px,20vh,142px);}
+  #scrKart .furRow button{font-size:10px;}
+  #scrKart .furRow i{display:none;}
+}
+@media(max-width:600px) and (max-height:630px){
+  #scrKart{padding:16px 12px 10px;gap:6px;}
+  #scrKart .kartPick,#scrKart .garage{gap:8px;}
+  #scrKart .kartInfo>.label{display:none;}
+  #scrKart .kartInfo{gap:2px;}
+  #scrKart .stats{margin-top:2px;}
+  #scrKart .stats dt{font-size:12px;}
+  #scrKart .furRow button{padding:6px 0;}
+  #scrKart .scrFoot .go{font-size:18px;padding:8px 14px;}
+}
+/* Narrow screens reserve the centre of the chase view for the kart. */
+@media (max-width:760px) and (min-height:461px), (orientation:portrait) and (max-width:960px){
+  body.touch #dash{bottom:calc(12px + var(--safe-b));}
+  body.touch .tBtns{right:calc(12px + var(--safe-r));bottom:calc(60px + var(--safe-b));gap:9px;}
+  body.lefty.touch .tBtns{right:auto;left:calc(12px + var(--safe-l));}
+  body.touch .tBrake,body.touch .tGas{width:clamp(49px,14vw,68px);height:clamp(49px,14vw,68px);}
+  body.touch .tItem{width:clamp(55px,16vw,74px);height:clamp(55px,16vw,74px);}
+  body.touch .tDrift{width:clamp(68px,19vw,92px);height:clamp(68px,19vw,92px);font-size:13px !important;}
+  body.touch .steerHint{width:min(36vw,190px);height:55px;left:calc(12px + var(--safe-l));bottom:calc(60px + var(--safe-b));}
+  body.lefty.touch .steerHint{left:auto;right:calc(12px + var(--safe-r));}
+  body.touch .steerKnob{width:42px;height:42px;margin:-21px 0 0 -21px;}
+  body.touch .tLook{left:calc(16px + var(--safe-l));right:auto;bottom:calc(136px + var(--safe-b));}
+  body.lefty.touch .tLook{left:auto;right:calc(16px + var(--safe-r));}
+  body.touch #emotes{left:calc(10px + var(--safe-l));right:auto;top:calc(76px + var(--safe-t));gap:5px;flex-direction:row;}
+  body.touch #emotes button{width:38px;height:38px;}
+}
+@media (max-height:460px){
+  body.touch #emotes{top:calc(75px + var(--safe-t));flex-direction:row;}
+  body.touch #scrKart .scrFoot{position:static;margin:0;padding:4px 0 0;}
+  body.touch #map{width:72px;height:72px;}
+}
+@media(max-height:460px) and (max-width:660px){
+  body.touch #dash{gap:6px;padding:4px 8px !important;}
+  body.touch .meter{width:54px;}
+  body.touch .steerHint{width:min(24vw,134px);}
+  body.touch .tLook{bottom:calc(78px + var(--safe-b));}
+  body.touch #emotes{gap:4px;left:calc(9px + var(--safe-l));}
+  body.touch #tutor{top:calc(53px + var(--safe-t));width:min(52vw,310px);}
+  body.touch #msg{top:43%;}
+}
+@media(max-width:500px) and (max-height:460px){
+  body.touch #dash{bottom:calc(85px + var(--safe-b));left:32%;}
+  body.touch.lefty #dash{left:68%;}
+  body.touch .tLook{right:auto;left:calc(14px + var(--safe-l));}
+  body.touch.lefty .tLook{left:auto;right:calc(14px + var(--safe-r));}
+}
+@media (min-width:1600px) and (min-height:900px){
+  #map,body.touch #map{width:156px;height:156px;}
+  #board{width:172px;}
+  #board li{font-size:15px;}
+  #time{font-size:22px;}
+  #driverPick i{width:54px;}
+  .garage .kartStage{flex-basis:300px;}
+}
+@media (prefers-reduced-motion: reduce){
+  .turnHint.r,.turnHint.l,.tDrift.go{animation:none;}
+}
 </style>
 
 </head>
@@ -959,7 +1099,6 @@ body.touch #surface{font-size:8px;min-height:0;}
     <button type="button" class="tDrift" data-k="drift" id="tDrift">DRIFT</button>
   </div>
 </div>
-<div id="rotate"><div><span>📱</span><b>Turn your phone sideways</b><p>The race plays in landscape.</p></div></div>
 
 <div id="menu">
   <nav class="menuTop" aria-label="Menu">
@@ -1043,7 +1182,7 @@ body.touch #surface{font-size:8px;min-height:0;}
   <section class="screen" id="scrSettings" hidden aria-labelledby="setTitle">
     <header class="scrHead"><h2 id="setTitle">⚙️ Settings</h2></header>
     <div class="setGrid" id="setForm">
-      <div class="setRow"><span>Graphics</span><div class="seg" data-set="gfx"><button type="button" data-val="sharp">Sharp</button><button type="button" data-val="balanced">Balanced</button><button type="button" data-val="battery">Battery saver</button></div></div>
+      <div class="setRow"><span>Graphics</span><div class="seg" data-set="gfx" aria-describedby="gfxHint"><button type="button" data-val="sharp">Sharp</button><button type="button" data-val="balanced">Balanced</button><button type="button" data-val="battery">Battery saver</button></div><p id="gfxHint" aria-live="polite"></p></div>
       <div class="setRow"><span>Minimap</span><div class="seg" data-set="map"><button type="button" data-val="on">Show</button><button type="button" data-val="off">Hide</button></div></div>
       <div class="setRow"><span>Camera</span><div class="seg" data-set="cam"><button type="button" data-val="close">Close</button><button type="button" data-val="normal">Normal</button><button type="button" data-val="far">Far</button></div></div>
       <div class="setRow touchOnly"><span>Steering sensitivity</span><input type="range" id="setSens" min="50" max="170" step="10"></div>
@@ -1205,21 +1344,20 @@ const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147
 // ---------- renderer / scene ----------
 const canvas = document.getElementById('game');
 const MOBILE = /[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').matches;
-// Sharp and clean: draw at the screen's own resolution (capped at 2x: past that a phone can't tell, and it costs a lot)
-// with MSAA smoothing the edges. If a device can't hold the frame rate, the quality ladder below gives up
-// shadow detail first, then shadows, and only then a little resolution.
+// Keep the drawing buffer independent of the CSS viewport. Sharp preserves the
+// panel resolution up to the pixel budget, even when shadows get expensive.
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-const FULL_PR = Math.min(devicePixelRatio || 1, 2);
-const LADDER = [   // best first
-  { pr: FULL_PR, shadow: 2048, shadows: true },
-  { pr: FULL_PR, shadow: 1024, shadows: true },
-  { pr: FULL_PR, shadow: 1024, shadows: false },
-  { pr: Math.min(FULL_PR, 1.6), shadow: 1024, shadows: false },
-  { pr: Math.min(FULL_PR, 1.3), shadow: 1024, shadows: false },
-  { pr: Math.min(FULL_PR, 1.0), shadow: 1024, shadows: false },
-];
-const quality = { level: 0, t: 0, frames: 0, good: 0 };
-renderer.setPixelRatio(FULL_PR);
+const gl = renderer.getContext();
+const maxBuffer = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), ...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+const budgets = { sharp: 8294400, balanced: 3145728, battery: 1572864 };
+const quality = { mode: 'sharp', level: 0, min: 0, max: 2, last: 0, frames: 0, ms: 0, good: 0, slow: 0 };
+function density(w, h, preview = false) {
+  const native = window.devicePixelRatio || 1;
+  const limit = quality.mode === 'battery' ? 1.25 : quality.mode === 'balanced' ? 2 : 4;
+  const desired = preview ? Math.min(3, Math.max(1.5, native))
+    : Math.min(native, limit, quality.level === 4 ? 1 : quality.level === 3 ? 1.5 : Infinity);
+  return Math.min(desired, Math.sqrt((preview ? 1600000 : budgets[quality.mode]) / (w * h)), maxBuffer / Math.max(w, h));
+}
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 // crisp textures when seen at a low angle (the road and snow stretching away), on every texture in a model
 function sharpen(root) {
@@ -1245,33 +1383,94 @@ const SKY = 0xbcd6ea;
 scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, 60, MOBILE ? 300 : 330);
 
-const camera = new THREE.PerspectiveCamera(68, 1, 0.1, MOBILE ? 800 : 1200);
+const camera = new THREE.PerspectiveCamera(68, 1, 0.24, 1200);
 
-scene.add(new THREE.HemisphereLight(0xe6f2ff, 0x8aa6bf, 0.75));
-const sun = new THREE.DirectionalLight(0xfff1dc, 0.95);
+// A cooler fill leaves headroom for snow detail and the drivers' white fur.
+scene.add(new THREE.HemisphereLight(0xe6f2ff, 0x9ab9d8, 0.64));
+const sun = new THREE.DirectionalLight(0xfff1dc, 0.78);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 const sc = sun.shadow.camera; sc.left = -34; sc.right = 34; sc.top = 34; sc.bottom = -34; sc.near = 1; sc.far = 200;
-sun.shadow.bias = -0.0008;
+sun.shadow.bias = -0.00032;
+sun.shadow.normalBias = 0.022;
 scene.add(sun, sun.target);
+const lightOffset = new THREE.Vector3(40, 70, 25);
+const lightRight = new THREE.Vector3().crossVectors(camera.up, lightOffset).normalize();
+const lightUp = new THREE.Vector3().crossVectors(lightOffset, lightRight).normalize();
+function followSun(x, y, z) {
+  const target = sun.target.position.set(x, y, z);
+  // Keep the shadow grid stationary in light space as the kart moves.
+  const step = (sc.right - sc.left) / sun.shadow.mapSize.x;
+  for (const axis of [lightRight, lightUp]) {
+    const d = axis.dot(target);
+    target.addScaledVector(axis, Math.round(d / step) * step - d);
+  }
+  sun.position.copy(target).add(lightOffset);
+}
 
+// Draw the sky only in uncovered pixels. The horizon matches the track fog.
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { horizon: { value: scene.fog.color }, zenith: { value: new THREE.Color(0x4089cf) } },
+  vertexShader: `varying vec3 direction;
+    void main() {
+      direction = position;
+      gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0)).xyww;
+    }`,
+  fragmentShader: `uniform vec3 horizon, zenith;
+    varying vec3 direction;
+    void main() {
+      float t = smoothstep(-0.06, 0.76, normalize(direction).y);
+      gl_FragColor = vec4(mix(horizon, zenith, t), 1.0);
+    }`
+}));
+sky.frustumCulled = false; sky.renderOrder = 100; scene.add(sky);
+
+function resetTiming() {
+  quality.frames = quality.ms = quality.last = quality.good = quality.slow = 0;
+}
 function applyQuality(level) {
-  const L = LADDER[level], prev = LADDER[quality.level];
-  quality.level = level;
-  if (L.shadow !== sun.shadow.mapSize.x) {   // a new shadow map size needs a fresh map
-    sun.shadow.mapSize.set(L.shadow, L.shadow);
+  quality.level = clamp(level, quality.min, quality.max);
+  const size = Math.min(quality.level ? 1024 : 2048, renderer.capabilities.maxTextureSize);
+  if (size !== sun.shadow.mapSize.x) {
+    sun.shadow.mapSize.set(size, size);
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   }
-  sun.castShadow = L.shadows;
-  if (L.pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(L.pr); resize(); }
-  return prev;
+  sun.castShadow = quality.level < 2;
+  resetTiming();
+  resize();
 }
+// Sample active driving only. Ignore isolated stalls, loads, pause and tab switches.
+// Require two slow windows to shed detail and four healthy ones to recover on 60 Hz.
+function sampleFrame(now, racing) {
+  if (!racing || document.hidden) { resetTiming(); return; }
+  const dt = now - quality.last;
+  if (!quality.last || dt > 1000) { resetTiming(); quality.last = now; return; }
+  quality.last = now;
+  quality.ms += Math.min(dt, 125);
+  quality.frames++;
+  if (quality.ms < 1500) return;
+  const mean = quality.ms / quality.frames;
+  quality.ms = quality.frames = 0;
+  quality.slow = mean > 23 ? quality.slow + 1 : 0;
+  quality.good = mean < 18.5 ? quality.good + 1 : 0;
+  if (quality.slow >= 2 && quality.level < quality.max) applyQuality(quality.level + 1);
+  else if (quality.good >= 4 && quality.level > quality.min) applyQuality(quality.level - 1);
+}
+let viewW = 0, viewH = 0, screenDensity = 0;
 function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false);
+  const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
+  const ratio = density(w, h);
+  screenDensity = window.devicePixelRatio || 1;
+  if (w === viewW && h === viewH && ratio === renderer.getPixelRatio()) return;
+  viewW = w; viewH = h;
+  renderer.setDrawingBufferSize(w, h, ratio);
   camera.aspect = w / h; camera.updateProjectionMatrix();
+  resetTiming();
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+resize();
 
 // ---------- canvas textures ----------
 function canvasTex(w, h, draw, repX, repY) {
@@ -1284,30 +1483,32 @@ function canvasTex(w, h, draw, repX, repY) {
   t.encoding = THREE.sRGBEncoding;
   return t;
 }
-const powderTex = canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#f4f8fc'; g.fillRect(0, 0, w, h);
+const powderTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#dae8f6'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 1400; i++) {
     const v = 225 + Math.floor(rnd() * 30);
     g.fillStyle = `rgba(${v - 20},${v - 6},${v},${0.35 + rnd() * 0.4})`;
-    const r = rnd() * 2.2 + 0.4;
+    const r = rnd() * 3.0 + 0.6;
     g.beginPath(); g.arc(rnd() * w, rnd() * h, r, 0, TAU); g.fill();
   }
 }, 90, 90);
-const trailTex = canvasTex(256, 512, (g, w, h) => {
-  g.fillStyle = '#c9d8e5'; g.fillRect(0, 0, w, h);
+const trailTex = canvasTex(1024, 2048, (g, w, h) => {
+  g.fillStyle = '#9fbad3'; g.fillRect(0, 0, w, h);
   // soft edges blend into powder
   const edge = g.createLinearGradient(0, 0, w, 0);
-  edge.addColorStop(0, 'rgba(244,248,252,.9)'); edge.addColorStop(.1, 'rgba(244,248,252,0)');
-  edge.addColorStop(.9, 'rgba(244,248,252,0)'); edge.addColorStop(1, 'rgba(244,248,252,.9)');
+  edge.addColorStop(0, '#dae8f6'); edge.addColorStop(.1, 'rgba(218,232,246,0)');
+  edge.addColorStop(.9, 'rgba(218,232,246,0)'); edge.addColorStop(1, '#dae8f6');
   g.fillStyle = edge; g.fillRect(0, 0, w, h);
   // groomer grooves and runner tracks
-  for (let x = 30; x < w - 30; x += 9) {
-    g.fillStyle = `rgba(120,150,178,${0.08 + rnd() * 0.1})`; g.fillRect(x, 0, 2, h);
+  for (let x = 120; x < w - 120; x += 12) {
+    g.fillStyle = 'rgba(53,94,135,.105)'; g.fillRect(x, 0, 2, h);
+    g.fillStyle = 'rgba(236,249,255,.16)'; g.fillRect(x + 2, 0, 2, h);
   }
   for (const x of [0.32, 0.38, 0.62, 0.68]) {
-    g.fillStyle = 'rgba(96,128,160,.22)'; g.fillRect(x * w, 0, 4, h);
+    g.fillStyle = 'rgba(65,104,146,.22)'; g.fillRect(x * w, 0, 11, h);
+    g.fillStyle = 'rgba(244,250,255,.32)'; g.fillRect(x * w + 11, 0, 3, h);
   }
-  for (let i = 0; i < 500; i++) {
+  for (let i = 0; i < 5000; i++) {
     g.fillStyle = `rgba(255,255,255,${rnd() * 0.5})`;
     g.fillRect(rnd() * w, rnd() * h, 2, 2);
   }
@@ -1554,10 +1755,11 @@ function buildGate(g, hw) {
     post.position.set(p.x + n.x * (hw + 1) * s, y + 3.5, p.z + n.z * (hw + 1) * s);
     post.castShadow = true; g.add(post);
   }
-  const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 128;
+  const bc = document.createElement('canvas'); bc.width = 2048; bc.height = 256;
   const banner = new THREE.CanvasTexture(bc); banner.encoding = THREE.sRGBEncoding;
   const draw = () => {
     const c = bc.getContext('2d');
+    c.setTransform(2, 0, 0, 2, 0, 0);
     c.fillStyle = '#0f2233'; c.fillRect(0, 0, 1024, 128);
     c.fillStyle = '#7cc4e8'; c.fillRect(0, 0, 1024, 10); c.fillRect(0, 118, 1024, 10);
     c.fillStyle = '#f2f7fb'; c.font = '64px Bungee, Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -1572,6 +1774,32 @@ function buildGate(g, hw) {
   b.castShadow = true; g.add(b);
 }
 
+// Instanced meshes in r128 submit the entire forest. Compact only their draw
+// lists, keeping the same trees and collision data for every player.
+const forestBatches = [], viewFrustum = new THREE.Frustum(), viewMatrix = new THREE.Matrix4();
+function cullForest() {
+  camera.updateMatrixWorld();
+  viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  for (const batch of forestBatches) {
+    let count = 0, changed = false;
+    for (const tree of batch.instances) {
+      const keepShadow = batch.near && sun.castShadow && tree.bounds.center.distanceToSquared(sun.target.position) < 65 * 65;
+      if (!keepShadow && (!viewFrustum.intersectsSphere(tree.bounds) ||
+        tree.bounds.center.distanceToSquared(camera.position) > (scene.fog.far + tree.bounds.radius) ** 2)) continue;
+      if (batch.slots[count] !== tree) {
+        for (const mesh of batch.meshes) mesh.setMatrixAt(count, tree.matrix);
+        batch.slots[count] = tree;
+        changed = true;
+      }
+      count++;
+    }
+    for (const mesh of batch.meshes) {
+      mesh.count = count;
+      mesh.visible = count > 0;
+      if (changed) mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
 function buildForest(g, hw, count) {
   SHORTCUTS = findShortcuts(hw);
   const bb = trackBounds(), padX = 70, padZ = 70;
@@ -1607,11 +1835,20 @@ function buildForest(g, hw, count) {
         const meshes = near
           ? [kt.bark && new THREE.InstancedMesh(kt.bark, treeKit.barkMat, mine.length), new THREE.InstancedMesh(kt.leaf, treeKit.leafMat, mine.length)].filter(Boolean)
           : [new THREE.InstancedMesh(kt.far, kt.farMat, mine.length)];
-        mine.forEach((t, i) => {
-          q.setFromAxisAngle(up, t.r); sv.set(t.scale, t.scale, t.scale); pv.set(t.x, t.y - 0.1, t.z);
-          m4.compose(pv, q, sv); meshes.forEach(m => m.setMatrixAt(i, m4));
+        const box = new THREE.Box3();
+        for (const m of meshes) {
+          m.geometry.computeBoundingBox();
+          box.union(m.geometry.boundingBox);
+          m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          m.castShadow = near; m.receiveShadow = true; g.add(m);
+        }
+        const sphere = box.getBoundingSphere(new THREE.Sphere());
+        const instances = mine.map(t => {
+          q.setFromAxisAngle(up, t.r); sv.setScalar(t.scale); pv.set(t.x, t.y - 0.1, t.z);
+          const matrix = m4.compose(pv, q, sv).clone();
+          return { matrix, bounds: sphere.clone().applyMatrix4(matrix) };
         });
-        for (const m of meshes) { m.castShadow = near; m.receiveShadow = true; g.add(m); }
+        forestBatches.push({ meshes, instances, near, slots: [] });
       }
     }
     trees.push(...list);
@@ -1668,7 +1905,7 @@ function buildSnowTrail(g) {
     if (i > 0) acc += P[k].distanceTo(P[(i - 1) % S]);
     pos.push(p.x + n.x * (hw + 1.5), 0.04, p.z + n.z * (hw + 1.5), p.x - n.x * (hw + 1.5), 0.04, p.z - n.z * (hw + 1.5));
     nor.push(0, 1, 0, 0, 1, 0); uv.push(0, acc / 22, 1, acc / 22);
-    if (i < S) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    if (i < S) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1759,7 +1996,7 @@ function buildCircuit(g, data, gltf) {
     KerbRed: new THREE.MeshStandardMaterial({ color: col(0xd8343a), roughness: 0.7, side: DS }),
     KerbWhite: new THREE.MeshStandardMaterial({ color: col(0xf2f4f7), roughness: 0.7, side: DS }),
     Shoulder: new THREE.MeshStandardMaterial({ color: col(0x23272e), roughness: 0.95, side: DS }),
-    Snow: new THREE.MeshStandardMaterial({ color: col(0xeef3f8), roughness: 1 }),
+    Snow: new THREE.MeshStandardMaterial({ color: col(0xd4e2ef), roughness: 1 }),
   };
   const root = gltf.scene;
   root.traverse(o => {
@@ -1794,7 +2031,12 @@ function buildLowpoly(g, data, gltf) {
   gltf.scene.traverse(o => {
     if (!o.isMesh) return;
     const m = o.material;
-    if (m && m.map) { m.map.magFilter = THREE.NearestFilter; m.map.minFilter = THREE.NearestFilter; m.map.generateMipmaps = false; m.map.needsUpdate = true; }
+    // Retain the authored palette texels close up, filter the mip chain in the distance.
+    if (m && m.map) {
+      m.map.magFilter = THREE.NearestFilter;
+      m.map.minFilter = THREE.LinearMipmapLinearFilter;
+      m.map.generateMipmaps = true; m.map.anisotropy = MAX_ANISO; m.map.needsUpdate = true;
+    }
     o.castShadow = true; o.receiveShadow = true; o.userData.surface = true;
   });
   g.add(gltf.scene);
@@ -1929,7 +2171,11 @@ async function selectTrack(id) {
   if (id === 'bridge') asset = await loadLowpoly();
   if (trackGroup) {
     scene.remove(trackGroup);
-    trackGroup.traverse(o => { if (o.geometry && !(o.isInstancedMesh && treeKit)) o.geometry.dispose(); });
+    trackGroup.traverse(o => {
+      if (o.isInstancedMesh) o.dispose();
+      if (o.geometry && !(o.isInstancedMesh && treeKit)) o.geometry.dispose();
+    });
+    forestBatches.length = 0;
   }
   seed = id === 'snow' ? 1337 : id === 'bridge' ? 2024 : 4242;   // same forest every time
   trees.length = 0;
@@ -1955,23 +2201,61 @@ async function selectTrack(id) {
   world = { x0: bb.x0 - 60, x1: bb.x1 + 60, z0: bb.z0 - 60, z1: bb.z1 + 60 };
   mountains.position.set(bb.cx, Math.min(...H) - 2, bb.cz);
   mountains.scale.setScalar(Math.max(1, (bb.r + 160) / 470));
+  camera.far = Math.max(1200, bb.r + 800 * mountains.scale.x);
   onTrackChanged();
 }
 
 // distant mountains (one ring, moved and scaled to fit each track)
 const mountains = new THREE.Group(); scene.add(mountains);
 (function makeMountains() {
-  const mat = new THREE.MeshStandardMaterial({ color: 0x9fb6cb, roughness: 1, flatShading: true });
-  const capMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fc, roughness: 1, flatShading: true });
+  // The peaks are beyond the normal fog range. Retain a little facet shading
+  // above the treeline, fading completely into the mist at the base.
+  function peakMaterial() {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+    m.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `
+        float relief = smoothstep(0.025, 0.28, dot(-normalize(vViewPosition), viewMatrix[1].xyz));
+        float clearDay = smoothstep(180.0, 300.0, fogFar);
+        gl_FragColor.rgb = mix(fogColor, gl_FragColor.rgb, 0.64 * relief * clearDay);
+      `);
+    };
+    return m;
+  }
+  // Join the snowline to the rock faces so there are no coplanar shells
+  // flickering at distance. Batch the entire ring into one draw.
+  const pos = [], colors = [];
+  const rock = new THREE.Color(0x6084ab), snow = new THREE.Color(0xe9f5ff);
+  function face(a, b, c, tint) {
+    for (const v of [a, b, c]) {
+      pos.push(v.x, v.y, v.z);
+      colors.push(tint.r, tint.g, tint.b);
+    }
+  }
   for (let i = 0; i < 26; i++) {
     const a = i / 26 * TAU + rnd() * 0.2, r = 470 + rnd() * 120;
     const h = 90 + rnd() * 110, w = 80 + rnd() * 60;
-    const m = new THREE.Mesh(new THREE.ConeGeometry(w, h, 6), mat);
-    m.position.set(Math.cos(a) * r, h / 2 - 2, Math.sin(a) * r); m.rotation.y = rnd() * TAU;
-    const c = new THREE.Mesh(new THREE.ConeGeometry(w * 0.36, h * 0.36, 6), capMat);
-    c.position.y = h * 0.32; m.add(c);
-    mountains.add(m);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, phase = rnd() * TAU;
+    const summit = new THREE.Vector3(x + Math.sin(phase) * w * 0.23, h, z);
+    const base = [], ridge = [];
+    for (let j = 0; j < 10; j++) {
+      const angle = phase + j * TAU / 10;
+      const radius = w * (j % 2 ? 0.81 : 1.14);
+      const foot = new THREE.Vector3(x + Math.cos(angle) * radius, -2, z + Math.sin(angle) * radius);
+      base.push(foot);
+      ridge.push(foot.clone().lerp(summit, 0.66 + 0.095 * Math.sin(j * 2.37 + phase)));
+    }
+    for (let j = 0; j < 10; j++) {
+      const k = (j + 1) % 10;
+      face(base[j], ridge[j], base[k], rock);
+      face(base[k], ridge[j], ridge[k], rock);
+      face(ridge[j], summit, ridge[k], snow);
+    }
   }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  mountains.add(new THREE.Mesh(geo, peakMaterial()));
 })();
 
 // ---------- Lofi + sled (placeholder model built from primitives) ----------
@@ -2482,10 +2766,9 @@ function startMusic() {
 const TOUCH = /[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && 'ontouchstart' in window);
 if (TOUCH) document.body.classList.add('touch');
 const HAPTIC = { bonk: 40, spin: [60, 40, 60], boost: 25, pickup: 15, splat: 50, land: 30, block: 30 };
-async function goLandscape() {   // full screen and landscape where the browser allows it (Android); iPhones just rotate
+async function enterFullscreen() {
   if (!TOUCH) return;
   try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
-  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) {}
 }
 const keys = {};
 const touch = { left: false, right: false, gas: false, brake: false, drift: false, item: false };
@@ -2524,7 +2807,8 @@ const steerPad = { id: null, x0: 0, v: 0 };
   const move = e => {
     if (e.pointerId !== steerPad.id) return;
     steerPad.v = clamp((e.clientX - steerPad.x0) / (70 / (settings.sens || 1)), -1, 1);
-    knob.style.transform = `translateX(${steerPad.v * 62}px)`;
+    const travel = Math.max(1, (knob.parentElement.clientWidth - knob.offsetWidth) / 2 - 5);
+    knob.style.transform = `translateX(${steerPad.v * travel}px)`;
   };
   const end = e => {
     if (e.pointerId !== steerPad.id) return;
@@ -2629,6 +2913,21 @@ for (const c of ais) {
   const tag = nameTag(c.name, c.color); group.add(tag);
   c.vis = { group, body: b, prim, tag };
 }
+// A small contact shadow keeps tyres grounded even without a full shadow pass.
+const contactTex = canvasTex(128, 128, g => {
+  const fade = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  fade.addColorStop(0, 'rgba(16,34,64,.66)');
+  fade.addColorStop(.58, 'rgba(16,34,64,.37)');
+  fade.addColorStop(1, 'rgba(16,34,64,0)');
+  g.fillStyle = fade; g.fillRect(0, 0, 128, 128);
+}, 1, 1);
+const contactGeo = new THREE.PlaneGeometry(3.35, 4.6).rotateX(-Math.PI / 2);
+const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false });
+function addContact(group) {
+  const m = new THREE.Mesh(contactGeo, contactMat);
+  m.position.y = 0.035; group.add(m); return m;
+}
+for (const c of karts) c.vis.contact = addContact(c.vis.group);
 // snow shield: a frosty bubble around the kart while it lasts
 const bubbleGeo = new THREE.SphereGeometry(2.3, 20, 14);
 for (const c of karts) {
@@ -3398,6 +3697,7 @@ function fmt(t) { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s
 function flash(html, dur, small) { hud.msg.innerHTML = html; hud.msg.style.fontSize = small ? 'clamp(28px,6vw,52px)' : ''; state.msgT = dur; }
 
 const mapC = $('map'), mapG = mapC.getContext('2d');
+let mapDensity = 0;
 let mapT = { x0: 0, z0: 0, k: 1, ox: 0, oz: 0 }, mapPath = null;
 const mx = x => mapT.ox + (x - mapT.x0) * mapT.k;
 const mz = z => mapT.oz + (z - mapT.z0) * mapT.k;
@@ -3410,7 +3710,13 @@ function rebuildMap() {   // fit the current track into the 280px map canvas
   mapPath.closePath();
 }
 function drawMap() {
-  if (!mapPath) return;
+  if (!mapPath || settings.map === 'off' || state.mode === 'menu') return;
+  if (mapDensity !== screenDensity) {
+    mapDensity = screenDensity;
+    const size = Math.ceil(Math.max(280, Math.min(512, 120 * mapDensity)));
+    mapC.width = mapC.height = size;
+    mapG.setTransform(size / 280, 0, 0, size / 280, 0, 0);
+  }
   mapG.clearRect(0, 0, 280, 280);
   mapG.lineJoin = 'round'; mapG.lineCap = 'round';
   mapG.strokeStyle = 'rgba(255,255,255,.25)'; mapG.lineWidth = 18; mapG.stroke(mapPath);
@@ -3445,20 +3751,25 @@ function updateTurnHint() {
   const cls = on ? (ang > 0 ? 'l' : 'r') + (Math.abs(ang) > 1.35 ? ' sharp' : '') : '';
   if (cls !== hud.turnCls) { hud.turnCls = cls; el.className = 'hud turnHint ' + cls; }
 }
+function setHudText(element, value) {
+  const text = String(value);
+  if (element.textContent !== text) element.textContent = text;
+}
 function updateHud(dt) {
   const t = state.mode === 'race' && car.finish == null ? state.now - state.lapStart : 0;
   const trialNow = settings.mode === 'trial';
   if (hud.trialCls !== trialNow) { hud.trialCls = trialNow; document.body.classList.toggle('trialMode', trialNow); }
   updateTurnHint();
-  hud.time.textContent = car.finish != null ? fmt(car.finish) : fmt(t);
-  hud.best.textContent = state.best ? fmt(state.best) : '--:--.--';
-  hud.lap.textContent = Math.min(car.lap, LAPS);
+  setHudText(hud.time, car.finish != null ? fmt(car.finish) : fmt(t));
+  setHudText(hud.best, state.best ? fmt(state.best) : '--:--.--');
+  setHudText(hud.lap, Math.min(car.lap, LAPS));
   const trial = settings.mode === 'trial';
-  hud.pos.firstChild.nodeValue = trial ? 'Trial' : ord(standings().indexOf(car) + 1);
-  hud.pos.lastChild.textContent = trial ? (ghost.data ? ' ghost ' + fmt(ghost.data.time) : '') : '/' + standings().length;
-  hud.last.textContent = state.lastLaps.length ? 'Last ' + state.lastLaps.map(fmt).join(' · ') : '';
+  const place = trial ? 'Trial' : ord(standings().indexOf(car) + 1);
+  if (hud.pos.firstChild.nodeValue !== place) hud.pos.firstChild.nodeValue = place;
+  setHudText(hud.pos.lastChild, trial ? (ghost.data ? ' ghost ' + fmt(ghost.data.time) : '') : '/' + standings().length);
+  setHudText(hud.last, state.lastLaps.length ? 'Last ' + state.lastLaps.map(fmt).join(' · ') : '');
   const kmh = Math.round(Math.abs(car.vf) * 3.3);
-  hud.speed.textContent = kmh;
+  setHudText(hud.speed, kmh);
   hud.gauge.style.strokeDasharray = (clamp(kmh / 160, 0, 1) * 226.2).toFixed(1) + ' 301.6';
   hud.dash.classList.toggle('boost', car.boost > 0);
   const lapNow = Math.min(car.lap, LAPS);
@@ -3471,8 +3782,8 @@ function updateHud(dt) {
   const c = car.drifting ? clamp(car.charge / 1.9, 0, 1) : 0;
   hud.fill.style.width = (c * 100) + '%';
   hud.fill.style.background = car.charge > 1.9 ? '#e5484d' : car.charge > 0.9 ? '#ffc53d' : '#7cc4e8';
-  hud.dlabel.textContent = car.boost > 0 ? 'Boost!' : car.drifting ? (car.charge > 1.9 ? 'Super boost ready' : car.charge > 0.9 ? 'Boost ready' : 'Drifting') : 'Drift';
-  hud.surface.textContent = car.slip > 0 ? 'SLIPSTREAM!' : car.draft > 0.15 ? 'IN THE TOW…' : car.air ? (car.trick ? 'TRICK!' : 'AIR · PRESS DRIFT FOR A TRICK') : car.packed ? 'SHORTCUT · PACKED SNOW' : car.powder ? 'DEEP POWDER · SLOW' : '';
+  setHudText(hud.dlabel, car.boost > 0 ? 'Boost!' : car.drifting ? (car.charge > 1.9 ? 'Super boost ready' : car.charge > 0.9 ? 'Boost ready' : 'Drifting') : 'Drift');
+  setHudText(hud.surface, car.slip > 0 ? 'SLIPSTREAM!' : car.draft > 0.15 ? 'IN THE TOW…' : car.air ? (car.trick ? 'TRICK!' : 'AIR · PRESS DRIFT FOR A TRICK') : car.packed ? 'SHORTCUT · PACKED SNOW' : car.powder ? 'DEEP POWDER · SLOW' : '');
   const it = car.item ? ITEMS[car.item] : null;
   if (hud.lastItem !== car.item + (car.ammo || 0) + car.bag.join()) {
     hud.lastItem = car.item + (car.ammo || 0) + car.bag.join();
@@ -3634,6 +3945,7 @@ function menuParent(screen) {
 }
 function showMenu(screen) {
   $('menu').hidden = false; $('results').hidden = true;
+  if (screen !== menuNow) $('menu').scrollTop = 0;
   document.body.classList.add('inMenu'); document.body.classList.remove('racing');
   for (const [k, id] of Object.entries(SCREENS)) $(id).hidden = k !== screen;
   menuNow = screen; if (screen !== 'board' && screen !== 'settings') menuMain = screen;
@@ -3718,7 +4030,7 @@ function renderKartView(dt) {
   const kv = kartView, cv = $('kartView');
   if (!kv.r) {
     kv.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-    kv.r.setPixelRatio(FULL_PR); kv.r.outputEncoding = THREE.sRGBEncoding;
+    kv.r.outputEncoding = THREE.sRGBEncoding;
     kv.scene = new THREE.Scene();
     kv.scene.add(new THREE.HemisphereLight(0xeef6ff, 0x8aa6bf, 0.85));
     const key = new THREE.DirectionalLight(0xfff1dc, 0.95); key.position.set(4, 8, 6); kv.scene.add(key);
@@ -3727,6 +4039,7 @@ function renderKartView(dt) {
       new THREE.MeshStandardMaterial({ color: new THREE.Color(0xf4f8fc).convertSRGBToLinear(), roughness: 1 }));
     plinth.position.y = -0.2; kv.scene.add(plinth);
     kv.turn = new THREE.Group(); kv.scene.add(kv.turn);
+    addContact(kv.turn);
     kv.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
     kv.cam.position.set(0, 2.5, 7.6); kv.cam.lookAt(0, 0.9, 0);
   }
@@ -3740,7 +4053,12 @@ function renderKartView(dt) {
     $('kartLoading').hidden = !!kv.model;
   }
   const w = cv.clientWidth, h = cv.clientHeight;
-  if (w !== kv.w || h !== kv.h) { kv.w = w; kv.h = h; kv.r.setSize(w, h, false); kv.cam.aspect = w / Math.max(1, h); kv.cam.updateProjectionMatrix(); }
+  if (!w || !h) return;
+  const ratio = density(w, h, true);
+  if (w !== kv.w || h !== kv.h || ratio !== kv.r.getPixelRatio()) {
+    kv.w = w; kv.h = h; kv.r.setDrawingBufferSize(w, h, ratio);
+    kv.cam.aspect = w / h; kv.cam.updateProjectionMatrix();
+  }
   kv.cam.position.z = Math.max(id === 'blue' ? 8.45 : 7.8, 8.6 / Math.max(0.4, kv.cam.aspect));
   kv.cam.lookAt(0, id === 'blue' ? 1.57 : 1.31, 0);
   kv.turn.rotation.y += dt * 0.55;
@@ -3784,7 +4102,7 @@ function startRun() {
   initAudio();
   $('menu').hidden = true; $('results').hidden = true;
   document.body.classList.remove('inMenu'); document.body.classList.add('racing');
-  goLandscape();
+  enterFullscreen();
   car.ai = null;
   applyMode();
   gridUp(true);
@@ -3932,6 +4250,8 @@ function poseKart(c, dt, time) {
   b.rotation.y = c.air && c.trick ? Math.min(1, c.trickT / 0.42) ** 0.8 * TAU : 0;   // trick: a full spin in the air
   b.position.y = Math.abs(Math.sin(b.rotation.z)) * halfTrack + Math.sin(c.hop * Math.PI) * 0.5
     + (c.powder ? Math.abs(Math.sin(time * 18 + c.x)) * 0.04 * clamp(Math.abs(c.vf) / 10, 0, 1) : 0);
+  c.vis.contact.visible = !c.air;
+  c.vis.contact.position.y = 0.035 + (c.sink || 0);
   c.steerVis += (c.steer - c.steerVis) * Math.min(1, dt * 6);
   const rig = c.rig;
   if (!rig) return;
@@ -4022,7 +4342,8 @@ function updateVisuals(dt, time) {
   let dx = fx, dz = fz;
   if (spd > 3) { dx = fx * 0.7 + car.vx / spd * 0.3; dz = fz * 0.7 + car.vz / spd * 0.3; const l = Math.hypot(dx, dz); dx /= l; dz /= l; }
   const CAM = { close: [-1.6, -0.5], normal: [0, 0], far: [2.8, 1.0] }[settings.cam] || [0, 0];
-  const dist = 7.6 + CAM[0] + clamp(spd / 36, 0, 1) * 1.8 + camKick * 1.4;
+  const portrait = clamp((1 - camera.aspect) * 2, 0, 1);
+  const dist = 7.6 + CAM[0] + 1.45 * portrait + clamp(spd / 36, 0, 1) * 1.8 + camKick * 1.4;
   const cy = car.yVis || 0;
   tmp.set(car.x - dx * dist, cy + 3.3 + CAM[1] + clamp(spd / 36, 0, 1) * 0.5, car.z - dz * dist);
   const lookBack = (state.mode === 'race' || state.mode === 'count') && (keys.KeyQ || keys.KeyC || touch.look);
@@ -4051,10 +4372,11 @@ function updateVisuals(dt, time) {
     }
   }
   camera.lookAt(camLook);
-  const fov = 70 + (car.boost > 0 ? 10 : 0) + clamp(spd / 36, 0, 1) * 4 + camKick * 8 + (car.slip > 0 ? 4 : 0);
+  const fov = 70 + 12 * portrait + (car.boost > 0 ? 10 : 0) + clamp(spd / 36, 0, 1) * 4 + camKick * 8 + (car.slip > 0 ? 4 : 0);
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix();
 
-  sun.position.set(car.x + 40, 70, car.z + 25); sun.target.position.set(car.x, 0, car.z);
+  followSun(car.x, cy, car.z);
+  cullForest();
 
   // spray
   for (let i = 0; i < SPRAY; i++) {
@@ -4081,9 +4403,10 @@ function updateVisuals(dt, time) {
 // ---------- loop ----------
 let last = performance.now(), time = 0;
 function frame(now) {
-  const realDt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now);   // never step backwards
+  if ((window.devicePixelRatio || 1) !== screenDensity) resize();
+  const realDt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now);
   if (!S || !WL.length) { renderKartView(realDt); requestAnimationFrame(frame); return; }   // first track still loading
-  if (state.paused) { renderer.render(scene, camera); requestAnimationFrame(frame); return; }   // paused: the world holds still
+  if (state.paused) { resetTiming(); renderer.render(scene, camera); requestAnimationFrame(frame); return; }
   // slow motion for a beat after you cross the finish line
   const dt = slowmo > 0 ? realDt * 0.35 : realDt;
   if (slowmo > 0) slowmo = Math.max(0, slowmo - realDt);
@@ -4134,22 +4457,9 @@ function frame(now) {
   updateItems(dt, time);
   updateVisuals(dt, time);
   updateAudio(realDt);
-  updateHud(realDt);
+  if (state.mode !== 'menu') updateHud(realDt);
   updateChat(realDt);
-  if (state.mode === 'race' || state.mode === 'count') {
-    quality.t += (now - (quality.last || now)) / 1000; quality.frames++;
-    if (quality.t >= 2) {
-      // under ~45 fps: one step down the ladder; comfortably over 60 fps for 6 s: one step back up
-      const ms = quality.t * 1000 / quality.frames;
-      if (!document.hidden && quality.frames > 20) {
-        if (ms > 22 && quality.level < LADDER.length - 1) { applyQuality(quality.level + 1); quality.good = 0; }
-        else if (ms < 13.5 && quality.level > (quality.min || 0)) { if (++quality.good >= 3) { applyQuality(quality.level - 1); quality.good = 0; } }
-        else quality.good = 0;
-      }
-      quality.t = 0; quality.frames = 0;
-    }
-  }
-  quality.last = now;
+  sampleFrame(now, state.mode === 'race');
   renderer.render(scene, camera);
   renderKartView(realDt);
   requestAnimationFrame(frame);
@@ -4469,8 +4779,15 @@ $('tutSkip').addEventListener('click', tutDone);
 
 // ---------- settings ----------
 function applyGfx() {
-  quality.min = { sharp: 0, balanced: 2, battery: 4 }[settings.gfx] || 0;
-  if (quality.level < quality.min || settings.gfx !== 'sharp') applyQuality(quality.min);
+  quality.mode = Object.hasOwn(budgets, settings.gfx) ? settings.gfx : 'sharp';
+  quality.min = { sharp: 0, balanced: 1, battery: 4 }[quality.mode];
+  quality.max = { sharp: 2, balanced: 4, battery: 4 }[quality.mode];
+  applyQuality(quality.min);
+  $('gfxHint').textContent = {
+    sharp: 'Keeps full resolution up to 4K. Adjusts shadows to keep up with the race.',
+    balanced: 'Adjusts shadows and resolution for smoother racing.',
+    battery: 'Uses a smaller image and simple shadows to save power.'
+  }[quality.mode];
 }
 function applyLayout() {
   document.body.classList.toggle('lefty', !!(TOUCH && settings.lefty));
@@ -4550,6 +4867,7 @@ function applyCond(id) {
   scene.background.copy(condSaved.bg); scene.fog.color.copy(condSaved.fogC); scene.fog.near = condSaved.near; scene.fog.far = condSaved.far;
   hemi.intensity = condSaved.hemi; sun.intensity = condSaved.sun;
   if (headlight) { headlight.parent && headlight.parent.remove(headlight); headlight = null; }
+  sky.material.uniforms.zenith.value.set(id === 'night' ? 0x030915 : id === 'blizzard' ? 0xadc7db : 0x4089cf);
   if (id === 'blizzard') { scene.background.set(0xdfe8f0); scene.fog.color.set(0xdfe8f0); scene.fog.near = 12; scene.fog.far = 110; }
   if (id === 'night') {
     scene.background.set(0x0b1626); scene.fog.color.set(0x0b1626); scene.fog.near = 25; scene.fog.far = 170; hemi.intensity = 0.28; sun.intensity = 0.18;

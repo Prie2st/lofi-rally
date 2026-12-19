@@ -20,6 +20,15 @@ Drift through snowy forests, grab ice-crystal power-ups, race friends online, an
 - **Sui zkLogin** (testnet): sign in with Google and get a Sui address with no seed phrase, via Shinami.
 - Synthesised lofi soundtrack and sound effects (Web Audio, no audio files).
 
+## Display and graphics
+
+Race in portrait or landscape. The camera and touch controls adapt when you rotate the screen.
+Choose a preset in **Settings → Graphics**.
+
+- **Sharp** keeps the race at the screen's resolution within the GPU limits, up to 4× pixel density and 8.3 million pixels. It adjusts shadow detail under load.
+- **Balanced** adjusts both shadows and resolution for smoother play.
+- **Battery saver** uses a smaller drawing buffer and soft shadows under the karts.
+
 ## On Sui and Walrus
 
 - **Move package `lofi_rally`** (Sui testnet): `0xbe5bad508d0dc2a6130bc84cd1c25f8c6bd2e3e63c29fe4cd0345ab49454850f`
