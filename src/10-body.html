@@ -80,6 +80,11 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 
 <div id="touch" aria-hidden="true">
   <div class="steerZone" id="steerZone"><div class="steerHint"><span class="steerKnob" id="steerKnob"></span></div></div>
+  <div id="steerArrows">
+    <button type="button" aria-label="Steer left"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M22 3 3 20l19 17v-9h21V12H22Z"/></svg></button>
+    <button type="button" aria-label="Steer right"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="m26 3 19 17-19 17v-9H5V12h21Z"/></svg></button>
+  </div>
+  <button type="button" id="tiltCentre" aria-label="Centre tilt steering"><span class="tiltMeter" aria-hidden="true"><i></i></span>Centre</button>
   <button type="button" class="tLook" data-k="look" aria-label="Look back"><svg viewBox="0 0 48 40" width="70%" height="70%" fill="none" stroke="currentColor" stroke-width="3.8"><path d="M24 2v9m-15 0h30q5 0 5 5l-2 13q-1 4-6 4H12q-5 0-6-4L4 16q0-5 5-5Z"/><path d="M11 26l8-8m-1 10 9-9"/></svg></button>
   <div class="tBtns">
     <button type="button" class="tItem" id="tItem" data-k="item"><b id="tItemIco"></b><small>ITEM</small><span class="n" id="tItemN"></span></button>
@@ -242,10 +247,19 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
   <section class="screen" id="scrSettings" hidden aria-labelledby="setTitle">
     <header class="scrHead"><h2 id="setTitle">⚙️ Settings</h2></header>
     <div class="setGrid" id="setForm">
+      <div class="setRow touchOnly" id="steeringRow">
+        <span>Steering</span>
+        <div class="seg" data-set="steering" role="group" aria-label="Steering" aria-describedby="steerHelp">
+          <button type="button" data-val="slide">Slide</button>
+          <button type="button" data-val="arrows">Arrows</button>
+          <button type="button" data-val="tilt">Tilt</button>
+        </div>
+        <p id="steerHelp" role="status"></p>
+      </div>
+      <div class="setRow touchOnly" id="steeringSens"><label for="setSens">Steering sensitivity</label><input type="range" id="setSens" min="50" max="170" step="10"></div>
       <div class="setRow"><span>Graphics</span><div class="seg" data-set="gfx" aria-describedby="gfxHint"><button type="button" data-val="sharp">Sharp</button><button type="button" data-val="balanced">Balanced</button><button type="button" data-val="battery">Battery saver</button></div><p id="gfxHint" aria-live="polite"></p></div>
       <div class="setRow"><span>Minimap</span><div class="seg" data-set="map"><button type="button" data-val="on">Show</button><button type="button" data-val="off">Hide</button></div></div>
       <div class="setRow"><span>Camera</span><div class="seg" data-set="cam"><button type="button" data-val="close">Close</button><button type="button" data-val="normal">Normal</button><button type="button" data-val="far">Far</button></div></div>
-      <div class="setRow touchOnly"><span>Steering sensitivity</span><input type="range" id="setSens" min="50" max="170" step="10"></div>
       <div class="setRow touchOnly"><span>Gas</span><label><input type="checkbox" id="setAutoGas"> Automatic (hold BRAKE to slow down)</label></div>
       <div class="setRow touchOnly"><span>Layout</span><label><input type="checkbox" id="setLefty"> Left-handed (steer on the right)</label></div>
       <div class="setRow"><span>Music volume</span><input type="range" id="setMusic" min="0" max="100" step="5"></div>

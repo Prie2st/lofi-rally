@@ -24,6 +24,7 @@ function startRun() {
   $('menu').hidden = true; $('results').hidden = true;
   document.body.classList.remove('inMenu'); document.body.classList.add('racing');
   enterFullscreen();
+  if (activeSteering === 'tilt') centreTilt();
   car.ai = null;
   applyMode();
   gridUp(true);

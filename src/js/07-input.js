@@ -11,7 +11,8 @@ async function enterFullscreen() {
   try { await screen.orientation?.lock?.('landscape'); } catch (e) {}
 }
 const keys = {};
-const touch = { left: false, right: false, gas: false, brake: false, drift: false, item: false };
+const touch = { gas: false, brake: false, drift: false, item: false };
+let activeSteering = 'slide';
 addEventListener('keydown', e => {
   if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;   // typing a name or room code
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -59,9 +60,8 @@ function resetControls() {
   document.querySelectorAll('#touch button.on').forEach(b => b.classList.remove('on'));
 }
 addEventListener('blur', resetControls);
-function thumbSteer(dx, range) {
+function thumbSteer(dx, range, dead = 6) {
   // Ignore resting thumb movement, then ease into fine course corrections.
-  const dead = 6;
   const t = clamp((Math.abs(dx) - dead) / (range - dead), 0, 1);
   return t ? Math.sign(dx) * t * (.55 + .45 * t) : 0;
 }
@@ -71,7 +71,8 @@ function sampleSteering(dt) {
   // Smooth the onset over ~30 ms at any frame rate. Unwind faster and
   // never keep steering in the old direction after a countersteer.
   if (pad.v * pad.target < 0) pad.v = 0;
-  const tau = Math.abs(pad.target) < Math.abs(pad.v) ? .014 : .03;
+  const tau = activeSteering === 'arrows' ? .065 : activeSteering === 'tilt' ? .055
+    : Math.abs(pad.target) < Math.abs(pad.v) ? .014 : .03;
   pad.v += (pad.target - pad.v) * (1 - Math.exp(-dt / tau));
   if (Math.abs(pad.target - pad.v) < .002) pad.v = pad.target;
   return pad.v;
@@ -79,7 +80,7 @@ function sampleSteering(dt) {
 {
   steerZone.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (steerPad.id !== null || rotationBlocked()) return;
+    if (activeSteering !== 'slide' || steerPad.id !== null || rotationBlocked()) return;
     initAudio();
     steerPad.id = e.pointerId;
     steerPad.x0 = e.clientX;
@@ -102,7 +103,7 @@ function sampleSteering(dt) {
   };
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) steerZone.addEventListener(event, end);
 }
-document.querySelectorAll('#touch button').forEach(b => {
+document.querySelectorAll('#touch button[data-k]').forEach(b => {
   const k = b.dataset.k;
   const on = e => {
     e.preventDefault(); touch[k] = true; b.classList.add('on');
@@ -115,7 +116,7 @@ document.querySelectorAll('#touch button').forEach(b => {
 });
 function readInput(dt) {
   if (rotationBlocked()) return { throttle: 0, brake: 0, steer: 0, drift: false };
-  const left = keys.KeyA || keys.ArrowLeft || touch.left, right = keys.KeyD || keys.ArrowRight || touch.right;
+  const left = keys.KeyA || keys.ArrowLeft, right = keys.KeyD || keys.ArrowRight;
   const keySteer = (right ? 1 : 0) - (left ? 1 : 0);
   return {
     // on touch screens the gas is automatic (hold BRAKE to slow down or reverse)

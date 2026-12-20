@@ -110,7 +110,7 @@ body.inMenu .hud,body.inMenu #muteBtn{display:none !important;}
 }
 
 /* ---------- touch controls (phones and tablets) ----------
-   left thumb: slide anywhere on the left half to steer (analog). Gas is automatic.
+   Steering options are slide, arrow buttons and device tilt. Gas is automatic by default.
    right thumb: DRIFT (hold), ITEM, BRAKE. During the countdown DRIFT reads GO: tap it on "1" for a rocket start. */
 #touch{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;}
 body.touch.racing #touch{display:block;}
@@ -120,6 +120,33 @@ body.touch.racing #touch{display:block;}
 .steerHint::after{content:"›";left:auto;right:16px;}
 .steerKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(calc(-50% + var(--steer-x,0px)),-50%);border-radius:50%;background:rgba(242,247,251,.92);box-shadow:0 3px 10px rgba(8,20,32,.35);}
 .steerZone.on .steerHint{background:rgba(124,196,232,.28);border-color:rgba(124,196,232,.6);}
+body:is(.steerArrows,.steerTilt) #steerZone,body:not(.steerArrows) #steerArrows,
+body:not(.steerTilt) #touch #tiltCentre,body.steerArrows #steeringSens{display:none;}
+#steerArrows,#touch #tiltCentre{
+  position:absolute;left:var(--side);bottom:calc(var(--safe-b) + 4vh);height:clamp(48px,13vh,96px);
+  width:clamp(132px,22vw,310px);pointer-events:auto;touch-action:none;
+}
+body.lefty :is(#steerArrows,#touch #tiltCentre){left:auto;right:var(--side);}
+#steerArrows{display:flex;gap:clamp(6px,1vw,14px);}
+#touch #steerArrows button,#touch #tiltCentre{
+  border-radius:clamp(7px,2vh,18px)!important;border:2px solid #092953bd!important;
+  background:linear-gradient(#45bcf9ce,#104b9bd9)!important;
+  box-shadow:inset 0 2px 1px #dafaffab,0 2px 3px #06152954!important;
+  color:white!important;touch-action:none;transition:none;
+}
+#touch #steerArrows button{flex:1;min-width:0;height:100%;pointer-events:auto;}
+#steerArrows svg{width:65%;height:75%;fill:currentColor;stroke:#133564;stroke-linejoin:round;stroke-width:2.5;pointer-events:none;}
+#touch #steerArrows button.on,#touch #tiltCentre:active{background:linear-gradient(#ffe576,#ffab22)!important;}
+#touch #tiltCentre{width:clamp(98px,14vw,182px);font-size:clamp(11px,2.6vh,20px)!important;text-transform:uppercase;align-content:center;gap:1.3vh;}
+.tiltMeter{display:block;position:relative;width:72%;height:5px;background:#0e336f;border-radius:8px;}
+.tiltMeter::after,.tiltMeter i{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:20px;}
+.tiltMeter::after{content:"";width:2px;height:11px;background:white;}
+.tiltMeter i{left:var(--tilt,50%);background:#ffcf24;width:12px;height:12px;border:2px solid #0b2553;z-index:1;}
+#steeringRow{row-gap:6px;}
+#steeringRow .seg{flex-wrap:nowrap;}
+#steeringRow .seg button{min-height:42px;touch-action:manipulation;}
+#steeringRow .seg button.on{background:linear-gradient(#ffe47a,#ffb429);border-color:#ffe594;color:#102749;text-shadow:none;}
+#steerHelp{grid-column:1/-1;margin:0;line-height:1.35;font-size:13px;color:#eaf4ff;}
 .tBtns{position:absolute;right:calc(18px + var(--safe-r));bottom:calc(18px + var(--safe-b));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:12px;pointer-events:auto;align-items:end;}
 #touch button{border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(12,30,48,.55);color:var(--snow);font-weight:800;font-size:13px;letter-spacing:.04em;touch-action:none;-webkit-user-select:none;user-select:none;display:grid;place-items:center;padding:0;}
 #touch button.on{background:var(--ice);color:var(--ink);border-color:var(--ice);}
@@ -1135,6 +1162,11 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 
 <div id="touch" aria-hidden="true">
   <div class="steerZone" id="steerZone"><div class="steerHint"><span class="steerKnob" id="steerKnob"></span></div></div>
+  <div id="steerArrows">
+    <button type="button" aria-label="Steer left"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M22 3 3 20l19 17v-9h21V12H22Z"/></svg></button>
+    <button type="button" aria-label="Steer right"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="m26 3 19 17-19 17v-9H5V12h21Z"/></svg></button>
+  </div>
+  <button type="button" id="tiltCentre" aria-label="Centre tilt steering"><span class="tiltMeter" aria-hidden="true"><i></i></span>Centre</button>
   <button type="button" class="tLook" data-k="look" aria-label="Look back"><svg viewBox="0 0 48 40" width="70%" height="70%" fill="none" stroke="currentColor" stroke-width="3.8"><path d="M24 2v9m-15 0h30q5 0 5 5l-2 13q-1 4-6 4H12q-5 0-6-4L4 16q0-5 5-5Z"/><path d="M11 26l8-8m-1 10 9-9"/></svg></button>
   <div class="tBtns">
     <button type="button" class="tItem" id="tItem" data-k="item"><b id="tItemIco"></b><small>ITEM</small><span class="n" id="tItemN"></span></button>
@@ -1297,10 +1329,19 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
   <section class="screen" id="scrSettings" hidden aria-labelledby="setTitle">
     <header class="scrHead"><h2 id="setTitle">⚙️ Settings</h2></header>
     <div class="setGrid" id="setForm">
+      <div class="setRow touchOnly" id="steeringRow">
+        <span>Steering</span>
+        <div class="seg" data-set="steering" role="group" aria-label="Steering" aria-describedby="steerHelp">
+          <button type="button" data-val="slide">Slide</button>
+          <button type="button" data-val="arrows">Arrows</button>
+          <button type="button" data-val="tilt">Tilt</button>
+        </div>
+        <p id="steerHelp" role="status"></p>
+      </div>
+      <div class="setRow touchOnly" id="steeringSens"><label for="setSens">Steering sensitivity</label><input type="range" id="setSens" min="50" max="170" step="10"></div>
       <div class="setRow"><span>Graphics</span><div class="seg" data-set="gfx" aria-describedby="gfxHint"><button type="button" data-val="sharp">Sharp</button><button type="button" data-val="balanced">Balanced</button><button type="button" data-val="battery">Battery saver</button></div><p id="gfxHint" aria-live="polite"></p></div>
       <div class="setRow"><span>Minimap</span><div class="seg" data-set="map"><button type="button" data-val="on">Show</button><button type="button" data-val="off">Hide</button></div></div>
       <div class="setRow"><span>Camera</span><div class="seg" data-set="cam"><button type="button" data-val="close">Close</button><button type="button" data-val="normal">Normal</button><button type="button" data-val="far">Far</button></div></div>
-      <div class="setRow touchOnly"><span>Steering sensitivity</span><input type="range" id="setSens" min="50" max="170" step="10"></div>
       <div class="setRow touchOnly"><span>Gas</span><label><input type="checkbox" id="setAutoGas"> Automatic (hold BRAKE to slow down)</label></div>
       <div class="setRow touchOnly"><span>Layout</span><label><input type="checkbox" id="setLefty"> Left-handed (steer on the right)</label></div>
       <div class="setRow"><span>Music volume</span><input type="range" id="setMusic" min="0" max="100" step="5"></div>
@@ -3065,7 +3106,7 @@ const flakes = new THREE.Points(flakeGeo, new THREE.PointsMaterial({ color: 0xff
 flakes.frustumCulled = false; scene.add(flakes);
 
 // ---------- settings (remembered in this browser) ----------
-const settings = { mode: 'race', diff: 'normal', kart: 'green', driver: 'lofi', fur: 'classic', muted: false, gfx: 'sharp', cam: 'normal', map: 'on', sens: 1, autoGas: true, lefty: false, music: 0.8, sfx: 1 };
+const settings = { mode: 'race', diff: 'normal', kart: 'green', driver: 'lofi', fur: 'classic', muted: false, gfx: 'sharp', cam: 'normal', map: 'on', steering: 'slide', sens: 1, autoGas: true, lefty: false, music: 0.8, sfx: 1 };
 // online race state (see the online section further down)
 const net = { ws: null, you: null, room: null, offset: 0, rtt: Infinity, racing: false, keys: new Map(), seq: 0, sendT: 0, host: false, note: '', err: false, grid: null };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('lofi-rally-settings') || '{}')); } catch (e) {}
@@ -3277,7 +3318,8 @@ async function enterFullscreen() {
   try { await screen.orientation?.lock?.('landscape'); } catch (e) {}
 }
 const keys = {};
-const touch = { left: false, right: false, gas: false, brake: false, drift: false, item: false };
+const touch = { gas: false, brake: false, drift: false, item: false };
+let activeSteering = 'slide';
 addEventListener('keydown', e => {
   if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;   // typing a name or room code
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -3325,9 +3367,8 @@ function resetControls() {
   document.querySelectorAll('#touch button.on').forEach(b => b.classList.remove('on'));
 }
 addEventListener('blur', resetControls);
-function thumbSteer(dx, range) {
+function thumbSteer(dx, range, dead = 6) {
   // Ignore resting thumb movement, then ease into fine course corrections.
-  const dead = 6;
   const t = clamp((Math.abs(dx) - dead) / (range - dead), 0, 1);
   return t ? Math.sign(dx) * t * (.55 + .45 * t) : 0;
 }
@@ -3337,7 +3378,8 @@ function sampleSteering(dt) {
   // Smooth the onset over ~30 ms at any frame rate. Unwind faster and
   // never keep steering in the old direction after a countersteer.
   if (pad.v * pad.target < 0) pad.v = 0;
-  const tau = Math.abs(pad.target) < Math.abs(pad.v) ? .014 : .03;
+  const tau = activeSteering === 'arrows' ? .065 : activeSteering === 'tilt' ? .055
+    : Math.abs(pad.target) < Math.abs(pad.v) ? .014 : .03;
   pad.v += (pad.target - pad.v) * (1 - Math.exp(-dt / tau));
   if (Math.abs(pad.target - pad.v) < .002) pad.v = pad.target;
   return pad.v;
@@ -3345,7 +3387,7 @@ function sampleSteering(dt) {
 {
   steerZone.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (steerPad.id !== null || rotationBlocked()) return;
+    if (activeSteering !== 'slide' || steerPad.id !== null || rotationBlocked()) return;
     initAudio();
     steerPad.id = e.pointerId;
     steerPad.x0 = e.clientX;
@@ -3368,7 +3410,7 @@ function sampleSteering(dt) {
   };
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) steerZone.addEventListener(event, end);
 }
-document.querySelectorAll('#touch button').forEach(b => {
+document.querySelectorAll('#touch button[data-k]').forEach(b => {
   const k = b.dataset.k;
   const on = e => {
     e.preventDefault(); touch[k] = true; b.classList.add('on');
@@ -3381,7 +3423,7 @@ document.querySelectorAll('#touch button').forEach(b => {
 });
 function readInput(dt) {
   if (rotationBlocked()) return { throttle: 0, brake: 0, steer: 0, drift: false };
-  const left = keys.KeyA || keys.ArrowLeft || touch.left, right = keys.KeyD || keys.ArrowRight || touch.right;
+  const left = keys.KeyA || keys.ArrowLeft, right = keys.KeyD || keys.ArrowRight;
   const keySteer = (right ? 1 : 0) - (left ? 1 : 0);
   return {
     // on touch screens the gas is automatic (hold BRAKE to slow down or reverse)
@@ -4523,7 +4565,7 @@ function showMenu(screen) {
   if (screen === 'board') renderAcct();
   if (screen === 'mode') document.querySelectorAll('.modeCard').forEach(b => { const on = b.dataset.mode === settings.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
 
-  if (screen === 'settings') { if ($('setForm').parentElement !== $('scrSettings')) $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.scrFoot')); syncSettings(); }
+  if (screen === 'settings') { if ($('setForm').parentElement !== $('scrSettings')) $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.keysBox')); syncSettings(); }
   $('pauseMenu').hidden = true; state.paused = false;
   if (screen === 'board') { boardTrack = currentTrack || 'snow'; renderBoard(); }
   if (screen === 'online') renderLobby();
@@ -4768,6 +4810,117 @@ function refreshMedals() {
   });
 }
 
+// The two arrows share capture so a thumb can cross the gap without lifting.
+const steerArrows = $('steerArrows');
+function arrowDirection(e) {
+  if (steerPad.id !== e.pointerId || activeSteering !== 'arrows') return;
+  const box = steerArrows.getBoundingClientRect();
+  const dx = e.clientX - box.left - box.width / 2;
+  const outside = Math.abs(dx) > box.width / 2 + 14 || e.clientY < box.top - 18 || e.clientY > box.bottom + 18;
+  const direction = outside || Math.abs(dx) < 3 ? 0 : Math.sign(dx);
+  steerPad.target = direction;
+  if (!direction) steerPad.v = 0;
+  steerArrows.firstElementChild.classList.toggle('on', direction < 0);
+  steerArrows.lastElementChild.classList.toggle('on', direction > 0);
+}
+steerArrows.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (activeSteering !== 'arrows' || steerPad.id !== null || rotationBlocked()) return;
+  steerPad.id = e.pointerId;
+  try { steerArrows.setPointerCapture(e.pointerId); } catch (err) {}
+  arrowDirection(e);
+});
+steerArrows.addEventListener('pointermove', arrowDirection);
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  steerArrows.addEventListener(event, e => {
+    if (activeSteering !== 'arrows' || steerPad.id !== e.pointerId) return;
+    resetSteering();
+    for (const b of steerArrows.children) b.classList.remove('on');
+  });
+}
+steerArrows.addEventListener('contextmenu', e => e.preventDefault());
+
+const steeringHelp = {
+  slide: 'Slide your thumb to turn. Lift to straighten up.',
+  arrows: 'Hold an arrow to turn. Slide across to switch direction.',
+  tilt: 'Lower the left or right edge to turn. Tap Centre during a race to reset your grip.'
+};
+const tilt = { request: 0, timer: null, angle: null, position: 0, centre: 0 };
+function setSteering(mode, save) {
+  resetControls();
+  activeSteering = mode;
+  document.body.classList.toggle('steerArrows', mode === 'arrows');
+  document.body.classList.toggle('steerTilt', mode === 'tilt');
+  if (save) { settings.steering = mode; saveSettings(); }
+  $('steerHelp').textContent = steeringHelp[mode];
+  syncSettings();
+  if (tut.on) tutRender();
+}
+function centreTilt() {
+  tilt.centre = tilt.position;
+  resetSteering();
+  $('tiltCentre').style.removeProperty('--tilt');
+}
+$('tiltCentre').addEventListener('click', centreTilt);
+
+// Project gravity onto the display's horizontal axis. Phone and tablet
+// screens can have different natural orientations and either edge facing up.
+function tiltDegrees(beta, gamma, angle) {
+  const rad = Math.PI / 180;
+  const down = Math.cos(angle * rad) * Math.cos(beta * rad) * Math.sin(gamma * rad)
+    + Math.sin(angle * rad) * Math.sin(beta * rad);
+  return Math.asin(clamp(down, -1, 1)) / rad;
+}
+function onTilt(e) {
+  if (document.hidden || rotationBlocked()) return;
+  if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) {
+    if (activeSteering === 'tilt') tiltUnavailable('Tilt data stopped.');
+    return;
+  }
+  const angle = screen.orientation?.angle ?? window.orientation ?? 90;
+  tilt.position = tiltDegrees(e.beta, e.gamma, angle);
+  if (tilt.angle !== angle) {
+    clearTimeout(tilt.timer);
+    tilt.angle = angle;
+    if (activeSteering !== 'tilt') setSteering('tilt', true);
+    centreTilt();
+  }
+  if (state.mode !== 'race' || !$('pauseMenu').hidden || !$('results').hidden) return;
+  const value = thumbSteer(tilt.position - tilt.centre, 24 / clamp(settings.sens || 1, .5, 1.7), 2.5);
+  if (value === steerPad.target) return;
+  steerPad.target = value;
+  if (!value) steerPad.v = 0;
+  $('tiltCentre').style.setProperty('--tilt', (50 + Math.round(46 * value)) + '%');
+}
+function stopTilt() {
+  clearTimeout(tilt.timer);
+  removeEventListener('deviceorientation', onTilt);
+  tilt.angle = null;
+}
+function tiltUnavailable(reason) {
+  stopTilt();
+  if (activeSteering === 'tilt') setSteering('slide', false);
+  $('steerHelp').textContent = reason + (activeSteering === 'arrows' ? ' Arrows are active.' : ' Slide is active.') + ' Tap Tilt to retry.';
+}
+async function chooseSteering(mode, restore = false) {
+  const request = ++tilt.request;
+  if (mode === 'tilt' && activeSteering === 'tilt') { centreTilt(); return; }
+  stopTilt();
+  if (mode !== 'tilt') return setSteering(mode === 'arrows' ? 'arrows' : 'slide', !restore);
+  // Only change the controls after the first usable sample. Returning players
+  // can reuse access, but only an explicit tap may open a permission prompt.
+  const sensor = window.DeviceOrientationEvent;
+  if (!sensor || !window.isSecureContext) return tiltUnavailable('Tilt is unavailable here.');
+  $('steerHelp').textContent = 'Hold your device level while Tilt connects…';
+  if (!restore && typeof sensor.requestPermission === 'function') {
+    let granted = false;
+    try { granted = (await sensor.requestPermission()) === 'granted'; } catch (err) {}
+    if (request !== tilt.request) return;
+    if (!granted) return tiltUnavailable('Motion access was denied.');
+  }
+  addEventListener('deviceorientation', onTilt);
+  tilt.timer = setTimeout(() => tiltUnavailable('No motion data received.'), 3000);
+}
 // ---------- Snow Cup: three races, points for each finish ----------
 const CUP_TRACKS = ['snow', 'bridge', 'circuit'], CUP_POINTS = [10, 7, 5, 3];
 let cup = null;   // { round, pts: {name: n}, scored: [] }
@@ -4794,6 +4947,7 @@ function startRun() {
   $('menu').hidden = true; $('results').hidden = true;
   document.body.classList.remove('inMenu'); document.body.classList.add('racing');
   enterFullscreen();
+  if (activeSteering === 'tilt') centreTilt();
   car.ai = null;
   applyMode();
   gridUp(true);
@@ -5439,7 +5593,10 @@ setTimeout(loaderDone, 45000);   // never trap anyone behind the loader
 // ---------- pause ----------
 if (TOUCH) {
   const resetOnRotate = () => {
-    if (!rotationBlocked()) return;
+    if (!rotationBlocked()) {
+      if (settings.steering === 'tilt' && activeSteering !== 'tilt') chooseSteering('tilt', true);
+      return;
+    }
     document.activeElement?.blur?.();
     resetControls();
     if (!net.racing && $('pauseMenu').hidden && $('results').hidden) togglePause(true);
@@ -5466,7 +5623,8 @@ function togglePause(force) {
     $('pResume').focus({ preventScroll: true });
   } else {
     $('pauseMenu').hidden = true; state.paused = false;
-    if ($('setForm').parentElement === $('pauseSettings')) { $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.scrFoot')); }
+    if ($('setForm').parentElement === $('pauseSettings')) $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.keysBox'));
+    if (activeSteering === 'tilt') centreTilt();
     if (audio.ctx) audio.ctx.resume();
   }
 }
@@ -5487,7 +5645,9 @@ document.addEventListener('visibilitychange', () => {   // switching apps or tak
 // ---------- first-race tutorial ----------
 const tut = { on: false, step: 0, t: 0, flags: {}, endT: 0 };
 const TUT_STEPS = () => TOUCH ? [
-  [settings.lefty ? 'Slide your right thumb to steer' : 'Slide your left thumb to steer', settings.autoGas ? 'Gas is automatic. Hold BRAKE to slow down.' : 'Hold GAS to accelerate and BRAKE to slow down.'],
+  [activeSteering === 'tilt' ? 'Tilt left or right to steer' : activeSteering === 'arrows' ? 'Hold the arrows to steer' :
+    settings.lefty ? 'Slide your right thumb to steer' : 'Slide your left thumb to steer',
+    settings.autoGas ? 'Gas is automatic. Hold BRAKE to slow down.' : 'Hold GAS to accelerate and BRAKE to slow down.'],
   ['Hold DRIFT through a corner, then let go', 'Blue, gold, then pink sparks: the longer the drift, the bigger the boost.'],
   ['Drive through an ice crystal', 'It gives you an item. You can carry three.'],
   [settings.lefty ? 'Tap the top left item' : 'Tap the top right item', 'Snowballs home in on the kart ahead.'],
@@ -5546,12 +5706,19 @@ function applyVolumes() {
   audio.sfx.gain.setTargetAtTime(0.9 * settings.sfx, audio.ctx.currentTime, 0.05);
 }
 function syncSettings() {
-  document.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', settings[g.dataset.set] === b.dataset.val)));
+  document.querySelectorAll('[data-set]').forEach(g => {
+    const value = g.dataset.set === 'steering' ? activeSteering : settings[g.dataset.set];
+    for (const b of g.querySelectorAll('button')) {
+      b.classList.toggle('on', value === b.dataset.val);
+      b.setAttribute('aria-pressed', String(value === b.dataset.val));
+    }
+  });
   $('setSens').value = Math.round((settings.sens || 1) * 100); $('setAutoGas').checked = !!settings.autoGas; $('setLefty').checked = !!settings.lefty;
   $('setMusic').value = Math.round(settings.music * 100); $('setSfx').value = Math.round(settings.sfx * 100);
 }
 document.querySelectorAll('[data-set]').forEach(g => g.addEventListener('click', e => {
   const b = e.target.closest('[data-val]'); if (!b) return;
+  if (g.dataset.set === 'steering') return chooseSteering(b.dataset.val);
   settings[g.dataset.set] = b.dataset.val; saveSettings(); syncSettings();
   if (g.dataset.set === 'gfx') applyGfx();
   if (g.dataset.set === 'map') applyMap();
@@ -5567,6 +5734,7 @@ $('setTutorial').addEventListener('click', () => { try { localStorage.removeItem
 $('toSettings').addEventListener('click', () => showMenu('settings'));
 $('setBack').addEventListener('click', () => showMenu(menuMain));
 applyGfx(); applyLayout(); syncSettings();
+if (TOUCH && !(rotationBlocked() && settings.steering === 'tilt')) chooseSteering(settings.steering, true);
 
 // ---------- online emotes ----------
 const emoteTex = {};

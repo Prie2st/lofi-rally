@@ -90,7 +90,7 @@ body.inMenu .hud,body.inMenu #muteBtn{display:none !important;}
 }
 
 /* ---------- touch controls (phones and tablets) ----------
-   left thumb: slide anywhere on the left half to steer (analog). Gas is automatic.
+   Steering options are slide, arrow buttons and device tilt. Gas is automatic by default.
    right thumb: DRIFT (hold), ITEM, BRAKE. During the countdown DRIFT reads GO: tap it on "1" for a rocket start. */
 #touch{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;}
 body.touch.racing #touch{display:block;}
@@ -100,6 +100,33 @@ body.touch.racing #touch{display:block;}
 .steerHint::after{content:"›";left:auto;right:16px;}
 .steerKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(calc(-50% + var(--steer-x,0px)),-50%);border-radius:50%;background:rgba(242,247,251,.92);box-shadow:0 3px 10px rgba(8,20,32,.35);}
 .steerZone.on .steerHint{background:rgba(124,196,232,.28);border-color:rgba(124,196,232,.6);}
+body:is(.steerArrows,.steerTilt) #steerZone,body:not(.steerArrows) #steerArrows,
+body:not(.steerTilt) #touch #tiltCentre,body.steerArrows #steeringSens{display:none;}
+#steerArrows,#touch #tiltCentre{
+  position:absolute;left:var(--side);bottom:calc(var(--safe-b) + 4vh);height:clamp(48px,13vh,96px);
+  width:clamp(132px,22vw,310px);pointer-events:auto;touch-action:none;
+}
+body.lefty :is(#steerArrows,#touch #tiltCentre){left:auto;right:var(--side);}
+#steerArrows{display:flex;gap:clamp(6px,1vw,14px);}
+#touch #steerArrows button,#touch #tiltCentre{
+  border-radius:clamp(7px,2vh,18px)!important;border:2px solid #092953bd!important;
+  background:linear-gradient(#45bcf9ce,#104b9bd9)!important;
+  box-shadow:inset 0 2px 1px #dafaffab,0 2px 3px #06152954!important;
+  color:white!important;touch-action:none;transition:none;
+}
+#touch #steerArrows button{flex:1;min-width:0;height:100%;pointer-events:auto;}
+#steerArrows svg{width:65%;height:75%;fill:currentColor;stroke:#133564;stroke-linejoin:round;stroke-width:2.5;pointer-events:none;}
+#touch #steerArrows button.on,#touch #tiltCentre:active{background:linear-gradient(#ffe576,#ffab22)!important;}
+#touch #tiltCentre{width:clamp(98px,14vw,182px);font-size:clamp(11px,2.6vh,20px)!important;text-transform:uppercase;align-content:center;gap:1.3vh;}
+.tiltMeter{display:block;position:relative;width:72%;height:5px;background:#0e336f;border-radius:8px;}
+.tiltMeter::after,.tiltMeter i{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:20px;}
+.tiltMeter::after{content:"";width:2px;height:11px;background:white;}
+.tiltMeter i{left:var(--tilt,50%);background:#ffcf24;width:12px;height:12px;border:2px solid #0b2553;z-index:1;}
+#steeringRow{row-gap:6px;}
+#steeringRow .seg{flex-wrap:nowrap;}
+#steeringRow .seg button{min-height:42px;touch-action:manipulation;}
+#steeringRow .seg button.on{background:linear-gradient(#ffe47a,#ffb429);border-color:#ffe594;color:#102749;text-shadow:none;}
+#steerHelp{grid-column:1/-1;margin:0;line-height:1.35;font-size:13px;color:#eaf4ff;}
 .tBtns{position:absolute;right:calc(18px + var(--safe-r));bottom:calc(18px + var(--safe-b));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:12px;pointer-events:auto;align-items:end;}
 #touch button{border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(12,30,48,.55);color:var(--snow);font-weight:800;font-size:13px;letter-spacing:.04em;touch-action:none;-webkit-user-select:none;user-select:none;display:grid;place-items:center;padding:0;}
 #touch button.on{background:var(--ice);color:var(--ink);border-color:var(--ice);}

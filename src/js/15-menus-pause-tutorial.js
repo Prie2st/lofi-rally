@@ -6,7 +6,10 @@ setTimeout(loaderDone, 45000);   // never trap anyone behind the loader
 // ---------- pause ----------
 if (TOUCH) {
   const resetOnRotate = () => {
-    if (!rotationBlocked()) return;
+    if (!rotationBlocked()) {
+      if (settings.steering === 'tilt' && activeSteering !== 'tilt') chooseSteering('tilt', true);
+      return;
+    }
     document.activeElement?.blur?.();
     resetControls();
     if (!net.racing && $('pauseMenu').hidden && $('results').hidden) togglePause(true);
@@ -33,7 +36,8 @@ function togglePause(force) {
     $('pResume').focus({ preventScroll: true });
   } else {
     $('pauseMenu').hidden = true; state.paused = false;
-    if ($('setForm').parentElement === $('pauseSettings')) { $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.scrFoot')); }
+    if ($('setForm').parentElement === $('pauseSettings')) $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.keysBox'));
+    if (activeSteering === 'tilt') centreTilt();
     if (audio.ctx) audio.ctx.resume();
   }
 }
@@ -54,7 +58,9 @@ document.addEventListener('visibilitychange', () => {   // switching apps or tak
 // ---------- first-race tutorial ----------
 const tut = { on: false, step: 0, t: 0, flags: {}, endT: 0 };
 const TUT_STEPS = () => TOUCH ? [
-  [settings.lefty ? 'Slide your right thumb to steer' : 'Slide your left thumb to steer', settings.autoGas ? 'Gas is automatic. Hold BRAKE to slow down.' : 'Hold GAS to accelerate and BRAKE to slow down.'],
+  [activeSteering === 'tilt' ? 'Tilt left or right to steer' : activeSteering === 'arrows' ? 'Hold the arrows to steer' :
+    settings.lefty ? 'Slide your right thumb to steer' : 'Slide your left thumb to steer',
+    settings.autoGas ? 'Gas is automatic. Hold BRAKE to slow down.' : 'Hold GAS to accelerate and BRAKE to slow down.'],
   ['Hold DRIFT through a corner, then let go', 'Blue, gold, then pink sparks: the longer the drift, the bigger the boost.'],
   ['Drive through an ice crystal', 'It gives you an item. You can carry three.'],
   [settings.lefty ? 'Tap the top left item' : 'Tap the top right item', 'Snowballs home in on the kart ahead.'],
@@ -113,12 +119,19 @@ function applyVolumes() {
   audio.sfx.gain.setTargetAtTime(0.9 * settings.sfx, audio.ctx.currentTime, 0.05);
 }
 function syncSettings() {
-  document.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', settings[g.dataset.set] === b.dataset.val)));
+  document.querySelectorAll('[data-set]').forEach(g => {
+    const value = g.dataset.set === 'steering' ? activeSteering : settings[g.dataset.set];
+    for (const b of g.querySelectorAll('button')) {
+      b.classList.toggle('on', value === b.dataset.val);
+      b.setAttribute('aria-pressed', String(value === b.dataset.val));
+    }
+  });
   $('setSens').value = Math.round((settings.sens || 1) * 100); $('setAutoGas').checked = !!settings.autoGas; $('setLefty').checked = !!settings.lefty;
   $('setMusic').value = Math.round(settings.music * 100); $('setSfx').value = Math.round(settings.sfx * 100);
 }
 document.querySelectorAll('[data-set]').forEach(g => g.addEventListener('click', e => {
   const b = e.target.closest('[data-val]'); if (!b) return;
+  if (g.dataset.set === 'steering') return chooseSteering(b.dataset.val);
   settings[g.dataset.set] = b.dataset.val; saveSettings(); syncSettings();
   if (g.dataset.set === 'gfx') applyGfx();
   if (g.dataset.set === 'map') applyMap();
@@ -134,6 +147,7 @@ $('setTutorial').addEventListener('click', () => { try { localStorage.removeItem
 $('toSettings').addEventListener('click', () => showMenu('settings'));
 $('setBack').addEventListener('click', () => showMenu(menuMain));
 applyGfx(); applyLayout(); syncSettings();
+if (TOUCH && !(rotationBlocked() && settings.steering === 'tilt')) chooseSteering(settings.steering, true);
 
 // ---------- online emotes ----------
 const emoteTex = {};

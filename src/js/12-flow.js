@@ -156,7 +156,7 @@ function showMenu(screen) {
   if (screen === 'board') renderAcct();
   if (screen === 'mode') document.querySelectorAll('.modeCard').forEach(b => { const on = b.dataset.mode === settings.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
 
-  if (screen === 'settings') { if ($('setForm').parentElement !== $('scrSettings')) $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.scrFoot')); syncSettings(); }
+  if (screen === 'settings') { if ($('setForm').parentElement !== $('scrSettings')) $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.keysBox')); syncSettings(); }
   $('pauseMenu').hidden = true; state.paused = false;
   if (screen === 'board') { boardTrack = currentTrack || 'snow'; renderBoard(); }
   if (screen === 'online') renderLobby();

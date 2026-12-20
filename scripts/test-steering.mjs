@@ -14,18 +14,34 @@ const knob = {
   style: { setProperty() {}, removeProperty() {} }
 };
 const settings = { sens: 1, autoGas: true };
-const source = readFileSync(new URL('../src/js/07-input.js', import.meta.url), 'utf8');
-const { readInput, resetControls } = runInNewContext(source + '\n({ readInput, resetControls })', {
+const buttons = [{ classList: { toggle() {}, remove() {} } }, { classList: { toggle() {}, remove() {} } }];
+const arrows = {
+  ...zone, children: buttons, firstElementChild: buttons[0], lastElementChild: buttons[1],
+  addEventListener(type, fn) { events['arrow' + type] = fn; },
+  getBoundingClientRect: () => ({ left: 0, width: 160, top: 0, bottom: 60 })
+};
+const sensor = { requestPermission: async () => 'granted' };
+const screen = { orientation: { angle: 90 } };
+const source = ['07-input', '12-mobile-steering'].map(name =>
+  readFileSync(new URL('../src/js/' + name + '.js', import.meta.url), 'utf8')).join('\n');
+const { readInput, resetControls, chooseSteering, centreTilt } = runInNewContext(
+  source + '\n({ readInput, resetControls, chooseSteering, centreTilt })', {
+  window: { DeviceOrientationEvent: sensor, isSecureContext: true }, screen,
+  $: id => id === 'steerArrows' ? arrows : { hidden: true, style: knob.style, addEventListener() {} },
+  state: { mode: 'race' }, tut: { on: false }, syncSettings() {}, saveSettings() {},
+  addEventListener(type, fn) { events[type] = fn; },
+  removeEventListener(type) { delete events[type]; },
+  setTimeout(fn) { events.timeout = fn; }, clearTimeout() { delete events.timeout; },
   document: {
-    body: { classList: { contains: () => true } },
+    body: { classList: { contains: () => true, toggle() {} } },
     getElementById: id => id === 'steerZone' ? zone : knob,
     querySelectorAll: () => []
   },
-  settings, matchMedia: () => ({ matches: false }), initAudio() {}, addEventListener() {},
+  settings, matchMedia: () => ({ matches: false }), initAudio() {},
   clamp: (v, lo, hi) => Math.max(lo, Math.min(v, hi))
 });
 function pointer(type, x, pointerId = 1) {
-  events[type]({ clientX: x, pointerId, preventDefault() {} });
+  events[type]({ clientX: x, clientY: 30, pointerId, preventDefault() {} });
 }
 function turn(dx, hz = 60, seconds = .25) {
   resetControls();
@@ -61,4 +77,41 @@ settings.sens = .5;
 assert.ok(turn(20) < fine);
 settings.sens = 1.7;
 assert.ok(turn(20) > fine);
+
+settings.sens = 1;
+await chooseSteering('arrows');
+pointer('arrowpointerdown', 30);
+assert.ok(readInput(.05).steer < 0);
+pointer('arrowpointermove', 125);
+assert.ok(readInput(.05).steer > 0);
+pointer('arrowpointerup', 125);
+assert.equal(readInput(.01).steer, 0);
+await chooseSteering('tilt');
+events.timeout();
+assert.equal(settings.steering, 'arrows');
+assert.equal(events.deviceorientation, undefined);
+await chooseSteering('tilt');
+events.deviceorientation({ beta: 3, gamma: 10 });
+assert.equal(settings.steering, 'tilt');
+assert.equal(readInput(.01).steer, 0);
+events.deviceorientation({ beta: 4, gamma: 10 });
+assert.equal(readInput(.01).steer, 0);
+events.deviceorientation({ beta: 25, gamma: 10 });
+assert.ok(readInput(.1).steer > .7);
+centreTilt();
+assert.equal(readInput(.01).steer, 0);
+for (const angle of [270, 0, 180]) {
+  screen.orientation.angle = angle;
+  events.deviceorientation({ beta: 0, gamma: 0 });
+  assert.equal(readInput(.01).steer, 0);
+  events.deviceorientation({ beta: 25, gamma: 25 });
+  assert.equal(Math.sign(readInput(.1).steer), angle === 0 ? 1 : -1);
+}
+await chooseSteering('slide');
+assert.equal(events.deviceorientation, undefined);
+assert.equal(readInput(.01).steer, 0);
+sensor.requestPermission = async () => 'denied';
+await chooseSteering('tilt');
+assert.equal(settings.steering, 'slide');
+assert.equal(events.deviceorientation, undefined);
 console.log('Touch steering checks passed.');
