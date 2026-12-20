@@ -260,6 +260,7 @@ function kartCollisions() {
     const dx = B.x - A.x, dz = B.z - A.z, d2 = dx * dx + dz * dz;
     if (d2 >= R * R || d2 === 0 || Math.abs(A.y - B.y) > 2) continue;   // a kart on the bridge can't hit one below it
     const d = Math.sqrt(d2), nx = dx / d, nz = dz / d, push = (R - d) / 2;
+    const ax = A.x, az = A.z, bx = B.x, bz = B.z;
     A.x -= nx * push; A.z -= nz * push; B.x += nx * push; B.z += nz * push;
     const rel = (B.vx - A.vx) * nx + (B.vz - A.vz) * nz;
     if (rel < 0) {
@@ -268,6 +269,9 @@ function kartCollisions() {
       if ((A === car || B === car) && -rel > 6) { flash('BUMP', 0.35, true); play('bump'); shake = Math.max(shake, 0.25); }
       else if (-rel > 6) play('bump', A.x, A.z);
     }
+    // A final pack collision must not leave either kart inside a rail.
+    resolveBarriers(A, ax, az);
+    resolveBarriers(B, bx, bz);
   }
 }
 function finishKart(c) {

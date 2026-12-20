@@ -123,6 +123,14 @@ function collectRig(root) {
     foot.x = Math.max(foot.x, Math.abs(v.x)); foot.zf = Math.max(foot.zf, v.z); foot.zr = Math.min(foot.zr, v.z);
   }
   rig.foot = foot;
+  // Measure after seating the driver. The origin is not necessarily halfway
+  // between the nose and the rear bumper. Leave room for tyre steering and lean.
+  const box = new THREE.Box3().setFromObject(root);
+  rig.hull = {
+    halfWidth: Math.max(-box.min.x, box.max.x) + .18,
+    halfLength: (box.max.z - box.min.z) * .5 + .13,
+    offset: (box.max.z + box.min.z) * .5
+  };
   return rig;
 }
 // rival karts: same model, paint hue-rotated in the shader (white stripes and grey stay as they are)

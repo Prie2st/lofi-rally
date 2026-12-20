@@ -1860,14 +1860,18 @@ function trackBounds() {
   return { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 };
 }
 
+// Clearance is measured from the driving surface to the bottom of the sign.
+const GATE_CLEARANCE = 6.5;
 function buildGate(g, hw) {
   const p = P[0], n = NRM[0], t = T[0], y = H[0];
   const line = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, 2), new THREE.MeshStandardMaterial({ map: checkTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4 }));
   line.rotation.x = -Math.PI / 2; line.rotation.z = Math.atan2(t.x, t.z);
   line.position.set(p.x, y + 0.07, p.z); g.add(line);
   for (const s of [1, -1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 7, 0.6), wood);
-    post.position.set(p.x + n.x * (hw + 1) * s, y + 3.5, p.z + n.z * (hw + 1) * s);
+    const height = GATE_CLEARANCE + 1.6;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, height, 0.6), wood);
+    post.position.set(p.x + n.x * (hw + 1) * s, y + height / 2, p.z + n.z * (hw + 1) * s);
+    post.userData.gatePost = true;
     post.castShadow = true; g.add(post);
   }
   const bc = document.createElement('canvas'); bc.width = 2048; bc.height = 256;
@@ -1890,7 +1894,7 @@ function buildGate(g, hw) {
   if (document.fonts) document.fonts.load('64px Bungee').then(draw).catch(() => {});
   const bMat = new THREE.MeshStandardMaterial({ map: banner, roughness: 0.7 });
   const b = new THREE.Mesh(new THREE.BoxGeometry((hw + 1) * 2 + 0.6, 1.6, 0.3), [wood, wood, wood, wood, bMat, bMat]);
-  b.position.set(p.x, y + 6.4, p.z); b.rotation.y = Math.atan2(t.x, t.z);
+  b.position.set(p.x, y + GATE_CLEARANCE + .8, p.z); b.rotation.y = Math.atan2(t.x, t.z);
   b.castShadow = true; g.add(b);
 }
 
@@ -1959,17 +1963,21 @@ function addRaceDecor(group,id) {
     if (i && (meters < (id === 'circuit' ? 34 : 24) || WALLS[i])) continue;
     meters = 0;
     const point = (l,y,s=0)=>[P[i].x+NRM[i].x*l+T[i].x*s,H[i]+y,P[i].z+NRM[i].z*l+T[i].z*s];
+    // Keep transverse strings off jump approaches, landings and both levels of the crossover.
+    const span = interval % 8 === 0 && !(id === 'bridge' && !i) && !TUNL[i] && !TUNR[i]
+      && !RAMPS.some(r => P[r.i].distanceToSquared(P[i]) < 80 * 80);
+    const height = span ? GATE_CLEARANCE + (i ? 2.1 : 3.7) : interval%4===0 ? 5.8 : 2.8;
+    const width = hw + (i ? 1.25 : 2.4);
     for (const side of [-1,1]) {
-      const offset = (hw + (i ? 1.25 : 2.4)) * side, col = colors[(interval + (side>0?0:2))%4];
+      const offset = width * side, col = colors[(interval + (side>0?0:2))%4];
       const v = (x,h,layer=0)=>point(offset+side*x,h,-layer);
-      const height = i===0 ? 8.6 : (interval%4===0 ? 5.8 : 2.8);
       quad(v(-.065,-.8),v(.065,-.8),v(.065,height),v(-.065,height),0x12294b);
       quad(v(.064,height*.34),v(.86,height*.34+.32),v(1.12,height-.2),v(.064,height),col);
       quad(v(.064,height*.47,.025),v(.89,height*.47+.32,.025),v(.92,height*.47+.58,.025),v(.064,height*.47+.26,.025),0xffffff);
     }
-    if (interval % 8===0 && !(id==='bridge' && !i)) {
-      const width = hw+1.25, count = Math.round(2*width/1.05);
-      const loc = (t,down=0)=>point((2*t-1)*width,(i?5.8:8.6)-.8*Math.sin(t*Math.PI)-down);
+    if (span) {
+      const count = Math.round(2*width/1.05);
+      const loc = (t,down=0)=>point((2*t-1)*width,height-.8*Math.sin(t*Math.PI)-down);
       for(let j=0;j<count;j++){
         const a=j/count,b=(j+1)/count;
         quad(loc(a),loc(b),loc(b,.05),loc(a,.05),0x162c46);
@@ -2282,6 +2290,9 @@ function loadLowpoly() {
 // Each piece follows its own stretch of road (picked by its centre and its top height), so the bridge and the road
 // passing under it are widened separately and nothing tears.
 const BRIDGE_WIDEN = 1.5, BRIDGE_STRETCH = 7.5;   // stretch up to 7.5 m out (road, kerbs, barrier), shift beyond that
+// These three end pieces point into the racing line at the bend before the
+// bridge. Continue the adjacent tyre row instead, preserving each prop's size.
+const BRIDGE_ROW_END = { barrelY001_81: -75.2, '3pneu001_72': -74.4, barrelRed001_84: -73.4 };
 function widenKit(root, k) {
   root.updateMatrixWorld(true);
   const v = new THREE.Vector3(), c = new THREE.Vector3(), inv = new THREE.Matrix4(), seen = new Set();
@@ -2299,9 +2310,29 @@ function widenKit(root, k) {
     const top = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).max.y;   // a piece belongs to the road at its top: the bridge to the upper road
     o.geometry.boundingBox.getCenter(c).applyMatrix4(o.matrixWorld);
     const a = anchorOf(c.x, top, c.z);
+    const rowX = BRIDGE_ROW_END[o.parent.name];
     inv.copy(o.matrixWorld).invert();
+    // This kit has TWO separate overhead meshes. Each contains the uprights
+    // as well as the sign or lamps. Extend the posts, keeping their feet fixed
+    // and translating the entire upper assembly without stretching its artwork.
+    const gantry = /^(startLights|finish)/.test(o.parent.name);
+    let lift = 0;
+    if (gantry) {
+      let bottom = Infinity;
+      for (let n = 0; n < pos.count; n++) {
+        v.fromBufferAttribute(pos, n).applyMatrix4(o.matrixWorld);
+        if (v.y > H[0] + 1) bottom = Math.min(bottom, v.y);
+      }
+      lift = Math.max(0, H[0] + GATE_CLEARANCE - bottom);
+    }
     for (let n = 0; n < pos.count; n++) {
       v.fromBufferAttribute(pos, n).applyMatrix4(o.matrixWorld);
+      if (gantry && v.y > H[0] + 1) v.y += lift;
+      if (rowX != null) {
+        v.x += rowX - c.x; v.z += -49.15 - c.z;
+        v.applyMatrix4(inv); pos.setXYZ(n, v.x, v.y, v.z);
+        continue;
+      }
       let best = Infinity, bi = a;
       for (let off = -90; off <= 90; off++) { const i = (a + off + S) % S, dx = v.x - P[i].x, dz = v.z - P[i].z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
       const lat = (v.x - P[bi].x) * NRM[bi].x + (v.z - P[bi].z) * NRM[bi].z;
@@ -2316,7 +2347,8 @@ function widenKit(root, k) {
 // limits out over a few metres before and after it so karts on the outside are funnelled in rather than stopped dead.
 function findTunnels(root) {
   root.updateMatrixWorld(true);
-  const ms = []; root.traverse(m => { if (m.isMesh) ms.push(m); });
+  // Only the solid deck has tunnel walls. A sign above the road is not a tunnel.
+  const ms = []; root.traverse(m => { if (m.isMesh && /^bridge\d/.test(m.parent.name)) ms.push(m); });
   const rc = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), hit = [];
   for (let i = 0; i < S; i++) {
     if (WALLS[i]) continue;
@@ -2351,7 +2383,9 @@ function buildLowpoly(g, data, gltf) {
       m.map.minFilter = THREE.LinearMipmapLinearFilter;
       m.map.generateMipmaps = true; m.map.anisotropy = MAX_ANISO; m.map.needsUpdate = true;
     }
-    o.castShadow = true; o.receiveShadow = true; o.userData.surface = true;
+    o.castShadow = true; o.receiveShadow = true;
+    // Tyre stacks, rail caps and lights must never become wheel contact surfaces.
+    o.userData.surface = /^(straight|\d+Turn|bridge\d|start\d|FinishStart)/.test(o.parent.name);
   });
   g.add(gltf.scene);
   findTunnels(gltf.scene);
@@ -2443,7 +2477,11 @@ let WL = [], WR = [];
 function buildWalls(g, def, data) {
   const srcL = (data && data.wallL) || [], srcR = (data && data.wallR) || [];
   WL = []; WR = [];
-  for (let i = 0; i < S; i++) { WL[i] = srcL[i] || 0; WR[i] = srcR[i] || 0; }
+  // Keep the AI, pickup placement and snowball limits in the widened road's units.
+  const scale = def === TRACKS.bridge ? BRIDGE_WIDEN : 1;
+  const widened = d => d ? d + Math.min(d, BRIDGE_STRETCH) * (scale - 1) : 0;
+  for (let i = 0; i < S; i++) { WL[i] = widened(srcL[i]); WR[i] = widened(srcR[i]); }
+  indexBarriers(g, def === TRACKS.bridge);
 }
 const wallAt = (W, i) => W[i] > 0 ? W[i] : Infinity;   // distance to a barricade, Infinity where the edge is open
 
@@ -2575,6 +2613,145 @@ const mountains = new THREE.Group(); scene.add(mountains);
   mountains.add(new THREE.Mesh(geo, peakMaterial()));
 })();
 
+// Static track geometry, in world metres after any widening. Index short rail
+// spans by cell so even a busy corner only tests the pieces next to the kart.
+const barrierCells = new Map();
+const barrierCell = v => Math.floor(v / 5);
+function addBarrier(x, z, bx, bz, pad, deck = false) {
+  const dx = bx - x, dz = bz - z, len = Math.hypot(dx, dz);
+  const span = { x: (x + bx) / 2, z: (z + bz) / 2, dx: dx / 2, dz: dz / 2,
+    nx: len ? -dz / len : 0, nz: len ? dx / len : 0, pad, deck };
+  // Four metres covers the furthest corner from the centre of every fitted rig.
+  const reach = 4 + pad;
+  for (let i = barrierCell(Math.min(x, bx) - reach); i <= barrierCell(Math.max(x, bx) + reach); i++) {
+    for (let j = barrierCell(Math.min(z, bz) - reach); j <= barrierCell(Math.max(z, bz) + reach); j++) {
+      const key = i * 100003 + j;
+      if (!barrierCells.has(key)) barrierCells.set(key, []);
+      barrierCells.get(key).push(span);
+    }
+  }
+}
+
+function indexBarriers(group, bridge) {
+  barrierCells.clear();
+  group.updateMatrixWorld(true);
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  group.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.userData.gatePost) {
+      o.getWorldPosition(a);
+      addBarrier(a.x, a.z, a.x, a.z, .43);
+      return;
+    }
+    if (!bridge) return;
+    const name = o.parent.name, pos = o.geometry.attributes.position;
+    if (/^(startLights|finish)/.test(name)) {
+      // Only the two feet of the overhead structure obstruct the road.
+      for (const side of [-1, 1]) {
+        const foot = new THREE.Box3();
+        for (let j = 0; j < pos.count; j++) {
+          a.fromBufferAttribute(pos, j).applyMatrix4(o.matrixWorld);
+          if (a.y < H[0] + 1 && a.x * side > 0) foot.expandByPoint(a);
+        }
+        if (!foot.isEmpty()) {
+          foot.getCenter(a);
+          addBarrier(a.x, a.z, a.x, a.z, .25);
+        }
+      }
+      return;
+    }
+    if (/^(pneuWall|[13][BW]?pneu|barrel)/.test(name)) {
+      // The kit's tyre rows are axis aligned. Use the complete stack, including
+      // low and isolated tyres that are absent from the centreline samples.
+      const { min, max } = new THREE.Box3().setFromObject(o);
+      const pad = Math.min(max.x - min.x, max.z - min.z) * .5;
+      addBarrier(min.x + pad, min.z + pad, max.x - pad, max.z - pad, pad);
+      return;
+    }
+    if (!/^(barriers|bridgeBarriers|arrowsLeft)/.test(name)) return;
+    const index = o.geometry.index, seen = new Set();
+    const read = (v, i) => v.fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(o.matrixWorld);
+    // Project the edges of the actual guardrails and chevron boards. Merge
+    // stacked edges on the same line and allow for posts at panel joins.
+    const key = v => Math.round(v.x * 8) * 100003 + Math.round(v.z * 8);
+    for (let j = 0; j < (index ? index.count : pos.count); j += 3) {
+      for (let k = 0; k < 3; k++) {
+        read(a, j + k); read(b, j + (k + 1) % 3);
+        if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 < .04) continue;
+        const u = key(a), v = key(b), id = Math.min(u,v) + '/' + Math.max(u,v);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        addBarrier(a.x, a.z, b.x, b.z, .16, name.startsWith('bridgeBarriers') && Math.min(a.y,b.y) > 3);
+      }
+    }
+  });
+}
+
+const fallbackHull = { halfWidth: 1.25, halfLength: 1.7, offset: 0 };
+// Separating axes of a rectangle and a segment: both kart axes and the
+// rail normal. Taking the deepest contact first keeps adjoining spans smooth.
+function resolveBarriers(c, oldX, oldZ) {
+  const { halfWidth: w, halfLength: l, offset } = c.rig?.hull || fallbackHull;
+  const yaw = c.h + (c.spin > 0 ? c.spinAng : 0) + (c.air && c.trick ? Math.min(1, c.trickT / .42) ** .8 * TAU : 0);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = fz, rz = -fx;
+  const i = c.idx, n = NRM[i], deck = !!WALLS[i];
+  const dx = c.x - oldX, dz = c.z - oldZ;
+  // Include motion from another kart pushing us. Each step is shorter than
+  // the narrowest half-width so the contact normal stays on the entry side.
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .6));
+  let x = oldX + fx * offset, z = oldZ + fz * offset, impact = 0, hitX = 0, hitZ = 0;
+  for (let step = 0; step < steps; step++) {
+    x += dx / steps; z += dz / steps;
+    for (let pass = 0; pass < 6; pass++) {
+      let depth = 0, nx = 0, nz = 0;
+      if (deck || TUNL[i] || TUNR[i]) {
+        const lat = (x - P[i].x) * n.x + (z - P[i].z) * n.z;
+        const reach = l * Math.abs(fx*n.x + fz*n.z) + w * Math.abs(rx*n.x + rz*n.z);
+        const side = lat >= 0 ? 1 : -1;
+        const limit = deck ? HW : (side > 0 ? TUNL[i] : TUNR[i]);
+        if (limit && Math.abs(lat) + reach > limit) {
+          depth = Math.abs(lat) + reach - limit;
+          nx = -side*n.x; nz = -side*n.z;
+        }
+      }
+      const nearby = barrierCells.get(barrierCell(x) * 100003 + barrierCell(z));
+      if (nearby) for (const s of nearby) {
+        if (s.deck && !deck) continue;
+        if (!s.deck && deck && H[i] > 3) continue;
+        const ax = x - s.x, az = z - s.z;
+        const side = ax*rx + az*rz, along = ax*fx + az*fz;
+        const across = w + s.pad + Math.abs(s.dx*rx + s.dz*rz) - Math.abs(side);
+        if (across <= depth) continue;
+        const end = l + s.pad + Math.abs(s.dx*fx + s.dz*fz) - Math.abs(along);
+        if (end <= depth) continue;
+        const d = ax*s.nx + az*s.nz;
+        const normal = s.dx || s.dz ? s.pad + w*Math.abs(rx*s.nx + rz*s.nz)
+          + l*Math.abs(fx*s.nx + fz*s.nz) - Math.abs(d) : Infinity;
+        if (normal <= depth) continue;
+        depth = Math.min(normal, across, end);
+        const sign = (depth === normal ? d : depth === across ? side : along) < 0 ? -1 : 1;
+        nx = sign * (depth === normal ? s.nx : depth === across ? rx : fx);
+        nz = sign * (depth === normal ? s.nz : depth === across ? rz : fz);
+      }
+      if (depth <= 1e-6) break;
+      x += nx * (depth + .001); z += nz * (depth + .001);
+      const speed = -(c.vx * nx + c.vz * nz);
+      if (speed > 0 && !c.net) {
+        c.vx += 1.4 * speed * nx; c.vz += 1.4 * speed * nz;
+        if (speed > impact) { impact = speed; hitX = nx; hitZ = nz; }
+      }
+    }
+  }
+  c.x = x - fx * offset; c.z = z - fz * offset;
+  c.lat = (c.x - P[i].x) * n.x + (c.z - P[i].z) * n.z;
+  if (impact > 4) {
+    c.drifting = false; c.charge = 0; c.hop = Math.max(c.hop, .6);
+    if (c === car) { flash('BONK', .4); play('bonk'); shake = Math.max(shake, clamp(impact / 25, .2, .8)); }
+    else play('bump', c.x, c.z);
+    for (let k = 0; k < (c === car ? 24 : 10); k++)
+      emit(c.x - hitX*w, c.y + .6, c.z - hitZ*w, (Math.random()-.5)*5 + hitX*3, 2 + Math.random()*3, (Math.random()-.5)*5 + hitZ*3);
+  }
+}
 // ---------- Lofi + sled (placeholder model built from primitives) ----------
 function std(color, extra) { return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.9, flatShading: true }, extra || {})); }
 function part(geo, mat, x, y, z, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
@@ -2700,6 +2877,14 @@ function collectRig(root) {
     foot.x = Math.max(foot.x, Math.abs(v.x)); foot.zf = Math.max(foot.zf, v.z); foot.zr = Math.min(foot.zr, v.z);
   }
   rig.foot = foot;
+  // Measure after seating the driver. The origin is not necessarily halfway
+  // between the nose and the rear bumper. Leave room for tyre steering and lean.
+  const box = new THREE.Box3().setFromObject(root);
+  rig.hull = {
+    halfWidth: Math.max(-box.min.x, box.max.x) + .18,
+    halfLength: (box.max.z - box.min.z) * .5 + .13,
+    offset: (box.max.z + box.min.z) * .5
+  };
   return rig;
 }
 // rival karts: same model, paint hue-rotated in the shader (white stripes and grey stay as they are)
@@ -3434,6 +3619,7 @@ function kartCollisions() {
     const dx = B.x - A.x, dz = B.z - A.z, d2 = dx * dx + dz * dz;
     if (d2 >= R * R || d2 === 0 || Math.abs(A.y - B.y) > 2) continue;   // a kart on the bridge can't hit one below it
     const d = Math.sqrt(d2), nx = dx / d, nz = dz / d, push = (R - d) / 2;
+    const ax = A.x, az = A.z, bx = B.x, bz = B.z;
     A.x -= nx * push; A.z -= nz * push; B.x += nx * push; B.z += nz * push;
     const rel = (B.vx - A.vx) * nx + (B.vz - A.vz) * nz;
     if (rel < 0) {
@@ -3442,6 +3628,9 @@ function kartCollisions() {
       if ((A === car || B === car) && -rel > 6) { flash('BUMP', 0.35, true); play('bump'); shake = Math.max(shake, 0.25); }
       else if (-rel > 6) play('bump', A.x, A.z);
     }
+    // A final pack collision must not leave either kart inside a rail.
+    resolveBarriers(A, ax, az);
+    resolveBarriers(B, bx, bz);
   }
 }
 function finishKart(c) {
@@ -3830,6 +4019,7 @@ function physics(c, dt, inp) {
   }
   vf = c.vx * nfx + c.vz * nfz; vl = c.vx * nrx + c.vz * nrz;
 
+  const oldX = c.x, oldZ = c.z;
   c.x += c.vx * dt; c.z += c.vz * dt;
 
   // collisions with trees and rocks
@@ -3852,63 +4042,8 @@ function physics(c, dt, inp) {
     c.x = clamp(c.x, W.x0, W.x1); c.z = clamp(c.z, W.z0, W.z1); c.vx *= 0.3; c.vz *= 0.3;
   }
 
-  // barricades: karts bounce off them (about half the impact speed comes back) from either side;
-  // where the edge is open (no barricade) nothing stops them and they can drive out into the snow
-  {
-    const n = NRM[i], R = 1.15;
-    const lat = (c.x - P[i].x) * n.x + (c.z - P[i].z) * n.z, sgn = lat >= 0 ? 1 : -1;
-    const W = sgn > 0 ? WL[i] : WR[i], before = Math.abs(c.lat);   // c.lat: where the kart was before this step
-    const fromOutside = W > 0 && before >= W && Math.abs(lat) < W + R;   // coming back in from the snow beyond
-    if (fromOutside) {
-      const over = W + R - Math.abs(lat);
-      c.x += n.x * over * sgn; c.z += n.z * over * sgn;
-      const vin = -(c.vx * n.x + c.vz * n.z) * sgn;
-      if (vin > 0) {
-        c.vx += n.x * sgn * vin * 1.5; c.vz += n.z * sgn * vin * 1.5;
-        if (vin > 4) { c.drifting = false; c.charge = 0; if (me) { flash('BONK', 0.4); play('bonk'); shake = Math.max(shake, 0.3); } }
-      }
-      c.lat = (W + R) * sgn;
-    }
-    const lim = W - R;
-    if (!fromOutside && W > 0 && before < W && Math.abs(lat) > lim) {
-      const over = Math.abs(lat) - lim;
-      c.x -= n.x * over * sgn; c.z -= n.z * over * sgn;
-      const vout = (c.vx * n.x + c.vz * n.z) * sgn;   // speed into the barrier
-      if (vout > 0) {
-        c.vx -= n.x * sgn * vout * 1.5; c.vz -= n.z * sgn * vout * 1.5;
-        c.vx *= 0.93; c.vz *= 0.93;
-        if (vout > 4) {
-          c.drifting = false; c.charge = 0; c.hop = Math.max(c.hop, 0.6);
-          if (me) { flash('BONK', 0.4); play('bonk'); shake = Math.max(shake, clamp(vout / 25, 0.2, 0.8)); }
-          else play('bump', c.x, c.z);
-          for (let k = 0; k < (me ? 24 : 10); k++) emit(c.x + n.x * sgn * 1.2, c.y + 0.6, c.z + n.z * sgn * 1.2, (Math.random() - 0.5) * 5 - n.x * sgn * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 5 - n.z * sgn * 3);
-        }
-      }
-      c.lat = lim * sgn;
-    }
-  }
-  // bridge walls: on raised road, keep the kart between the barriers and scrub off the sideways speed
-  if (WALLS[i]) c.lat = (c.x - P[i].x) * NRM[i].x + (c.z - P[i].z) * NRM[i].z;
-  if (WALLS[i] && Math.abs(c.lat) > HW - 1.0) {
-    const n = NRM[i], over = Math.abs(c.lat) - (HW - 1.0), sgn = Math.sign(c.lat);
-    c.x -= n.x * over * sgn; c.z -= n.z * over * sgn;
-    const vn = c.vx * n.x + c.vz * n.z;
-    if (vn * sgn > 0) { c.vx -= n.x * vn * 1.3; c.vz -= n.z * vn * 1.3; c.vx *= 0.9; c.vz *= 0.9; }
-    c.lat = (HW - 1.0) * sgn;
-    if (c.drifting && me && Math.abs(vn) > 6) flash('BONK', 0.4);
-  }
-  // tunnel walls (the road under the bridge): keep the kart inside, scrubbing off the sideways speed
-  if (TUNL[i] || TUNR[i]) {
-    const n = NRM[i], lat = (c.x - P[i].x) * n.x + (c.z - P[i].z) * n.z;
-    const hi = TUNL[i] ? TUNL[i] - 1.1 : Infinity, lo = TUNR[i] ? -(TUNR[i] - 1.1) : -Infinity;
-    if (lat > hi || lat < lo) {
-      const tgt = clamp(lat, lo, hi), over = lat - tgt;
-      c.x -= n.x * over; c.z -= n.z * over;
-      const vn = c.vx * n.x + c.vz * n.z;
-      if (vn * over > 0) { c.vx -= n.x * vn * 1.3; c.vz -= n.z * vn * 1.3; c.vx *= 0.92; c.vz *= 0.92; if (me && Math.abs(vn) > 7) flash('BONK', 0.4); }
-      c.lat = tgt;
-    }
-  }
+  resolveBarriers(c, oldX, oldZ);
+  vf = c.vx * nfx + c.vz * nfz; vl = c.vx * nrx + c.vz * nrz;
   // ride the surface: sample the real ground under the four wheels, sit the kart on them, and tilt it to match
   {
     // On the bridge and its ramps the road is always there: count its centreline height as reachable (a long frame at
@@ -5187,13 +5322,15 @@ function netApply(dt) {
     const u = span > 0 ? Math.min((at - a.ts) / span, 1 + 300 / span) : 1;
     const tx = a.x + (b.x - a.x) * u, ty = a.y + (b.y - a.y) * Math.min(u, 1), tz = a.z + (b.z - a.z) * u;
     const err = Math.hypot(tx - c.x, tz - c.z), k = err > 6 || !j.drawn ? 1 : Math.min(1, dt * 14);
+    const oldX = c.x, oldZ = c.z;
     c.x += (tx - c.x) * k; c.y += (ty - c.y) * k; c.z += (tz - c.z) * k; j.drawn = true;
     c.h = lerpAng(c.h, lerpAng(a.h, b.h, Math.min(u, 1)), k); const v = Math.min(u, 1); c.pitch = a.p + (b.p - a.p) * v; c.roll = a.r + (b.r - a.r) * v;
     c.vf = b.vf; c.vl = b.vl; c.steer = b.st; c.drifting = !!b.d; c.driftDir = b.d || 0; c.charge = b.ch; c.boost = b.b;
     c.air = !!b.a; c.trick = !!b.tk; c.trickT = b.tt; c.spin = b.sp; c.spinAng = a.sa + (b.sa - a.sa) * Math.min(u, 1); c.shield = b.sh;
     c.lap = b.lap; c.progress = b.pr; c.powder = !!b.pw; c.sink = b.sk; c.blind = b.bl;
     c.idx = nearestIdx(c, 80); c.lastIdx = c.idx;
-    c.lat = (c.x - P[c.idx].x) * NRM[c.idx].x + (c.z - P[c.idx].z) * NRM[c.idx].z;
+    // Constrain local prediction, but never sweep a reset across the entire track.
+    resolveBarriers(c, k === 1 ? c.x : oldX, k === 1 ? c.z : oldZ);
     if (b.fin != null && c.finish == null) { c.finish = b.fin; state.order.push(c); if (!$('results').hidden) renderResults(); }
     while (buf.length > 2 && buf[1].ts < at - 500) buf.shift();
   }

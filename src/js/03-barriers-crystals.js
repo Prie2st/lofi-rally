@@ -6,7 +6,11 @@ let WL = [], WR = [];
 function buildWalls(g, def, data) {
   const srcL = (data && data.wallL) || [], srcR = (data && data.wallR) || [];
   WL = []; WR = [];
-  for (let i = 0; i < S; i++) { WL[i] = srcL[i] || 0; WR[i] = srcR[i] || 0; }
+  // Keep the AI, pickup placement and snowball limits in the widened road's units.
+  const scale = def === TRACKS.bridge ? BRIDGE_WIDEN : 1;
+  const widened = d => d ? d + Math.min(d, BRIDGE_STRETCH) * (scale - 1) : 0;
+  for (let i = 0; i < S; i++) { WL[i] = widened(srcL[i]); WR[i] = widened(srcR[i]); }
+  indexBarriers(g, def === TRACKS.bridge);
 }
 const wallAt = (W, i) => W[i] > 0 ? W[i] : Infinity;   // distance to a barricade, Infinity where the edge is open
 

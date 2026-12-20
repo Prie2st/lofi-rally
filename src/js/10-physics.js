@@ -102,6 +102,7 @@ function physics(c, dt, inp) {
   }
   vf = c.vx * nfx + c.vz * nfz; vl = c.vx * nrx + c.vz * nrz;
 
+  const oldX = c.x, oldZ = c.z;
   c.x += c.vx * dt; c.z += c.vz * dt;
 
   // collisions with trees and rocks
@@ -124,63 +125,8 @@ function physics(c, dt, inp) {
     c.x = clamp(c.x, W.x0, W.x1); c.z = clamp(c.z, W.z0, W.z1); c.vx *= 0.3; c.vz *= 0.3;
   }
 
-  // barricades: karts bounce off them (about half the impact speed comes back) from either side;
-  // where the edge is open (no barricade) nothing stops them and they can drive out into the snow
-  {
-    const n = NRM[i], R = 1.15;
-    const lat = (c.x - P[i].x) * n.x + (c.z - P[i].z) * n.z, sgn = lat >= 0 ? 1 : -1;
-    const W = sgn > 0 ? WL[i] : WR[i], before = Math.abs(c.lat);   // c.lat: where the kart was before this step
-    const fromOutside = W > 0 && before >= W && Math.abs(lat) < W + R;   // coming back in from the snow beyond
-    if (fromOutside) {
-      const over = W + R - Math.abs(lat);
-      c.x += n.x * over * sgn; c.z += n.z * over * sgn;
-      const vin = -(c.vx * n.x + c.vz * n.z) * sgn;
-      if (vin > 0) {
-        c.vx += n.x * sgn * vin * 1.5; c.vz += n.z * sgn * vin * 1.5;
-        if (vin > 4) { c.drifting = false; c.charge = 0; if (me) { flash('BONK', 0.4); play('bonk'); shake = Math.max(shake, 0.3); } }
-      }
-      c.lat = (W + R) * sgn;
-    }
-    const lim = W - R;
-    if (!fromOutside && W > 0 && before < W && Math.abs(lat) > lim) {
-      const over = Math.abs(lat) - lim;
-      c.x -= n.x * over * sgn; c.z -= n.z * over * sgn;
-      const vout = (c.vx * n.x + c.vz * n.z) * sgn;   // speed into the barrier
-      if (vout > 0) {
-        c.vx -= n.x * sgn * vout * 1.5; c.vz -= n.z * sgn * vout * 1.5;
-        c.vx *= 0.93; c.vz *= 0.93;
-        if (vout > 4) {
-          c.drifting = false; c.charge = 0; c.hop = Math.max(c.hop, 0.6);
-          if (me) { flash('BONK', 0.4); play('bonk'); shake = Math.max(shake, clamp(vout / 25, 0.2, 0.8)); }
-          else play('bump', c.x, c.z);
-          for (let k = 0; k < (me ? 24 : 10); k++) emit(c.x + n.x * sgn * 1.2, c.y + 0.6, c.z + n.z * sgn * 1.2, (Math.random() - 0.5) * 5 - n.x * sgn * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 5 - n.z * sgn * 3);
-        }
-      }
-      c.lat = lim * sgn;
-    }
-  }
-  // bridge walls: on raised road, keep the kart between the barriers and scrub off the sideways speed
-  if (WALLS[i]) c.lat = (c.x - P[i].x) * NRM[i].x + (c.z - P[i].z) * NRM[i].z;
-  if (WALLS[i] && Math.abs(c.lat) > HW - 1.0) {
-    const n = NRM[i], over = Math.abs(c.lat) - (HW - 1.0), sgn = Math.sign(c.lat);
-    c.x -= n.x * over * sgn; c.z -= n.z * over * sgn;
-    const vn = c.vx * n.x + c.vz * n.z;
-    if (vn * sgn > 0) { c.vx -= n.x * vn * 1.3; c.vz -= n.z * vn * 1.3; c.vx *= 0.9; c.vz *= 0.9; }
-    c.lat = (HW - 1.0) * sgn;
-    if (c.drifting && me && Math.abs(vn) > 6) flash('BONK', 0.4);
-  }
-  // tunnel walls (the road under the bridge): keep the kart inside, scrubbing off the sideways speed
-  if (TUNL[i] || TUNR[i]) {
-    const n = NRM[i], lat = (c.x - P[i].x) * n.x + (c.z - P[i].z) * n.z;
-    const hi = TUNL[i] ? TUNL[i] - 1.1 : Infinity, lo = TUNR[i] ? -(TUNR[i] - 1.1) : -Infinity;
-    if (lat > hi || lat < lo) {
-      const tgt = clamp(lat, lo, hi), over = lat - tgt;
-      c.x -= n.x * over; c.z -= n.z * over;
-      const vn = c.vx * n.x + c.vz * n.z;
-      if (vn * over > 0) { c.vx -= n.x * vn * 1.3; c.vz -= n.z * vn * 1.3; c.vx *= 0.92; c.vz *= 0.92; if (me && Math.abs(vn) > 7) flash('BONK', 0.4); }
-      c.lat = tgt;
-    }
-  }
+  resolveBarriers(c, oldX, oldZ);
+  vf = c.vx * nfx + c.vz * nfz; vl = c.vx * nrx + c.vz * nrz;
   // ride the surface: sample the real ground under the four wheels, sit the kart on them, and tilt it to match
   {
     // On the bridge and its ramps the road is always there: count its centreline height as reachable (a long frame at

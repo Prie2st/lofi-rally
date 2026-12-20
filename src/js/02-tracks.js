@@ -230,14 +230,18 @@ function trackBounds() {
   return { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 };
 }
 
+// Clearance is measured from the driving surface to the bottom of the sign.
+const GATE_CLEARANCE = 6.5;
 function buildGate(g, hw) {
   const p = P[0], n = NRM[0], t = T[0], y = H[0];
   const line = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, 2), new THREE.MeshStandardMaterial({ map: checkTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4 }));
   line.rotation.x = -Math.PI / 2; line.rotation.z = Math.atan2(t.x, t.z);
   line.position.set(p.x, y + 0.07, p.z); g.add(line);
   for (const s of [1, -1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 7, 0.6), wood);
-    post.position.set(p.x + n.x * (hw + 1) * s, y + 3.5, p.z + n.z * (hw + 1) * s);
+    const height = GATE_CLEARANCE + 1.6;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, height, 0.6), wood);
+    post.position.set(p.x + n.x * (hw + 1) * s, y + height / 2, p.z + n.z * (hw + 1) * s);
+    post.userData.gatePost = true;
     post.castShadow = true; g.add(post);
   }
   const bc = document.createElement('canvas'); bc.width = 2048; bc.height = 256;
@@ -260,7 +264,7 @@ function buildGate(g, hw) {
   if (document.fonts) document.fonts.load('64px Bungee').then(draw).catch(() => {});
   const bMat = new THREE.MeshStandardMaterial({ map: banner, roughness: 0.7 });
   const b = new THREE.Mesh(new THREE.BoxGeometry((hw + 1) * 2 + 0.6, 1.6, 0.3), [wood, wood, wood, wood, bMat, bMat]);
-  b.position.set(p.x, y + 6.4, p.z); b.rotation.y = Math.atan2(t.x, t.z);
+  b.position.set(p.x, y + GATE_CLEARANCE + .8, p.z); b.rotation.y = Math.atan2(t.x, t.z);
   b.castShadow = true; g.add(b);
 }
 
@@ -329,17 +333,21 @@ function addRaceDecor(group,id) {
     if (i && (meters < (id === 'circuit' ? 34 : 24) || WALLS[i])) continue;
     meters = 0;
     const point = (l,y,s=0)=>[P[i].x+NRM[i].x*l+T[i].x*s,H[i]+y,P[i].z+NRM[i].z*l+T[i].z*s];
+    // Keep transverse strings off jump approaches, landings and both levels of the crossover.
+    const span = interval % 8 === 0 && !(id === 'bridge' && !i) && !TUNL[i] && !TUNR[i]
+      && !RAMPS.some(r => P[r.i].distanceToSquared(P[i]) < 80 * 80);
+    const height = span ? GATE_CLEARANCE + (i ? 2.1 : 3.7) : interval%4===0 ? 5.8 : 2.8;
+    const width = hw + (i ? 1.25 : 2.4);
     for (const side of [-1,1]) {
-      const offset = (hw + (i ? 1.25 : 2.4)) * side, col = colors[(interval + (side>0?0:2))%4];
+      const offset = width * side, col = colors[(interval + (side>0?0:2))%4];
       const v = (x,h,layer=0)=>point(offset+side*x,h,-layer);
-      const height = i===0 ? 8.6 : (interval%4===0 ? 5.8 : 2.8);
       quad(v(-.065,-.8),v(.065,-.8),v(.065,height),v(-.065,height),0x12294b);
       quad(v(.064,height*.34),v(.86,height*.34+.32),v(1.12,height-.2),v(.064,height),col);
       quad(v(.064,height*.47,.025),v(.89,height*.47+.32,.025),v(.92,height*.47+.58,.025),v(.064,height*.47+.26,.025),0xffffff);
     }
-    if (interval % 8===0 && !(id==='bridge' && !i)) {
-      const width = hw+1.25, count = Math.round(2*width/1.05);
-      const loc = (t,down=0)=>point((2*t-1)*width,(i?5.8:8.6)-.8*Math.sin(t*Math.PI)-down);
+    if (span) {
+      const count = Math.round(2*width/1.05);
+      const loc = (t,down=0)=>point((2*t-1)*width,height-.8*Math.sin(t*Math.PI)-down);
       for(let j=0;j<count;j++){
         const a=j/count,b=(j+1)/count;
         quad(loc(a),loc(b),loc(b,.05),loc(a,.05),0x162c46);
@@ -652,6 +660,9 @@ function loadLowpoly() {
 // Each piece follows its own stretch of road (picked by its centre and its top height), so the bridge and the road
 // passing under it are widened separately and nothing tears.
 const BRIDGE_WIDEN = 1.5, BRIDGE_STRETCH = 7.5;   // stretch up to 7.5 m out (road, kerbs, barrier), shift beyond that
+// These three end pieces point into the racing line at the bend before the
+// bridge. Continue the adjacent tyre row instead, preserving each prop's size.
+const BRIDGE_ROW_END = { barrelY001_81: -75.2, '3pneu001_72': -74.4, barrelRed001_84: -73.4 };
 function widenKit(root, k) {
   root.updateMatrixWorld(true);
   const v = new THREE.Vector3(), c = new THREE.Vector3(), inv = new THREE.Matrix4(), seen = new Set();
@@ -669,9 +680,29 @@ function widenKit(root, k) {
     const top = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).max.y;   // a piece belongs to the road at its top: the bridge to the upper road
     o.geometry.boundingBox.getCenter(c).applyMatrix4(o.matrixWorld);
     const a = anchorOf(c.x, top, c.z);
+    const rowX = BRIDGE_ROW_END[o.parent.name];
     inv.copy(o.matrixWorld).invert();
+    // This kit has TWO separate overhead meshes. Each contains the uprights
+    // as well as the sign or lamps. Extend the posts, keeping their feet fixed
+    // and translating the entire upper assembly without stretching its artwork.
+    const gantry = /^(startLights|finish)/.test(o.parent.name);
+    let lift = 0;
+    if (gantry) {
+      let bottom = Infinity;
+      for (let n = 0; n < pos.count; n++) {
+        v.fromBufferAttribute(pos, n).applyMatrix4(o.matrixWorld);
+        if (v.y > H[0] + 1) bottom = Math.min(bottom, v.y);
+      }
+      lift = Math.max(0, H[0] + GATE_CLEARANCE - bottom);
+    }
     for (let n = 0; n < pos.count; n++) {
       v.fromBufferAttribute(pos, n).applyMatrix4(o.matrixWorld);
+      if (gantry && v.y > H[0] + 1) v.y += lift;
+      if (rowX != null) {
+        v.x += rowX - c.x; v.z += -49.15 - c.z;
+        v.applyMatrix4(inv); pos.setXYZ(n, v.x, v.y, v.z);
+        continue;
+      }
       let best = Infinity, bi = a;
       for (let off = -90; off <= 90; off++) { const i = (a + off + S) % S, dx = v.x - P[i].x, dz = v.z - P[i].z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
       const lat = (v.x - P[bi].x) * NRM[bi].x + (v.z - P[bi].z) * NRM[bi].z;
@@ -686,7 +717,8 @@ function widenKit(root, k) {
 // limits out over a few metres before and after it so karts on the outside are funnelled in rather than stopped dead.
 function findTunnels(root) {
   root.updateMatrixWorld(true);
-  const ms = []; root.traverse(m => { if (m.isMesh) ms.push(m); });
+  // Only the solid deck has tunnel walls. A sign above the road is not a tunnel.
+  const ms = []; root.traverse(m => { if (m.isMesh && /^bridge\d/.test(m.parent.name)) ms.push(m); });
   const rc = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), hit = [];
   for (let i = 0; i < S; i++) {
     if (WALLS[i]) continue;
@@ -721,7 +753,9 @@ function buildLowpoly(g, data, gltf) {
       m.map.minFilter = THREE.LinearMipmapLinearFilter;
       m.map.generateMipmaps = true; m.map.anisotropy = MAX_ANISO; m.map.needsUpdate = true;
     }
-    o.castShadow = true; o.receiveShadow = true; o.userData.surface = true;
+    o.castShadow = true; o.receiveShadow = true;
+    // Tyre stacks, rail caps and lights must never become wheel contact surfaces.
+    o.userData.surface = /^(straight|\d+Turn|bridge\d|start\d|FinishStart)/.test(o.parent.name);
   });
   g.add(gltf.scene);
   findTunnels(gltf.scene);

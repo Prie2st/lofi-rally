@@ -181,13 +181,15 @@ function netApply(dt) {
     const u = span > 0 ? Math.min((at - a.ts) / span, 1 + 300 / span) : 1;
     const tx = a.x + (b.x - a.x) * u, ty = a.y + (b.y - a.y) * Math.min(u, 1), tz = a.z + (b.z - a.z) * u;
     const err = Math.hypot(tx - c.x, tz - c.z), k = err > 6 || !j.drawn ? 1 : Math.min(1, dt * 14);
+    const oldX = c.x, oldZ = c.z;
     c.x += (tx - c.x) * k; c.y += (ty - c.y) * k; c.z += (tz - c.z) * k; j.drawn = true;
     c.h = lerpAng(c.h, lerpAng(a.h, b.h, Math.min(u, 1)), k); const v = Math.min(u, 1); c.pitch = a.p + (b.p - a.p) * v; c.roll = a.r + (b.r - a.r) * v;
     c.vf = b.vf; c.vl = b.vl; c.steer = b.st; c.drifting = !!b.d; c.driftDir = b.d || 0; c.charge = b.ch; c.boost = b.b;
     c.air = !!b.a; c.trick = !!b.tk; c.trickT = b.tt; c.spin = b.sp; c.spinAng = a.sa + (b.sa - a.sa) * Math.min(u, 1); c.shield = b.sh;
     c.lap = b.lap; c.progress = b.pr; c.powder = !!b.pw; c.sink = b.sk; c.blind = b.bl;
     c.idx = nearestIdx(c, 80); c.lastIdx = c.idx;
-    c.lat = (c.x - P[c.idx].x) * NRM[c.idx].x + (c.z - P[c.idx].z) * NRM[c.idx].z;
+    // Constrain local prediction, but never sweep a reset across the entire track.
+    resolveBarriers(c, k === 1 ? c.x : oldX, k === 1 ? c.z : oldZ);
     if (b.fin != null && c.finish == null) { c.finish = b.fin; state.order.push(c); if (!$('results').hidden) renderResults(); }
     while (buf.length > 2 && buf[1].ts < at - 500) buf.shift();
   }
