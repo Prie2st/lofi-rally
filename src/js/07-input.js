@@ -42,28 +42,65 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-// slide-to-steer: the first touch on the left half sets the centre; sliding ±70 px is full lock
-const steerPad = { id: null, x0: 0, v: 0 };
+// Keep the original thumb as the centre until it lifts. A second finger can
+// operate other controls without moving the centre or stealing steering.
+const steerPad = { id: null, x0: 0, target: 0, v: 0, travel: 0, range: 70 };
+const steerZone = document.getElementById('steerZone'), steerKnob = document.getElementById('steerKnob');
+function resetSteering() {
+  steerPad.id = null;
+  steerPad.target = steerPad.v = 0;
+  steerKnob.style.removeProperty('--steer-x');
+  steerZone.classList.remove('on');
+}
+function resetControls() {
+  resetSteering();
+  for (const k in keys) keys[k] = false;
+  for (const k in touch) touch[k] = false;
+  document.querySelectorAll('#touch button.on').forEach(b => b.classList.remove('on'));
+}
+addEventListener('blur', resetControls);
+function thumbSteer(dx, range) {
+  // Ignore resting thumb movement, then ease into fine course corrections.
+  const dead = 6;
+  const t = clamp((Math.abs(dx) - dead) / (range - dead), 0, 1);
+  return t ? Math.sign(dx) * t * (.55 + .45 * t) : 0;
+}
+function sampleSteering(dt) {
+  const pad = steerPad;
+  if (pad.v === pad.target) return pad.v;
+  // Smooth the onset over ~30 ms at any frame rate. Unwind faster and
+  // never keep steering in the old direction after a countersteer.
+  if (pad.v * pad.target < 0) pad.v = 0;
+  const tau = Math.abs(pad.target) < Math.abs(pad.v) ? .014 : .03;
+  pad.v += (pad.target - pad.v) * (1 - Math.exp(-dt / tau));
+  if (Math.abs(pad.target - pad.v) < .002) pad.v = pad.target;
+  return pad.v;
+}
 {
-  const zone = document.getElementById('steerZone'), knob = document.getElementById('steerKnob');   // ($ isn't defined yet here)
-  const move = e => {
-    if (e.pointerId !== steerPad.id) return;
-    steerPad.v = clamp((e.clientX - steerPad.x0) / (70 / (settings.sens || 1)), -1, 1);
-    const travel = Math.max(1, (knob.parentElement.clientWidth - knob.offsetWidth) / 2 - 5);
-    knob.style.transform = `translateX(${steerPad.v * travel}px)`;
-  };
-  const end = e => {
-    if (e.pointerId !== steerPad.id) return;
-    steerPad.id = null; steerPad.v = 0; knob.style.transform = ''; zone.classList.remove('on');
-  };
-  zone.addEventListener('pointerdown', e => {
-    e.preventDefault(); initAudio();
-    steerPad.id = e.pointerId; steerPad.x0 = e.clientX; steerPad.v = 0; zone.classList.add('on');
-    try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+  steerZone.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (steerPad.id !== null || rotationBlocked()) return;
+    initAudio();
+    steerPad.id = e.pointerId;
+    steerPad.x0 = e.clientX;
+    const width = steerKnob.parentElement.clientWidth;
+    steerPad.travel = (width - steerKnob.offsetWidth) / 2 - 4;
+    steerPad.range = clamp(width * .41, 58, 82) / clamp(settings.sens || 1, .5, 1.7);
+    steerZone.classList.add('on');
+    try { steerZone.setPointerCapture(e.pointerId); } catch (err) {}
   });
-  zone.addEventListener('pointermove', move);
-  zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+  steerZone.addEventListener('pointermove', e => {
+    if (e.pointerId !== steerPad.id) return;
+    const target = thumbSteer(e.clientX - steerPad.x0, steerPad.range);
+    if (target === steerPad.target) return;
+    steerPad.target = target;
+    if (!target) steerPad.v = 0;
+    steerKnob.style.setProperty('--steer-x', (target * steerPad.travel) + 'px');
+  });
+  const end = e => {
+    if (e.pointerId === steerPad.id) resetSteering();
+  };
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) steerZone.addEventListener(event, end);
 }
 document.querySelectorAll('#touch button').forEach(b => {
   const k = b.dataset.k;
@@ -76,7 +113,7 @@ document.querySelectorAll('#touch button').forEach(b => {
   b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
   b.addEventListener('contextmenu', e => e.preventDefault());
 });
-function readInput() {
+function readInput(dt) {
   if (rotationBlocked()) return { throttle: 0, brake: 0, steer: 0, drift: false };
   const left = keys.KeyA || keys.ArrowLeft || touch.left, right = keys.KeyD || keys.ArrowRight || touch.right;
   const keySteer = (right ? 1 : 0) - (left ? 1 : 0);
@@ -84,7 +121,7 @@ function readInput() {
     // on touch screens the gas is automatic (hold BRAKE to slow down or reverse)
     throttle: (keys.KeyW || keys.ArrowUp || touch.gas || (TOUCH && settings.autoGas && !touch.brake)) ? 1 : 0,
     brake: (keys.KeyS || keys.ArrowDown || touch.brake) ? 1 : 0,
-    steer: keySteer || steerPad.v,
+    steer: keySteer || sampleSteering(dt),
     drift: !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || touch.drift),
   };
 }

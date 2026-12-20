@@ -98,7 +98,7 @@ body.touch.racing #touch{display:block;}
 .steerHint{position:absolute;left:calc(22px + var(--safe-l));bottom:calc(22px + var(--safe-b));width:190px;height:64px;border-radius:32px;background:rgba(12,30,48,.38);border:2px solid rgba(255,255,255,.22);display:grid;place-items:center;transition:opacity .2s;}
 .steerHint::before,.steerHint::after{content:"‹";position:absolute;top:50%;transform:translateY(-52%);font-size:30px;color:rgba(255,255,255,.4);left:16px;}
 .steerHint::after{content:"›";left:auto;right:16px;}
-.steerKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(242,247,251,.92);box-shadow:0 3px 10px rgba(8,20,32,.35);transition:transform .06s;}
+.steerKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(calc(-50% + var(--steer-x,0px)),-50%);border-radius:50%;background:rgba(242,247,251,.92);box-shadow:0 3px 10px rgba(8,20,32,.35);}
 .steerZone.on .steerHint{background:rgba(124,196,232,.28);border-color:rgba(124,196,232,.6);}
 .tBtns{position:absolute;right:calc(18px + var(--safe-r));bottom:calc(18px + var(--safe-b));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:12px;pointer-events:auto;align-items:end;}
 #touch button{border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(12,30,48,.55);color:var(--snow);font-weight:800;font-size:13px;letter-spacing:.04em;touch-action:none;-webkit-user-select:none;user-select:none;display:grid;place-items:center;padding:0;}
@@ -670,7 +670,7 @@ body.touch #muteBtn{display:none;}                                              
   body.lefty.touch .tLook{right:auto;left:calc(12px + 74px + 8px + 52px + 10px + var(--safe-l));}
   body.touch .steerHint{width:150px;height:52px;left:calc(12px + var(--safe-l));bottom:calc(12px + var(--safe-b));}
   body.lefty.touch .steerHint{left:auto;right:calc(12px + var(--safe-r));}
-  body.touch .steerKnob{width:42px;height:42px;margin:-21px 0 0 -21px;}
+  body.touch .steerKnob{width:42px;height:42px;}
   body.touch #dash{transform:translateX(-50%) scale(.42);bottom:calc(2px + var(--safe-b));}
   body.touch #tutor{top:calc(52px + var(--safe-t));width:min(360px,46vw);padding:5px 10px;gap:2px 8px;}
   body.touch #tutor b{font-size:12px;}
@@ -983,7 +983,7 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
   body.touch .tDrift{width:clamp(68px,19vw,92px);height:clamp(68px,19vw,92px);font-size:13px !important;}
   body.touch .steerHint{width:min(36vw,190px);height:55px;left:calc(12px + var(--safe-l));bottom:calc(60px + var(--safe-b));}
   body.lefty.touch .steerHint{left:auto;right:calc(12px + var(--safe-r));}
-  body.touch .steerKnob{width:42px;height:42px;margin:-21px 0 0 -21px;}
+  body.touch .steerKnob{width:42px;height:42px;}
   body.touch .tLook{left:calc(16px + var(--safe-l));right:auto;bottom:calc(136px + var(--safe-b));}
   body.lefty.touch .tLook{left:auto;right:calc(16px + var(--safe-r));}
   body.touch #emotes{left:calc(10px + var(--safe-l));right:auto;top:calc(76px + var(--safe-t));gap:5px;flex-direction:row;}

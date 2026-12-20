@@ -145,7 +145,7 @@ async function shareResult() {
   window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url), '_blank', 'noopener');
 }
 $('shareBtn').addEventListener('click', shareResult);
-function showResults() { renderResults(); $('results').hidden = false; document.body.classList.remove('racing'); for (const k in touch) touch[k] = false; $('again').focus(); }
+function showResults() { renderResults(); $('results').hidden = false; document.body.classList.remove('racing'); resetControls(); $('again').focus(); }
 $('menuBtn').addEventListener('click', () => {
   const toHome = settings.mode === 'cup' || !!net.room || !!state.daily;
   clearDaily();
@@ -391,7 +391,7 @@ function frame(now) {
   if (net.racing) netApply(realDt);   // other players' karts (and the host's rivals) from their latest states
   const steps = 2, h = dt / steps;
   for (let s = 0; s < steps; s++) {
-    for (const c of karts) if (!c.out && !c.net) physics(c, h, !racing ? noInput : c.ai ? aiInput(c, h) : readInput());
+    for (const c of karts) if (!c.out && !c.net) physics(c, h, !racing ? noInput : c.ai ? aiInput(c, h) : readInput(h));
     kartCollisions();
   }
   if (net.racing) netTick(realDt);

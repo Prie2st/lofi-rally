@@ -8,12 +8,7 @@ if (TOUCH) {
   const resetOnRotate = () => {
     if (!rotationBlocked()) return;
     document.activeElement?.blur?.();
-    for (const k in keys) keys[k] = false;
-    for (const k in touch) touch[k] = false;
-    steerPad.id = null; steerPad.v = 0;
-    $('steerKnob').style.transform = '';
-    $('steerZone').classList.remove('on');
-    document.querySelectorAll('#touch button.on').forEach(b => b.classList.remove('on'));
+    resetControls();
     if (!net.racing && $('pauseMenu').hidden && $('results').hidden) togglePause(true);
   };
   if (portraitScreen.addEventListener) portraitScreen.addEventListener('change', resetOnRotate);
@@ -34,7 +29,7 @@ function togglePause(force) {
     $('pQuit').textContent = online ? 'Leave race' : 'Quit to menu';
     $('pauseMenu').hidden = false;
     if (state.paused && audio.ctx) audio.ctx.suspend();
-    for (const k in touch) touch[k] = false; for (const k in keys) keys[k] = false;
+    resetControls();
     $('pResume').focus({ preventScroll: true });
   } else {
     $('pauseMenu').hidden = true; state.paused = false;
@@ -52,6 +47,7 @@ $('pQuit').addEventListener('click', () => {
   cup = null; state.mode = 'menu'; clearDaily(); showMenu('home'); gridUp(); camInit = false;
 });
 document.addEventListener('visibilitychange', () => {   // switching apps or taking a call pauses the race
+  if (document.hidden) resetControls();
   if (document.hidden && (state.mode === 'race' || state.mode === 'count') && !net.racing && $('pauseMenu').hidden && $('results').hidden) togglePause(true);
 });
 
