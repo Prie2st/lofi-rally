@@ -1080,6 +1080,45 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
   #landscapeNotice h1{margin:24px 0 10px;font:400 clamp(25px,7.8vw,42px)/1.18 var(--font-display);text-shadow:var(--stroke2),0 5px 0 var(--navy);}
   #landscapeNotice p{max-width:28ch;margin:0;font-size:clamp(16px,4.4vw,20px);font-weight:700;line-height:1.45;}
 }
+/* The campaign stays in the garage and on the track, outside the race HUD. */
+#menu #openFoundation {
+  position:fixed;left:var(--edge);top:calc(var(--safe-t) + var(--nav) + 6vh);
+  display:flex;align-items:center;gap:.55em;min-height:44px;padding:.5em 1em .5em .65em;
+  color:white;text-align:left;text-transform:uppercase;border:2px solid #5ad6ff;
+  border-radius:1em;background:linear-gradient(#166bce,#082e74);box-shadow:0 .3em 0 #05214a;
+  font:900 italic clamp(10px,1.38vw,20px)/1.1 var(--chunk);
+}
+#openFoundation svg{width:2.1em;filter:drop-shadow(0 2px #081f53);}
+#openFoundation b{display:block;color:#ffe13b;}
+#menu #openFoundation:active{transform:translateY(2px);}
+#foundation {
+  position:fixed;inset:0;margin:auto;padding:0;width:min(82vw,144vh,690px);
+  max-height:calc(94vh - var(--safe-b) - var(--safe-t));text-align:left;color:white;
+  background:#092951;border:3px solid #68d3ff;border-radius:clamp(13px,2vw,26px);
+  box-shadow:0 0 0 3px #031738,0 20px 60px #00132e88;overflow:auto;
+}
+#foundation::backdrop{background:#00102dbd;}
+#foundation form{position:absolute;right:6px;top:6px;z-index:2;}
+#foundation button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:2px solid white;color:white;background:#062660;font:900 28px/1 Arial;}
+#foundation .waterPoster{
+  position:relative;overflow:hidden;background:linear-gradient(150deg,#148ffe,#002b9d 68%);
+  padding:.48em .6em 1em;font:italic 900 min(5.8vw,10vh,49px)/1 var(--chunk);
+  text-transform:uppercase;text-shadow:0 .075em #061a49;
+}
+#foundation small{display:block;font:800 .36em/1.15 var(--font-ui);letter-spacing:.09em;margin:0 0 .55em;}
+#foundation h2{font:inherit;letter-spacing:-.025em;text-shadow:inherit;color:white;margin:0;padding:0;}
+#foundation strong{display:block;color:#ffe01c;}
+#foundation .faceArt{--pos:0%;position:absolute;width:29%;right:6%;top:9%;transform:rotate(8deg);}
+#foundation .waterPoster svg{position:absolute;bottom:-1px;left:0;width:100%;height:22%;}
+#foundation .waterInfo{padding:0 6% min(4vh,25px);text-align:center;}
+#foundation p{font:600 clamp(13px,min(2.1vw,4vh),19px)/1.35 var(--font-ui);margin:.35em auto .9em;max-width:48ch;text-wrap:balance;}
+#foundation a {
+  display:inline-flex;align-items:center;gap:.6em;padding:.65em 1.2em;min-height:44px;box-sizing:border-box;
+  font:900 italic clamp(13px,1.9vw,19px)/1 var(--chunk);text-decoration:none;color:#0a2448;
+  border-radius:1.3em;border:2px solid #fff2a8;box-shadow:0 4px #b95805;background:var(--sunny);
+}
+#foundation a:focus-visible{outline:3px solid white;outline-offset:4px;}
+#foundation a span{font:900 1.25em/1 Arial;}
 </style>
 <link rel="stylesheet" href="alpine.css">
 
@@ -1263,10 +1302,31 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
   <canvas id="kartView" aria-label="Garage preview. Drag to rotate."></canvas>
   <span id="kartLoading" hidden>Loading…</span>
   <section class="screen" id="scrHome" aria-labelledby="homeTitle">
+    <button type="button" id="openFoundation" aria-haspopup="dialog">
+      <svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#39e5ff" stroke="#fff" stroke-width="2.4" d="M20 2C17 9 3 19 3 30a17 17 0 0 0 34 0C37 19 23 9 20 2Z"/><path fill="#064aa5" d="M20 38 11 29c-5-6 4-13 9-7 5-6 14 1 9 7Z"/></svg>
+      <span>Lofi <b>Foundation</b></span>
+    </button>
     <button class="changePick" id="pickRide"><i class="rideArt"></i><span><small>Change kart</small><b></b></span></button>
     <button id="goOffline" class="launch"><svg><use href="#flag"/></svg>Play<svg><use href="#flag"/></svg></button>
     <button class="changePick" id="pickRider"><span><small>Change driver</small><b></b></span><i class="faceArt"></i></button>
   </section>
+  <dialog id="foundation" aria-labelledby="waterTitle" aria-describedby="waterCopy">
+    <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+    <div class="waterPoster">
+      <small>Lofi Foundation</small>
+      <h2 id="waterTitle">Race for <strong>clean water</strong></h2>
+      <i class="faceArt" aria-hidden="true"></i>
+      <svg viewBox="0 0 640 50" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#19edff" d="M0 20Q75 -5 160 17T320 17T480 17T640 17V50H0Z"/>
+        <path fill="#0a83de" d="M0 30Q75 5 160 27T320 27T480 27T640 27V50H0Z"/>
+        <path fill="#092951" d="M0 40Q75 15 160 37T320 37T480 37T640 37V50H0Z"/>
+      </svg>
+    </div>
+    <div class="waterInfo">
+      <p id="waterCopy">The Lofi Foundation helps communities access clean water and protects local water sources.</p>
+      <a href="https://www.lofifoundation.com/about" target="_blank" rel="noopener noreferrer">Visit Lofi Foundation <span aria-hidden="true">↗</span></a>
+    </div>
+  </dialog>
   <section class="screen" id="scrDaily" hidden>
     <h2>Daily challenge</h2><div class="dailyCard" id="dailyCard"></div>
   </section>
@@ -1669,6 +1729,141 @@ const trailTex = canvasTex(1024, 2048, (g, w, h) => {
   }
 }, 1, 1);
 
+// One set of shared sign textures, including when the player switches tracks.
+const raceSigns = {};
+const lofiFace = new Image();
+lofiFace.src = 'driver-faces.png';
+function signMaterial(kind) {
+  if (raceSigns[kind]) return raceSigns[kind];
+  const canvas = document.createElement('canvas');
+  const [w,h] = { gate:[2048,256], water:[1024,448], waterLeft:[1024,448], rail:[512,160] }[kind];
+  canvas.width = w; canvas.height = h;
+  const map = new THREE.CanvasTexture(canvas);
+  map.encoding = THREE.sRGBEncoding; map.anisotropy = MAX_ANISO;
+  const c = canvas.getContext('2d');
+  // Fit the same lettering on devices that have to use the offline font.
+  function label(text,x,y,width,height,ink) {
+    c.save();
+    c.font = '900 120px "Rubik", "Arial Black", Arial, sans-serif';
+    const m = c.measureText(text);
+    c.translate(x,y);
+    c.transform(1,0,-.17,1,0,0);
+    c.scale(width/m.width,height/(m.actualBoundingBoxAscent || 86));
+    c.fillStyle = '#061c52'; c.fillText(text,0,6);
+    c.fillStyle = ink; c.fillText(text,0,0);
+    c.restore();
+  }
+  function face(x,y,size) {
+    if (lofiFace.naturalWidth) c.drawImage(lofiFace,0,0,lofiFace.naturalWidth/5,lofiFace.naturalHeight,x,y,size,size);
+  }
+  function paint() {
+    const blue = c.createLinearGradient(0,0,0,h);
+    blue.addColorStop(0,'#117ef2'); blue.addColorStop(1,'#042589');
+    c.fillStyle = blue; c.fillRect(0,0,w,h);
+    if (kind === 'gate') {
+      c.fillStyle = '#00efff'; c.fillRect(0,h-16,w,16);
+      for (const x of [828,850]) {
+        c.fillStyle = x === 828 ? '#00efff' : '#071c41';
+        c.beginPath(); c.moveTo(x,0); c.lineTo(w,0); c.lineTo(w,h-16); c.lineTo(x-100,h-16); c.fill();
+      }
+      for (const edge of [0,w-180]) for (let i=0;i<3;i++) for(let j=0;j<4;j++) {
+        c.fillStyle = (i+j)%2 ? '#fff' : '#091c39';
+        c.fillRect(edge+i*60,j*60,60,60);
+      }
+      face(196,1,238);
+      label('LOFI',441,174,262,106,'white');
+      label('YETI',890,186,370,133,'white');
+      label('SLIDE',1310,186,455,133,'#ffda17');
+    } else if (kind === 'water' || kind === 'waterLeft') {
+      for (const [y,ink] of [[387,'#02e4fc'],[412,'#017dec'],[435,'#013aab']]) {
+        c.fillStyle = ink; c.beginPath(); c.moveTo(0,y);
+        c.bezierCurveTo(170,y-92,275,y+90,485,y); c.bezierCurveTo(675,y-79,806,y+73,w,y-44);
+        c.lineTo(w,h); c.lineTo(0,h); c.fill();
+      }
+      // Keep text on the edge nearest the road as the board leaves the view.
+      const left = kind === 'waterLeft', offset = left ? 350 : 0;
+      face(left ? -9 : 635,7,407);
+      label('RACE FOR',offset+59,126,393,76,'white');
+      label('CLEAN WATER',offset+33,237,594,94,'#ffe21b');
+      label('LOFI FOUNDATION',offset+36,319,539,57,'white');
+    } else {
+      c.fillStyle = 'white'; c.beginPath(); c.moveTo(89,15);
+      c.bezierCurveTo(67,51,34,78,40,106); c.bezierCurveTo(52,168,141,150,137,99);
+      c.quadraticCurveTo(136,76,89,15); c.fill();
+      c.fillStyle='#0646b6'; c.beginPath(); c.arc(73,101,14,0,TAU); c.fill();
+      label('LOFI',164,127,286,92,'white');
+    }
+    if (kind !== 'rail') {
+      // A little wind-blown snow over the upper lip, clear of the lettering.
+      c.fillStyle = '#effaff'; c.beginPath(); c.moveTo(0,0);
+      for(let x=0;x<=w;x+=8) c.lineTo(x,9+4*Math.sin(x*.026)+2*Math.cos(x*.061));
+      c.lineTo(w,0); c.fill();
+    }
+    map.needsUpdate = true;
+  }
+  paint();
+  if (!lofiFace.complete) lofiFace.addEventListener('load',paint,{once:true});
+  document.fonts?.load('800 120px Rubik').then(paint).catch(()=>{});
+  return raceSigns[kind] = new THREE.MeshBasicMaterial({map});
+}
+
+// Hand-picked centreline samples and side of the road, clear of trees,
+// jumps, shortcuts, junctions and the two levels of the bridge.
+const waterSites = {
+  snow: [[148,-1],[713,1]],
+  bridge: [[150,1],[453,1],[682,-1]],
+  circuit: [[470,1],[1726,-1],[2728,1]]
+};
+function addRaceSigns(group,id) {
+  const {quad,finish} = triangleBatch();
+  function panel(kind,width,height,x,y,z,yaw) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width,height),signMaterial(kind));
+    mesh.name = 'Lofi ' + kind;
+    mesh.rotation.y = yaw; mesh.position.set(x,y,z); group.add(mesh);
+  }
+  // Start lights and the finish checker in the kit have different widths.
+  // Face the incoming drivers, leaving posts and the full opening untouched.
+  if (id === 'bridge') {
+    for (const [x,z,width] of [[.17,4.29,14.7],[-.31,-26.73,14.65]]) {
+      const y = H[0]+GATE_CLEARANCE;
+      panel('gate',width,1.65,x,y+.825,z,0);
+      const a=x-width/2, b=x+width/2;
+      quad([a,y,z],[a,y,z-.7],[b,y,z-.7],[b,y,z],0x102443);
+      quad([a,y,z-.7],[a,y+1.65,z-.7],[b,y+1.65,z-.7],[b,y,z-.7],0x102443);
+      quad([a,y+1.65,z],[b,y+1.65,z],[b,y+1.65,z-.7],[a,y+1.65,z-.7],0xf1fbff);
+    }
+    // The fence on the start straight is slightly skewed after widening.
+    for (const [x,z,side] of [[-7.14,-5,1],[-7.46,-17,1],[7.07,-11,-1],[6.83,-22,-1]]) {
+      panel('rail',4.4,1.27,x,1.07,z,side*Math.PI/2-.024);
+    }
+  }
+  const width = 11, height = 4.8;
+  for (const [i,side] of waterSites[id]) {
+    const p = P[i].clone().addScaledVector(NRM[i],side*(HW+8));
+    const front = P[i-26].clone().sub(p).normalize();
+    const right = new THREE.Vector3(front.z,0,-front.x);
+    const at = (dx,y,dz) => [p.x+right.x*dx+front.x*dz,y,p.z+right.z*dx+front.z*dz];
+    // Batch the frame, snow cap and uprights for all boards in one draw.
+    function box(dx,w,bottom,top,depth,ink) {
+      const a=dx-w/2, b=dx+w/2;
+      const ring = y=>[at(a,y,depth),at(b,y,depth),at(b,y,-depth),at(a,y,-depth)];
+      const lo=ring(bottom), hi=ring(top);
+      for(let j=0;j<4;j++) quad(lo[j],lo[(j+1)%4],hi[(j+1)%4],hi[j],ink);
+      quad(...hi,ink); quad(...lo,ink);
+    }
+    const ground = dx => terrainH(p.x+right.x*dx,p.z+right.z*dx);
+    const y = Math.max(H[i],ground(-5.5),ground(5.5))+1.7;
+    for(const dx of [-3.7,3.7]) box(dx,.42,ground(dx)-.5,y,.17,0x273c57);
+    box(0,width+.26,y-.13,y+height+.08,.18,0x12284a);
+    box(0,width+.44,y+height+.08,y+height+.31,.28,0xf1fbff);
+    panel(side < 0 ? 'waterLeft' : 'water',width,height,...at(0,y+height/2,.19),Math.atan2(front.x,front.z));
+    // An off-road player must not pass through the face or the supports.
+    const [ax,,az]=at(-5.65,0,0), [bx,,bz]=at(5.65,0,0);
+    addBarrier(ax,az,bx,bz,.25);
+  }
+  const frames = new THREE.Mesh(finish(),alpineMaterial);
+  frames.name = 'Lofi frames'; frames.castShadow = true; group.add(frames);
+}
 // ---------- tracks ----------
 // Everything that depends on the track lives in trackGroup and is rebuilt when the track changes.
 let P = [], T = [], NRM = [], H = [], S = 0;   // centreline points (x, 0, z), tangents, left normals, road heights
@@ -1915,25 +2110,7 @@ function buildGate(g, hw) {
     post.userData.gatePost = true;
     post.castShadow = true; g.add(post);
   }
-  const bc = document.createElement('canvas'); bc.width = 2048; bc.height = 256;
-  const banner = new THREE.CanvasTexture(bc); banner.anisotropy = MAX_ANISO; banner.encoding = THREE.sRGBEncoding;
-  const draw = () => {
-    const c = bc.getContext('2d');
-    c.setTransform(2, 0, 0, 2, 0, 0);
-    c.fillStyle = '#0f2233'; c.fillRect(0, 0, 1024, 128);
-    c.fillStyle = '#7cc4e8'; c.fillRect(0, 0, 1024, 10); c.fillRect(0, 118, 1024, 10);
-    c.fillStyle = '#f2f7fb'; c.font = '64px Bungee, Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let col=0;col<8;col++) for (let row=0;row<4;row++) {
-      c.fillStyle = (row + col) % 2 ? '#f8fdff' : '#0e2036';
-      for (const edge of [0,808]) c.fillRect(edge + col*27,10 + row*27,27,27);
-    }
-    c.fillStyle = '#ffffff'; c.fillText('YETI', 412, 68);
-    c.fillStyle = '#ffca22'; c.fillText('SLIDE', 607, 68);
-    banner.needsUpdate = true;
-  };
-  draw();
-  if (document.fonts) document.fonts.load('64px Bungee').then(draw).catch(() => {});
-  const bMat = new THREE.MeshStandardMaterial({ map: banner, roughness: 0.7 });
+  const bMat = signMaterial('gate');
   const b = new THREE.Mesh(new THREE.BoxGeometry((hw + 1) * 2 + 0.6, 1.6, 0.3), [wood, wood, wood, wood, bMat, bMat]);
   b.position.set(p.x, y + GATE_CLEARANCE + .8, p.z); b.rotation.y = Math.atan2(t.x, t.z);
   b.castShadow = true; g.add(b);
@@ -2433,7 +2610,7 @@ function buildLowpoly(g, data, gltf) {
   const bb = trackBounds();
   const field = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ map: powderTex, roughness: 1 }));
   field.rotation.x = -Math.PI / 2; field.position.set(bb.cx, 0.0, bb.cz); field.receiveShadow = true; g.add(field);
-  buildForest(g, data.halfWidth * BRIDGE_WIDEN + 1, 520);   // the kit has its own start gantry, so no Lofi gate here
+  buildForest(g, data.halfWidth * BRIDGE_WIDEN + 1, 520);
 }
 
 // Trees: "Realistic fir trees pack (LODS, gameready)" by LOLIPOP, CC BY 4.0 (see credits), slimmed by blender/fir_build.py.
@@ -2589,6 +2766,7 @@ async function selectTrack(id) {
   buildRamps(trackGroup);
   buildSurface(trackGroup);
   addRaceDecor(trackGroup, id);
+  addRaceSigns(trackGroup, id);
   placeCrystals(trackGroup);
   scene.add(trackGroup);
   currentTrack = id; HW = def.hw; LAPS = def.laps;
@@ -4623,6 +4801,8 @@ $('toKart').addEventListener('click', () => {
   if (!unlocked('kart',settings.kart)) return openCollection('kart','track');
   if (!driverPending()) startRun();
 });
+$('openFoundation').addEventListener('click', () => $('foundation').showModal());
+$('foundation').addEventListener('keydown', e => e.stopPropagation());
 $('goOffline').addEventListener('click', () => { if (settings.mode !== 'race' && settings.mode !== 'trial' && settings.mode !== 'cup') settings.mode = 'race'; showMenu('mode'); });
 $('goOnline').addEventListener('click', () => showMenu('online'));
 document.querySelectorAll('.modeCard').forEach(b => b.addEventListener('click', () => {
@@ -5597,6 +5777,7 @@ if (TOUCH) {
       if (settings.steering === 'tilt' && activeSteering !== 'tilt') chooseSteering('tilt', true);
       return;
     }
+    if ($('foundation').open) $('foundation').close();
     document.activeElement?.blur?.();
     resetControls();
     if (!net.racing && $('pauseMenu').hidden && $('results').hidden) togglePause(true);

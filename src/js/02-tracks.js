@@ -244,25 +244,7 @@ function buildGate(g, hw) {
     post.userData.gatePost = true;
     post.castShadow = true; g.add(post);
   }
-  const bc = document.createElement('canvas'); bc.width = 2048; bc.height = 256;
-  const banner = new THREE.CanvasTexture(bc); banner.anisotropy = MAX_ANISO; banner.encoding = THREE.sRGBEncoding;
-  const draw = () => {
-    const c = bc.getContext('2d');
-    c.setTransform(2, 0, 0, 2, 0, 0);
-    c.fillStyle = '#0f2233'; c.fillRect(0, 0, 1024, 128);
-    c.fillStyle = '#7cc4e8'; c.fillRect(0, 0, 1024, 10); c.fillRect(0, 118, 1024, 10);
-    c.fillStyle = '#f2f7fb'; c.font = '64px Bungee, Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let col=0;col<8;col++) for (let row=0;row<4;row++) {
-      c.fillStyle = (row + col) % 2 ? '#f8fdff' : '#0e2036';
-      for (const edge of [0,808]) c.fillRect(edge + col*27,10 + row*27,27,27);
-    }
-    c.fillStyle = '#ffffff'; c.fillText('YETI', 412, 68);
-    c.fillStyle = '#ffca22'; c.fillText('SLIDE', 607, 68);
-    banner.needsUpdate = true;
-  };
-  draw();
-  if (document.fonts) document.fonts.load('64px Bungee').then(draw).catch(() => {});
-  const bMat = new THREE.MeshStandardMaterial({ map: banner, roughness: 0.7 });
+  const bMat = signMaterial('gate');
   const b = new THREE.Mesh(new THREE.BoxGeometry((hw + 1) * 2 + 0.6, 1.6, 0.3), [wood, wood, wood, wood, bMat, bMat]);
   b.position.set(p.x, y + GATE_CLEARANCE + .8, p.z); b.rotation.y = Math.atan2(t.x, t.z);
   b.castShadow = true; g.add(b);
@@ -762,7 +744,7 @@ function buildLowpoly(g, data, gltf) {
   const bb = trackBounds();
   const field = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ map: powderTex, roughness: 1 }));
   field.rotation.x = -Math.PI / 2; field.position.set(bb.cx, 0.0, bb.cz); field.receiveShadow = true; g.add(field);
-  buildForest(g, data.halfWidth * BRIDGE_WIDEN + 1, 520);   // the kit has its own start gantry, so no Lofi gate here
+  buildForest(g, data.halfWidth * BRIDGE_WIDEN + 1, 520);
 }
 
 // Trees: "Realistic fir trees pack (LODS, gameready)" by LOLIPOP, CC BY 4.0 (see credits), slimmed by blender/fir_build.py.

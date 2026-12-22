@@ -181,10 +181,31 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
   <canvas id="kartView" aria-label="Garage preview. Drag to rotate."></canvas>
   <span id="kartLoading" hidden>Loading…</span>
   <section class="screen" id="scrHome" aria-labelledby="homeTitle">
+    <button type="button" id="openFoundation" aria-haspopup="dialog">
+      <svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#39e5ff" stroke="#fff" stroke-width="2.4" d="M20 2C17 9 3 19 3 30a17 17 0 0 0 34 0C37 19 23 9 20 2Z"/><path fill="#064aa5" d="M20 38 11 29c-5-6 4-13 9-7 5-6 14 1 9 7Z"/></svg>
+      <span>Lofi <b>Foundation</b></span>
+    </button>
     <button class="changePick" id="pickRide"><i class="rideArt"></i><span><small>Change kart</small><b></b></span></button>
     <button id="goOffline" class="launch"><svg><use href="#flag"/></svg>Play<svg><use href="#flag"/></svg></button>
     <button class="changePick" id="pickRider"><span><small>Change driver</small><b></b></span><i class="faceArt"></i></button>
   </section>
+  <dialog id="foundation" aria-labelledby="waterTitle" aria-describedby="waterCopy">
+    <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+    <div class="waterPoster">
+      <small>Lofi Foundation</small>
+      <h2 id="waterTitle">Race for <strong>clean water</strong></h2>
+      <i class="faceArt" aria-hidden="true"></i>
+      <svg viewBox="0 0 640 50" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#19edff" d="M0 20Q75 -5 160 17T320 17T480 17T640 17V50H0Z"/>
+        <path fill="#0a83de" d="M0 30Q75 5 160 27T320 27T480 27T640 27V50H0Z"/>
+        <path fill="#092951" d="M0 40Q75 15 160 37T320 37T480 37T640 37V50H0Z"/>
+      </svg>
+    </div>
+    <div class="waterInfo">
+      <p id="waterCopy">The Lofi Foundation helps communities access clean water and protects local water sources.</p>
+      <a href="https://www.lofifoundation.com/about" target="_blank" rel="noopener noreferrer">Visit Lofi Foundation <span aria-hidden="true">↗</span></a>
+    </div>
+  </dialog>
   <section class="screen" id="scrDaily" hidden>
     <h2>Daily challenge</h2><div class="dailyCard" id="dailyCard"></div>
   </section>

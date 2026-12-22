@@ -77,6 +77,7 @@ async function selectTrack(id) {
   buildRamps(trackGroup);
   buildSurface(trackGroup);
   addRaceDecor(trackGroup, id);
+  addRaceSigns(trackGroup, id);
   placeCrystals(trackGroup);
   scene.add(trackGroup);
   currentTrack = id; HW = def.hw; LAPS = def.laps;

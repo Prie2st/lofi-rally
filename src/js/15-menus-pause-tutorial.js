@@ -10,6 +10,7 @@ if (TOUCH) {
       if (settings.steering === 'tilt' && activeSteering !== 'tilt') chooseSteering('tilt', true);
       return;
     }
+    if ($('foundation').open) $('foundation').close();
     document.activeElement?.blur?.();
     resetControls();
     if (!net.racing && $('pauseMenu').hidden && $('results').hidden) togglePause(true);
