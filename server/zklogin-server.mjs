@@ -20,7 +20,8 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import { chainConfig, handleLap, handleCup, handleSponsor } from './chain.mjs';
+import { chainConfig, handleLap, handleCup, handleCupStart, handleSponsor } from './chain.mjs';
+import { Referee } from './race.mjs';
 import { currentDaily } from './daily.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -168,11 +169,12 @@ const server = http.createServer(async (req, res) => {
       return d ? send(res, 200, d) : send(res, 503, { error: 'The on-chain daily draw is not set up' });
     }
     // on-chain leaderboard: checked laps (ghost stored on Walrus) and cup wins get a signed result; Shinami pays the gas
-    if (['/api/lap', '/api/cup', '/api/sponsor'].includes(url.pathname)) {
+    const chainRoutes = { '/api/lap': handleLap, '/api/cup/start': handleCupStart, '/api/cup': handleCup, '/api/sponsor': handleSponsor };
+    if (Object.hasOwn(chainRoutes, url.pathname)) {
       if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
       if (limited(req.socket.remoteAddress || '')) return send(res, 429, { error: 'Too many requests, wait a minute' });
-      const body = await readBody(req, url.pathname === '/api/lap' ? 512 * 1024 : 32 * 1024);
-      const [code, out] = url.pathname === '/api/lap' ? await handleLap(body) : url.pathname === '/api/cup' ? await handleCup(body) : await handleSponsor(body);
+      const body = await readBody(req, url.pathname === '/api/lap' || url.pathname === '/api/cup' ? 512 * 1024 : 32 * 1024);   // these two carry replays
+      const [code, out] = await chainRoutes[url.pathname](body);
       return send(res, code, out);
     }
     if (url.pathname === '/api/zklogin/wallet' || url.pathname === '/api/zklogin/proof') {
@@ -257,28 +259,7 @@ const TRACK_IDS = new Set(['snow', 'bridge', 'circuit']), DIFFS = new Set(['chil
 const DRIVER_IDS = new Set(['lofi', 'chilly', 'boulder', 'wally', 'slush']);
 const KART_IDS = new Set(['green', 'pink', 'red', 'blue', 'frame', 'vespa', 'candy', 'donut', 'berry', 'choc', 'mint']), FUR_IDS = new Set(['classic', 'frost', 'sunset', 'midnight']);
 let nextId = 1;
-// Online races stay peer-driven (each game runs its own kart), but the server refuses what no real kart can do:
-// malformed states, flooding, teleporting, finishing faster than the track allows, and item spam.
-const RACE = { snow: { laps: 3, minLap: 15000 }, bridge: { laps: 3, minLap: 18000 }, circuit: { laps: 2, minLap: 60000 } };
-const MAX_SPEED = 80;       // m/s, above any boost
-const RESET_JUMP = 70;      // m: "reset to the trail" may move a kart this far
-const STATE_KEYS = ['x', 'y', 'z', 'h', 'vf', 'vl'];
-const okState = s => !!s && typeof s === 'object' && STATE_KEYS.every(k => typeof s[k] === 'number' && isFinite(s[k])) &&
-  Math.abs(s.x) < 5000 && Math.abs(s.z) < 5000 && Math.abs(s.y) < 500 && Math.abs(s.vf) < 120 &&
-  (s.lap == null || (Number.isInteger(s.lap) && s.lap >= 0 && s.lap <= 10));
-/** true if this kart state is believable after the last one we relayed for the same kart */
-function plausible(track, key, st, ts, now) {
-  const last = track.get(key);
-  if (!last) { track.set(key, { x: st.x, z: st.z, ts, now, jumps: 0, refused: 0 }); return true; }
-  const dt = Math.max(0.05, (ts - last.ts) / 1000, (now - last.now) / 1000);
-  const d = Math.hypot(st.x - last.x, st.z - last.z);
-  if (d > MAX_SPEED * dt + 4) {
-    if (d > RESET_JUMP && ++last.refused < 4) return false;   // a teleport: refuse (a few in a row means real lag: accept)
-    last.jumps++;
-  }
-  Object.assign(last, { x: st.x, z: st.z, ts, now, refused: 0 });
-  return true;
-}
+// Online races stay peer-driven (each game runs its own kart); race.mjs refuses what no real kart can do.
 function rateOk(player, now) {   // at most ~40 messages a second per player
   if (now - (player.rateT || 0) > 1000) { player.rateT = now; player.rateN = 0; }
   return ++player.rateN <= 40;
@@ -368,8 +349,7 @@ function handle(conn, player, msg) {
       const humans = [...room.players.values()];
       // grid spots front to back: AI rivals first, then the players in the order they joined
       const ai = Array.from({ length: 4 - humans.length }, (_, k) => 'ai' + k);
-      room.state = 'racing'; room.finished = new Set(); room.startAt = Date.now() + 6500; room.karts = new Map(); room.itemsAt = new Map();
-      for (const p of room.players.values()) p.suspect = false;
+      room.state = 'racing'; room.finished = new Set(); room.startAt = Date.now() + 6500; room.ref = new Referee(room.track, room.startAt);
       broadcast(room, { t: 'start', track: room.track, diff: room.diff, startAt: room.startAt, grid: [...ai, ...humans.map(p => 'p' + p.id)], room: roomView(room) });
       clearTimeout(room.timer);
       room.timer = setTimeout(() => { room.state = 'lobby'; for (const p of room.players.values()) p.ready = false; sendRoom(room); }, 12 * 60 * 1000);
@@ -378,28 +358,30 @@ function handle(conn, player, msg) {
     case 's': {   // kart states, 20 per second: relay the believable ones
       if (room.state !== 'racing') return;
       const now = Date.now();
-      if (!rateOk(player, now) || typeof msg.ts !== 'number' || Math.abs(msg.ts - now) > 5000 || !okState(msg.me)) return;
-      if (!plausible(room.karts, 'p' + player.id, msg.me, msg.ts, now)) return;
-      const kartState = room.karts.get('p' + player.id);
-      if (kartState.jumps > 8) player.suspect = true;
+      if (!rateOk(player, now) || typeof msg.ts !== 'number' || Math.abs(msg.ts - now) > 5000) return;
+      // a finish time the server had to correct also goes back to the game that sent it, so everyone sees one result
+      const check = (key, st) => {
+        const seen = room.ref.karts.get(key), before = seen ? seen.fin : null, out = room.ref.state(key, st, msg.ts, now);
+        const k = room.ref.karts.get(key);
+        if (out && before == null && out.fin != null && k.adjusted) conn.send({ t: 'fin', k: key, time: out.fin });
+        return out;
+      };
+      const me = check('p' + player.id, msg.me);
+      if (!me) return;
       let ai;
       if (room.host === player.id && Array.isArray(msg.ai))
-        ai = msg.ai.slice(0, 4).filter(a => a && /^ai[0-3]$/.test(a.k) && okState(a) && plausible(room.karts, a.k, a, msg.ts, now));
-      return broadcast(room, { t: 's', id: player.id, ts: msg.ts, me: msg.me, ai }, player);
+        ai = msg.ai.slice(0, 4).filter(a => a && /^ai[0-2]$/.test(a.k)).map(a => check(a.k, a)).filter(Boolean);
+      return broadcast(room, { t: 's', id: player.id, ts: msg.ts, me, ai }, player);
     }
     case 'ev':    // item and race events
       if (room.state !== 'racing') return;
-      if (msg.k === 'use') {   // one item every 0.3 s per kart at most
-        const k = String(msg.who), now = Date.now();
-        if ((room.itemsAt.get(k) || 0) > now - 300) return;
-        room.itemsAt.set(k, now);
-      }
-      if (msg.k === 'fin' && !(typeof msg.who === 'string' && msg.who.startsWith('ai'))) {
+      if (!['use', 'emote', 'gone', 'fin'].includes(msg.k)) return;
+      // players act only for their own kart; the host also acts for the rivals its game drives
+      if (msg.k !== 'gone' && msg.who !== 'p' + player.id && !(msg.k === 'use' && room.host === player.id && /^ai[0-2]$/.test(msg.who))) return;
+      if (msg.k === 'use' && !room.ref.item(msg.who, Date.now())) return;
+      if (msg.k === 'fin') {   // only says this player is done, for the lobby; the time others see comes from the checked states
         room.finished.add(player.id);
-        // no one finishes faster than every lap at the track's minimum, and a kart that kept teleporting doesn't finish
-        const r = RACE[room.track], elapsed = Date.now() - room.startAt;
-        if (player.suspect || (r && elapsed < r.laps * r.minLap * 0.95)) { maybeBackToLobby(room); return; }
-        maybeBackToLobby(room);
+        return maybeBackToLobby(room);
       }
       return broadcast(room, Object.assign({}, msg, { t: 'ev', from: player.id }), player);
     case 'lobby': // the host takes everyone back to the lobby early

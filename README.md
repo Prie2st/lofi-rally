@@ -45,6 +45,9 @@ Choose a preset in **Settings → Graphics**.
   - **Cheat-resistant results**: the game server checks each lap's ghost replay (sample count matches the time, no teleporting,
     one full lap of distance, ends where it started), then signs an attestation. The contract only accepts results with a
     valid ed25519 signature from that key, for the transaction's sender, once (nonce), before it expires.
+  - **Snow Cup trophies need a driven cup**: the server gives the player a ticket when the cup begins, and only signs the
+    trophy for replays of all three races that follow every lap, in the real time since then. Rivals run in the player's
+    game, so the finishing places are still taken from it.
   - **Soulbound trophy NFTs** (Display V2): Gold medal, Track record and Snow Cup champion, minted straight to the player.
   - **Daily challenge drawn by `sui::random`** (`daily` module): once per UTC day a number from Sui's random beacon picks
     the day's track, kart and weather, so nobody (not even the game server) can choose an easy challenge. The server
@@ -73,8 +76,9 @@ The game is installable (web app manifest and `sw.js`): after one visit it start
 rooms and the leaderboard need a connection.
 
 Online races stay peer-driven (each game runs its own kart), with the server refusing what no real kart can do:
-malformed or flooding states, teleports, finishes faster than the track allows, item spam, and a guest driving the
-rivals. Other karts are drawn slightly in the past with a delay that adapts to each connection's lag and jitter,
+malformed or flooding states, teleports, item spam, and acting for someone else's kart. A finish only reaches the other
+players once the server has followed that kart past the checkpoints of every lap (`server/race.mjs`, `server/course.mjs`),
+and its time must agree with the server's clock. `node scripts/test-fairplay.mjs` checks these rules. Other karts are drawn slightly in the past with a delay that adapts to each connection's lag and jitter,
 continue along their last motion briefly when updates are late, and glide (not snap) to corrections.
 
 ## Run it locally

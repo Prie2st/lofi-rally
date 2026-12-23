@@ -1,20 +1,23 @@
 // ---------- Snow Cup: three races, points for each finish ----------
 const CUP_TRACKS = ['snow', 'bridge', 'circuit'], CUP_POINTS = [10, 7, 5, 3];
-let cup = null;   // { round, pts: {name: n}, scored: [] }
+let cup = null;   // { round, pts: {name: n}, scored: [], races: [], rec: [], ticket }
+const CUP_HZ = 10;   // positions a second in the replays that prove a cup win (server/cup.mjs)
 async function startCupRace() {
-  if (!cup) cup = { round: 0, pts: Object.fromEntries(karts.map(k => [k.name, 0])), scored: [] };
+  if (!cup) cup = { round: 0, pts: Object.fromEntries(karts.map(k => [k.name, 0])), scored: [], races: [], rec: [], ticket: cupTicket() };
   const id = CUP_TRACKS[cup.round];
   if (currentTrack !== id) {
     startBtn.disabled = true; startBtn.textContent = 'Loading track…'; $('again').disabled = true;
     try { await selectTrack(id); } finally { startBtn.disabled = false; $('again').disabled = false; }
   }
   startRun();
+  cup.rec = [];
   flash(`CUP RACE ${cup.round + 1}/3<small>${TRACKS[id].name}</small>`, 2);
 }
 function scoreCupRace() {
   if (!cup || cup.scored[cup.round]) return;
   cup.scored[cup.round] = true;
   standings().forEach((k, n) => { cup.pts[k.name] += CUP_POINTS[n] || 0; });
+  cup.races[cup.round] = { track: CUP_TRACKS[cup.round], ms: Math.round(car.finish * 1000), place: standings().indexOf(car) + 1, s: cup.rec };
 }
 
 function startRun() {
@@ -78,7 +81,7 @@ function renderResults() {
     const myPlace = table.findIndex(([n]) => n === car.name) + 1;
     if (done && !cup.recorded) {
       cup.recorded = true;
-      if (myPlace === 1) { progress.cups++; chainCup(); }
+      if (myPlace === 1) { progress.cups++; chainCup(cup); }
       if (myPlace <= 3) progress.cupPodiums++;
       saveProgress();
       for (const k of newUnlocks()) { const [kind, id] = k.split(':'); extra.push(`<div class="unlock">🔓 New ${kind === 'kart' ? 'kart' : 'fur colour'} unlocked: <b>${kind === 'kart' ? KARTS[id].name : FURS[id].name}</b></div>`); play('unlock'); }
@@ -387,6 +390,8 @@ function frame(now) {
         while (ghost.rec.length < (state.now - state.lapStart) * 20 && ghost.rec.length < 6000)
           ghost.rec.push([+car.x.toFixed(2), +(car.yVis || car.y).toFixed(2), +car.z.toFixed(2), 0, +car.h.toFixed(3)]);
       }
+      if (settings.mode === 'cup' && cup)
+        while (cup.rec.length < state.now * CUP_HZ && cup.rec.length < 9000) cup.rec.push([+car.x.toFixed(1), +car.z.toFixed(1)]);
     }
   }
   if (net.racing) netApply(realDt);   // other players' karts (and the host's rivals) from their latest states

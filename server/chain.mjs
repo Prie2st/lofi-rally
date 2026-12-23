@@ -8,6 +8,7 @@
 //   WALRUS_PUBLISHER, WALRUS_AGGREGATOR   optional, default to the public testnet ones
 import crypto from 'node:crypto';
 import { attestationBytes, signerFromSeed } from './attest.mjs';
+import { checkCup, cupTicket } from './cup.mjs';
 import { currentDaily, dailyTrack, ymdOf } from './daily.mjs';
 
 // the published package and its shared Rally object are public: these are the testnet defaults
@@ -104,10 +105,19 @@ export async function handleLap(body) {
     name: clean(body.name, 18) || 'Racer', ghost, medal: !daily && lapMs <= t.gold ? 1 : 0 })];
 }
 
-/** POST /api/cup { address, name } (the trophy contract gives one per wallet) */
+/** POST /api/cup/start { address } -> a ticket for the Snow Cup that player is starting (see cup.mjs) */
+export async function handleCupStart(body) {
+  if (!chainConfig()) return [503, { error: 'On-chain trophies are not set up on this server' }];
+  if (!isAddr(body.address)) return [400, { error: 'bad address' }];
+  return [200, { ticket: cupTicket(env('RESULTS_SIGNING_SEED'), body.address) }];
+}
+
+/** POST /api/cup { address, name, ticket, races: [{ track, ms, place, s: [[x, z], ...] }] } (the contract gives one trophy per wallet) */
 export async function handleCup(body) {
   if (!chainConfig()) return [503, { error: 'On-chain trophies are not set up on this server' }];
   if (!isAddr(body.address)) return [400, { error: 'bad address' }];
+  const bad = checkCup(env('RESULTS_SIGNING_SEED'), body);
+  if (bad) return [400, { error: 'Cup not accepted: ' + bad }];
   return [200, attest({ kind: 1, player: body.address, track: 'cup', lapMs: 0, kart: '', name: clean(body.name, 18) || 'Racer', ghost: '', medal: 0 })];
 }
 

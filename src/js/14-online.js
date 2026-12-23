@@ -58,6 +58,9 @@ function netMsg(m) {
     };
     push('p' + m.id, m.me);
     if (Array.isArray(m.ai)) for (const a of m.ai) push(a.k, a);
+  } else if (m.t === 'fin') {   // the server corrected a finish time this game sent
+    const c = net.keys.get(m.k);
+    if (net.racing && c && c.finish != null) { c.finish = m.time; if (!$('results').hidden) renderResults(); }
   } else if (m.t === 'ev') {
     if (!net.racing) return;
     if (m.k === 'use') { const c = net.keys.get(m.who); if (c && c !== car && c.net) useItem(c, m); }

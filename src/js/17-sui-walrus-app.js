@@ -150,10 +150,20 @@ async function chainLap(track, lapTime, rec) {
     chainToast((rank ? `✅ On the global leaderboard: <b>#${rank}</b>${a.medal ? ' · 🥇 trophy' : ''}${rank === 1 ? ' · 🏆 record trophy' : ''}` : '✅ Lap saved on Sui') + share, 9);
   } catch (e) { chainToast('⚠️ Lap not saved on chain: ' + String(e.message || e).slice(0, 80), 6); }
 }
-async function chainCup() {
+// The server only signs a cup it saw begin, so ask for a ticket at the first race. null when not signed in or offline.
+async function cupTicket() {
+  try {
+    await zkConfig();
+    if (!chain() || !zk.session) return null;
+    return (await apiPost(API + '/api/cup/start', { address: zk.session.address })).ticket || null;
+  } catch (e) { return null; }
+}
+async function chainCup(won) {
   if (!chain() || !zk.session) return;
   try {
-    const a = await apiPost(API + '/api/cup', { address: zk.session.address, name: myName() });
+    const ticket = await won.ticket;
+    if (!ticket) throw new Error('the server could not be reached when this cup began');
+    const a = await apiPost(API + '/api/cup', { address: zk.session.address, name: myName(), ticket, races: won.races });
     await chainCall('claim_cup', tx => [tx.pure.string(a.name), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
     chainToast('🏆 Snow Cup trophy minted to your Sui wallet', 5);
   } catch (e) { chainToast('⚠️ Cup trophy not minted: ' + String(e.message || e).slice(0, 80), 6); }
