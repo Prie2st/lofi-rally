@@ -305,41 +305,6 @@ function plantSpruce(group,trees) {
   });
   forestBatches.push({meshes:[mesh],instances,near:true,slots:[]});
 }
-// One batch of pennants and cloth course markers, independent of physics.
-function addRaceDecor(group,id) {
-  const {tri,quad,finish} = triangleBatch();
-  const hw = TRACKS[id].hw, colors = [0xff393e,0xffaf08,0x0079f8,0xffffff];
-  let meters = 0, interval = 0;
-  for (let i=0;i<S;i++) {
-    if (i) meters += P[i].distanceTo(P[i-1]);
-    if (i && (meters < (id === 'circuit' ? 34 : 24) || WALLS[i])) continue;
-    meters = 0;
-    const point = (l,y,s=0)=>[P[i].x+NRM[i].x*l+T[i].x*s,H[i]+y,P[i].z+NRM[i].z*l+T[i].z*s];
-    // Keep transverse strings off jump approaches, landings and both levels of the crossover.
-    const span = interval % 8 === 0 && !(id === 'bridge' && !i) && !TUNL[i] && !TUNR[i]
-      && !RAMPS.some(r => P[r.i].distanceToSquared(P[i]) < 80 * 80);
-    const height = span ? GATE_CLEARANCE + (i ? 2.1 : 3.7) : interval%4===0 ? 5.8 : 2.8;
-    const width = hw + (i ? 1.25 : 2.4);
-    for (const side of [-1,1]) {
-      const offset = width * side, col = colors[(interval + (side>0?0:2))%4];
-      const v = (x,h,layer=0)=>point(offset+side*x,h,-layer);
-      quad(v(-.065,-.8),v(.065,-.8),v(.065,height),v(-.065,height),0x12294b);
-      quad(v(.064,height*.34),v(.86,height*.34+.32),v(1.12,height-.2),v(.064,height),col);
-      quad(v(.064,height*.47,.025),v(.89,height*.47+.32,.025),v(.92,height*.47+.58,.025),v(.064,height*.47+.26,.025),0xffffff);
-    }
-    if (span) {
-      const count = Math.round(2*width/1.05);
-      const loc = (t,down=0)=>point((2*t-1)*width,height-.8*Math.sin(t*Math.PI)-down);
-      for(let j=0;j<count;j++){
-        const a=j/count,b=(j+1)/count;
-        quad(loc(a),loc(b),loc(b,.05),loc(a,.05),0x162c46);
-        tri(loc(a+.004),loc(b-.004),loc((a+b)/2,.9),colors[(j+interval)%4]);
-      }
-    }
-    interval++;
-  }
-  const m = new THREE.Mesh(finish(),alpineMaterial); m.receiveShadow=true; group.add(m);
-}
 // A distant ski village outside the drivable boundary. One static draw, no
 // random-number consumption (the race seed must stay identical online).
 function buildVillage(group,bb) {

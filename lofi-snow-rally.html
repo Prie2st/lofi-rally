@@ -454,12 +454,14 @@ body.racing.online #emotes{display:flex;}
   .modeCard{padding:12px;}
 }
 /* race extras */
-#chat{top:calc(96px + var(--safe-t));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;background:var(--panel);backdrop-filter:blur(6px);font-size:14px;font-weight:600;opacity:0;transition:opacity .25s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;}
+/* one slim line under the progress strip, above the big race messages; only ever set its top, so it can't stretch */
+#chat{top:calc(18vh + var(--safe-t));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;background:var(--panel);backdrop-filter:blur(6px);font-size:14px;font-weight:600;opacity:0;transition:opacity .25s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;}
 #chat.on{opacity:1;}
+body:has(#tutor:not([hidden])) #chat{visibility:hidden;}   /* the tutorial card uses the same spot */
 #chat i{width:10px;height:10px;border-radius:50%;flex:none;}
 #chat b{font-weight:800;}
 #whiteout{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.35),rgba(240,247,255,.97) 70%);transition:opacity .35s;}
-@media (max-width:760px){#chat{top:auto;bottom:calc(200px + var(--safe-b));font-size:12px;}}
+@media (max-width:760px){#chat{font-size:12px;}}
 /* medals, locks, fur, cup */
 .medal{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;color:var(--ink);}
 .medal.gold{background:#ffd34d;}.medal.silver{background:#d7e1ea;}.medal.bronze{background:#d9945b;}
@@ -723,7 +725,7 @@ body.touch #muteBtn{display:none;}                                              
   body.touch #tutor b{font-size:12px;}
   body.touch #tutor small{font-size:10px;}
   body.touch #msg{font-size:min(17vh,10vw);top:36%;}
-  body.touch #chat{bottom:calc(64px + var(--safe-b));font-size:11px;}
+  body.touch #chat{font-size:11px;padding:4px 12px;}
   body.touch #emotes{top:calc(96px + var(--safe-t));gap:6px;}
   body.touch #emotes button{width:36px;height:36px;font-size:16px;}
 }
@@ -2111,41 +2113,6 @@ function plantSpruce(group,trees) {
   });
   forestBatches.push({meshes:[mesh],instances,near:true,slots:[]});
 }
-// One batch of pennants and cloth course markers, independent of physics.
-function addRaceDecor(group,id) {
-  const {tri,quad,finish} = triangleBatch();
-  const hw = TRACKS[id].hw, colors = [0xff393e,0xffaf08,0x0079f8,0xffffff];
-  let meters = 0, interval = 0;
-  for (let i=0;i<S;i++) {
-    if (i) meters += P[i].distanceTo(P[i-1]);
-    if (i && (meters < (id === 'circuit' ? 34 : 24) || WALLS[i])) continue;
-    meters = 0;
-    const point = (l,y,s=0)=>[P[i].x+NRM[i].x*l+T[i].x*s,H[i]+y,P[i].z+NRM[i].z*l+T[i].z*s];
-    // Keep transverse strings off jump approaches, landings and both levels of the crossover.
-    const span = interval % 8 === 0 && !(id === 'bridge' && !i) && !TUNL[i] && !TUNR[i]
-      && !RAMPS.some(r => P[r.i].distanceToSquared(P[i]) < 80 * 80);
-    const height = span ? GATE_CLEARANCE + (i ? 2.1 : 3.7) : interval%4===0 ? 5.8 : 2.8;
-    const width = hw + (i ? 1.25 : 2.4);
-    for (const side of [-1,1]) {
-      const offset = width * side, col = colors[(interval + (side>0?0:2))%4];
-      const v = (x,h,layer=0)=>point(offset+side*x,h,-layer);
-      quad(v(-.065,-.8),v(.065,-.8),v(.065,height),v(-.065,height),0x12294b);
-      quad(v(.064,height*.34),v(.86,height*.34+.32),v(1.12,height-.2),v(.064,height),col);
-      quad(v(.064,height*.47,.025),v(.89,height*.47+.32,.025),v(.92,height*.47+.58,.025),v(.064,height*.47+.26,.025),0xffffff);
-    }
-    if (span) {
-      const count = Math.round(2*width/1.05);
-      const loc = (t,down=0)=>point((2*t-1)*width,height-.8*Math.sin(t*Math.PI)-down);
-      for(let j=0;j<count;j++){
-        const a=j/count,b=(j+1)/count;
-        quad(loc(a),loc(b),loc(b,.05),loc(a,.05),0x162c46);
-        tri(loc(a+.004),loc(b-.004),loc((a+b)/2,.9),colors[(j+interval)%4]);
-      }
-    }
-    interval++;
-  }
-  const m = new THREE.Mesh(finish(),alpineMaterial); m.receiveShadow=true; group.add(m);
-}
 // A distant ski village outside the drivable boundary. One static draw, no
 // random-number consumption (the race seed must stay identical online).
 function buildVillage(group,bb) {
@@ -2705,7 +2672,6 @@ async function selectTrack(id) {
   RAMPS = pickRamps(id === 'bridge' ? 0 : 3);
   buildRamps(trackGroup);
   buildSurface(trackGroup);
-  addRaceDecor(trackGroup, id);
   addRaceSigns(trackGroup, id);
   placeCrystals(trackGroup);
   scene.add(trackGroup);

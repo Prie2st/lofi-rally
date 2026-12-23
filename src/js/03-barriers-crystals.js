@@ -76,7 +76,6 @@ async function selectTrack(id) {
   RAMPS = pickRamps(id === 'bridge' ? 0 : 3);
   buildRamps(trackGroup);
   buildSurface(trackGroup);
-  addRaceDecor(trackGroup, id);
   addRaceSigns(trackGroup, id);
   placeCrystals(trackGroup);
   scene.add(trackGroup);

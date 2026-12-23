@@ -434,12 +434,14 @@ body.racing.online #emotes{display:flex;}
   .modeCard{padding:12px;}
 }
 /* race extras */
-#chat{top:calc(96px + var(--safe-t));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;background:var(--panel);backdrop-filter:blur(6px);font-size:14px;font-weight:600;opacity:0;transition:opacity .25s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;}
+/* one slim line under the progress strip, above the big race messages; only ever set its top, so it can't stretch */
+#chat{top:calc(18vh + var(--safe-t));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;background:var(--panel);backdrop-filter:blur(6px);font-size:14px;font-weight:600;opacity:0;transition:opacity .25s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;}
 #chat.on{opacity:1;}
+body:has(#tutor:not([hidden])) #chat{visibility:hidden;}   /* the tutorial card uses the same spot */
 #chat i{width:10px;height:10px;border-radius:50%;flex:none;}
 #chat b{font-weight:800;}
 #whiteout{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.35),rgba(240,247,255,.97) 70%);transition:opacity .35s;}
-@media (max-width:760px){#chat{top:auto;bottom:calc(200px + var(--safe-b));font-size:12px;}}
+@media (max-width:760px){#chat{font-size:12px;}}
 /* medals, locks, fur, cup */
 .medal{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;color:var(--ink);}
 .medal.gold{background:#ffd34d;}.medal.silver{background:#d7e1ea;}.medal.bronze{background:#d9945b;}
@@ -703,7 +705,7 @@ body.touch #muteBtn{display:none;}                                              
   body.touch #tutor b{font-size:12px;}
   body.touch #tutor small{font-size:10px;}
   body.touch #msg{font-size:min(17vh,10vw);top:36%;}
-  body.touch #chat{bottom:calc(64px + var(--safe-b));font-size:11px;}
+  body.touch #chat{font-size:11px;padding:4px 12px;}
   body.touch #emotes{top:calc(96px + var(--safe-t));gap:6px;}
   body.touch #emotes button{width:36px;height:36px;font-size:16px;}
 }
