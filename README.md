@@ -1,4 +1,4 @@
-# Yeti Slide
+# Lofi Rally
 
 A 3D arcade kart racer in the browser starring **Lofi the Yeti**, built for **CLAY Hackathon III**.
 Drift through snowy forests, grab ice-crystal power-ups, race friends online, and sign in with Google to get your own

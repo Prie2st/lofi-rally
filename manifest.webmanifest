@@ -1,6 +1,6 @@
 {
-  "name": "Yeti Slide",
-  "short_name": "Yeti Slide",
+  "name": "Lofi Rally",
+  "short_name": "Lofi Rally",
   "description": "A 3D kart racer in the snow, with an on-chain leaderboard on Sui.",
   "start_url": "./",
   "scope": "./",

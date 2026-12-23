@@ -356,7 +356,7 @@ $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preven
 $('onCopy').addEventListener('click', async () => {
   const link = location.origin + '/?room=' + net.room.code;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { return await navigator.share({ title: 'Yeti Slide', text: 'Race me in Yeti Slide! Room ' + net.room.code, url: link }); } catch (e) { if (e.name === 'AbortError') return; }
+    try { return await navigator.share({ title: 'Lofi Rally', text: 'Race me in Lofi Rally! Room ' + net.room.code, url: link }); } catch (e) { if (e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(link); $('onCopy').textContent = 'Copied ✓'; setTimeout(() => { $('onCopy').textContent = 'Invite friends'; }, 2500); } catch (e) { netNote('Invite link: ' + link); }
 });

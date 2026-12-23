@@ -1,4 +1,4 @@
-// Lofi Snow Rally server: serves the game, runs online race rooms, and handles zkLogin through Shinami.
+// Lofi Rally server: serves the game, runs online race rooms, and handles zkLogin through Shinami.
 //
 // Online rooms (WebSocket at /ws, no packages needed): players create a room and get a 4-letter code, up to 4 join,
 // the host picks the track and starts. Each player's game runs its own kart and sends its state ~20 times a second;
@@ -472,5 +472,5 @@ server.on('upgrade', (req, socket) => {
 
 server.listen(PORT, () => {
   warmStatic();
-  console.log(`Lofi Snow Rally on http://localhost:${PORT}/  (zkLogin ${KEY && GOOGLE_CLIENT_ID ? 'ready' : 'NOT configured: set SHINAMI_WALLET_KEY and GOOGLE_CLIENT_ID in .env'})`);
+  console.log(`Lofi Rally on http://localhost:${PORT}/  (zkLogin ${KEY && GOOGLE_CLIENT_ID ? 'ready' : 'NOT configured: set SHINAMI_WALLET_KEY and GOOGLE_CLIENT_ID in .env'})`);
 });

@@ -1,4 +1,4 @@
-// On-chain side of Lofi Snow Rally (Sui testnet): lap checks, ghost replays on Walrus, signed results for the
+// On-chain side of Lofi Rally (Sui testnet): lap checks, ghost replays on Walrus, signed results for the
 // lofi_rally Move package, and gas sponsorship through Shinami Gas Station so players never pay gas.
 //
 // Environment (see .env.example):
@@ -128,7 +128,7 @@ export async function handleSponsor(body) {
   if (!isAddr(body.sender) || typeof body.txKind !== 'string' || body.txKind.length > 20000) return [400, { error: 'bad request' }];
   // only sponsor calls into our own package: its id must appear in the transaction kind
   const kind = Buffer.from(body.txKind, 'base64');
-  if (!kind.includes(Buffer.from(env('RALLY_PACKAGE_ID').slice(2), 'hex'))) return [400, { error: 'only Lofi Snow Rally transactions are sponsored' }];
+  if (!kind.includes(Buffer.from(env('RALLY_PACKAGE_ID').slice(2), 'hex'))) return [400, { error: 'only Lofi Rally transactions are sponsored' }];
   const r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-API-Key': env('SHINAMI_GAS_KEY') },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'gas_sponsorTransactionBlock', params: [body.txKind, body.sender, 50000000] }) });
   const d = await r.json().catch(() => ({}));

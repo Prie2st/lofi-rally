@@ -323,9 +323,9 @@ function ghostLink(blob, name) {
   return u.toString();
 }
 async function shareGhost(blob, name, lapMs, track) {
-  const url = ghostLink(blob, name), text = `Can you beat ${name}'s ${fmt(lapMs / 1000)} on ${trackLabel(track)} in Yeti Slide?`;
+  const url = ghostLink(blob, name), text = `Can you beat ${name}'s ${fmt(lapMs / 1000)} on ${trackLabel(track)} in Lofi Rally?`;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: 'Yeti Slide ghost challenge', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ title: 'Lofi Rally ghost challenge', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(url); chainToast('🔗 Challenge link copied. Send it to a friend!', 3.5); }
   catch (e) { window.prompt('Copy this challenge link:', url); }

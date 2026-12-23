@@ -1,8 +1,9 @@
-// Yeti Slide service worker: makes the game installable and lets it start without a connection.
+// Lofi Rally service worker: makes the game installable and lets it start without a connection.
 //  - the page: network first (always the newest game), the cached copy when offline
 //  - models, images, styles: served from the cache at once and refreshed in the background
 //  - Three.js and the fonts from their CDNs: cached once
 //  - the game server's API, online rooms, Sui and Walrus: always live, never cached
+// the cache names keep the game's first name, so players don't download everything again
 const SHELL = 'yeti-shell-v1', ASSETS = 'yeti-assets-v1', EXT = 'yeti-ext-v1';
 const KEEP = [SHELL, ASSETS, EXT];
 const CDN = [

@@ -31,8 +31,8 @@ function signMaterial(kind) {
     c.fillStyle = blue; c.fillRect(0,0,w,h);
     if (kind === 'gate') {
       c.fillStyle = '#00efff'; c.fillRect(0,h-16,w,16);
-      for (const x of [828,850]) {
-        c.fillStyle = x === 828 ? '#00efff' : '#071c41';
+      for (const x of [548,570]) {   // Lofi's face on blue, the name on navy
+        c.fillStyle = x === 548 ? '#00efff' : '#071c41';
         c.beginPath(); c.moveTo(x,0); c.lineTo(w,0); c.lineTo(w,h-16); c.lineTo(x-100,h-16); c.fill();
       }
       for (const edge of [0,w-180]) for (let i=0;i<3;i++) for(let j=0;j<4;j++) {
@@ -40,9 +40,8 @@ function signMaterial(kind) {
         c.fillRect(edge+i*60,j*60,60,60);
       }
       face(196,1,238);
-      label('LOFI',441,174,262,106,'white');
-      label('YETI',890,186,370,133,'white');
-      label('SLIDE',1310,186,455,133,'#ffda17');
+      label('LOFI',660,192,470,146,'white');
+      label('RALLY',1205,192,600,146,'#ffda17');
     } else if (kind === 'water' || kind === 'waterLeft') {
       for (const [y,ink] of [[387,'#02e4fc'],[412,'#017dec'],[435,'#013aab']]) {
         c.fillStyle = ink; c.beginPath(); c.moveTo(0,y);

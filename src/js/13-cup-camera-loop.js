@@ -165,7 +165,7 @@ async function shareResult() {
   const trial = settings.mode === 'trial', place = standings().indexOf(car) + 1;
   const big = trial ? fmt(Math.min(...(state.laps.length ? state.laps : [car.finish || 0]))) : ord(place);
   try { await document.fonts.load('80px Bungee'); } catch (e) {}
-  g.fillStyle = '#7cc4e8'; g.font = '40px Bungee, Impact, sans-serif'; g.fillText('YETI SLIDE', 60, 92);
+  g.fillStyle = '#7cc4e8'; g.font = '40px Bungee, Impact, sans-serif'; g.fillText('LOFI RALLY', 60, 92);
   g.fillStyle = '#ffc53d'; g.font = '170px Bungee, Impact, sans-serif'; g.fillText(big, 56, 300);
   g.fillStyle = '#f2f7fb'; g.font = '800 44px Rubik, system-ui, sans-serif';
   g.fillText(`${state.daily ? 'Daily challenge · ' : ''}${TRACKS[currentTrack].name} · ${trial ? 'best lap' : 'place'}`, 60, 380);
@@ -174,7 +174,7 @@ async function shareResult() {
   g.fillStyle = '#7cc4e8'; g.font = '600 30px Rubik, system-ui, sans-serif'; g.fillText(location.host || 'lofi-snow-rally', 60, 560);
   g.fillStyle = '#a9c2d6'; g.font = '26px Rubik, system-ui, sans-serif'; g.fillText('Race me on Sui ❄️', 60, 600);
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-  const text = `${trial ? 'Lap of ' + big : 'Finished ' + big} on ${TRACKS[currentTrack].name} in Yeti Slide ❄️🏎️`, url = location.origin;
+  const text = `${trial ? 'Lap of ' + big : 'Finished ' + big} on ${TRACKS[currentTrack].name} in Lofi Rally ❄️🏎️`, url = location.origin;
   const file = new File([blob], 'lofi-snow-rally.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lofi-snow-rally.png'; a.click();

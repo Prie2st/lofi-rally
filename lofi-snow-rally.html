@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f2233">
-<title>Yeti Slide</title>
+<title>Lofi Rally</title>
 <meta name="lofi-api" content="">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -1083,7 +1083,7 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
   #landscapeNotice p{max-width:28ch;margin:0;font-size:clamp(16px,4.4vw,20px);font-weight:700;line-height:1.45;}
 }
 </style>
-<link rel="stylesheet" href="alpine.css?v=69b9f003">
+<link rel="stylesheet" href="alpine.css?v=64a2e143">
 
 </head>
 <body class="inMenu">
@@ -1105,7 +1105,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 </div>
 <canvas id="game" aria-label="3D kart racing view"></canvas>
 
-<div id="loader"><div class="box"><h1>Yeti <span>Slide</span></h1><div class="track"><i id="loadFill"></i></div><small id="loadTip">Waxing the sled…</small><span class="label">Loading <b id="loadPct">0%</b></span></div></div>
+<div id="loader"><div class="box"><h1>Lofi <span>Rally</span></h1><div class="track"><i id="loadFill"></i></div><small id="loadTip">Waxing the sled…</small><span class="label">Loading <b id="loadPct">0%</b></span></div></div>
 
 <div class="hud" id="raceStrip">
   <div class="counter"><strong id="pos">4<small>/4</small></strong><span id="placeLabel">Place</span></div>
@@ -1261,7 +1261,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
     </defs>
   </svg>
   <nav class="skiBar" aria-label="Main menu">
-    <div class="brand" id="homeTitle">Yeti <em>Slide</em></div>
+    <div class="brand" id="homeTitle">Lofi <em>Rally</em></div>
     <button id="menuBack" aria-label="Back"><svg viewBox="0 0 48 48"><path fill="currentColor" d="M24 5 2 24l22 19V31h20V17H24z"/></svg></button>
     <div class="skiNav">
       <button id="garageHome"><svg><use href="#garageIcon"/></svg>Garage</button>
@@ -1719,8 +1719,8 @@ function signMaterial(kind) {
     c.fillStyle = blue; c.fillRect(0,0,w,h);
     if (kind === 'gate') {
       c.fillStyle = '#00efff'; c.fillRect(0,h-16,w,16);
-      for (const x of [828,850]) {
-        c.fillStyle = x === 828 ? '#00efff' : '#071c41';
+      for (const x of [548,570]) {   // Lofi's face on blue, the name on navy
+        c.fillStyle = x === 548 ? '#00efff' : '#071c41';
         c.beginPath(); c.moveTo(x,0); c.lineTo(w,0); c.lineTo(w,h-16); c.lineTo(x-100,h-16); c.fill();
       }
       for (const edge of [0,w-180]) for (let i=0;i<3;i++) for(let j=0;j<4;j++) {
@@ -1728,9 +1728,8 @@ function signMaterial(kind) {
         c.fillRect(edge+i*60,j*60,60,60);
       }
       face(196,1,238);
-      label('LOFI',441,174,262,106,'white');
-      label('YETI',890,186,370,133,'white');
-      label('SLIDE',1310,186,455,133,'#ffda17');
+      label('LOFI',660,192,470,146,'white');
+      label('RALLY',1205,192,600,146,'#ffda17');
     } else if (kind === 'water' || kind === 'waterLeft') {
       for (const [y,ink] of [[387,'#02e4fc'],[412,'#017dec'],[435,'#013aab']]) {
         c.fillStyle = ink; c.beginPath(); c.moveTo(0,y);
@@ -5232,7 +5231,7 @@ async function shareResult() {
   const trial = settings.mode === 'trial', place = standings().indexOf(car) + 1;
   const big = trial ? fmt(Math.min(...(state.laps.length ? state.laps : [car.finish || 0]))) : ord(place);
   try { await document.fonts.load('80px Bungee'); } catch (e) {}
-  g.fillStyle = '#7cc4e8'; g.font = '40px Bungee, Impact, sans-serif'; g.fillText('YETI SLIDE', 60, 92);
+  g.fillStyle = '#7cc4e8'; g.font = '40px Bungee, Impact, sans-serif'; g.fillText('LOFI RALLY', 60, 92);
   g.fillStyle = '#ffc53d'; g.font = '170px Bungee, Impact, sans-serif'; g.fillText(big, 56, 300);
   g.fillStyle = '#f2f7fb'; g.font = '800 44px Rubik, system-ui, sans-serif';
   g.fillText(`${state.daily ? 'Daily challenge · ' : ''}${TRACKS[currentTrack].name} · ${trial ? 'best lap' : 'place'}`, 60, 380);
@@ -5241,7 +5240,7 @@ async function shareResult() {
   g.fillStyle = '#7cc4e8'; g.font = '600 30px Rubik, system-ui, sans-serif'; g.fillText(location.host || 'lofi-snow-rally', 60, 560);
   g.fillStyle = '#a9c2d6'; g.font = '26px Rubik, system-ui, sans-serif'; g.fillText('Race me on Sui ❄️', 60, 600);
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-  const text = `${trial ? 'Lap of ' + big : 'Finished ' + big} on ${TRACKS[currentTrack].name} in Yeti Slide ❄️🏎️`, url = location.origin;
+  const text = `${trial ? 'Lap of ' + big : 'Finished ' + big} on ${TRACKS[currentTrack].name} in Lofi Rally ❄️🏎️`, url = location.origin;
   const file = new File([blob], 'lofi-snow-rally.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lofi-snow-rally.png'; a.click();
@@ -5872,7 +5871,7 @@ $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preven
 $('onCopy').addEventListener('click', async () => {
   const link = location.origin + '/?room=' + net.room.code;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { return await navigator.share({ title: 'Yeti Slide', text: 'Race me in Yeti Slide! Room ' + net.room.code, url: link }); } catch (e) { if (e.name === 'AbortError') return; }
+    try { return await navigator.share({ title: 'Lofi Rally', text: 'Race me in Lofi Rally! Room ' + net.room.code, url: link }); } catch (e) { if (e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(link); $('onCopy').textContent = 'Copied ✓'; setTimeout(() => { $('onCopy').textContent = 'Invite friends'; }, 2500); } catch (e) { netNote('Invite link: ' + link); }
 });
@@ -6532,9 +6531,9 @@ function ghostLink(blob, name) {
   return u.toString();
 }
 async function shareGhost(blob, name, lapMs, track) {
-  const url = ghostLink(blob, name), text = `Can you beat ${name}'s ${fmt(lapMs / 1000)} on ${trackLabel(track)} in Yeti Slide?`;
+  const url = ghostLink(blob, name), text = `Can you beat ${name}'s ${fmt(lapMs / 1000)} on ${trackLabel(track)} in Lofi Rally?`;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: 'Yeti Slide ghost challenge', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ title: 'Lofi Rally ghost challenge', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(url); chainToast('🔗 Challenge link copied. Send it to a friend!', 3.5); }
   catch (e) { window.prompt('Copy this challenge link:', url); }
