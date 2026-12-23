@@ -1,4 +1,4 @@
-/// Lofi Snow Rally on Sui: a global leaderboard for each track and soulbound trophy NFTs.
+/// Lofi Rally on Sui: a global leaderboard for each track and soulbound trophy NFTs.
 ///
 /// Cheat resistance: the game server checks every lap (its ghost replay must be a believable drive round the track),
 /// stores the ghost on Walrus, then signs an attestation. This contract only accepts results carrying a valid
@@ -99,14 +99,15 @@ public fun set_signer(_: &AdminCap, rally: &mut Rally, pk: vector<u8>) { rally.s
 
 #[allow(lint(self_transfer))]
 /// Run once after publishing: how wallets and explorers show a Trophy (Display V2, through Sui's shared registry at 0xd).
+/// The live Display was updated in place on 2026-12-23 when the game was renamed, so these are the texts it has now.
 public fun setup_display(_: &AdminCap, registry: &mut DisplayRegistry, ctx: &mut TxContext) {
     let (mut d, cap) = display_registry::new<Trophy>(registry, std::internal::permit(), ctx);
     d.set(&cap, b"name".to_string(), b"{name}".to_string());
-    d.set(&cap, b"description".to_string(), b"Lofi Snow Rally trophy: {kind} ({track}). Earned in the game and bound to this wallet.".to_string());
+    d.set(&cap, b"description".to_string(), b"Lofi Rally trophy: {kind} ({track}). Earned in the game and bound to this wallet.".to_string());
     d.set(&cap, b"image_url".to_string(), b"{image_url}".to_string());
     d.set(&cap, b"link".to_string(), b"https://lofi-snow-rally.onrender.com".to_string());
-    d.set(&cap, b"project_url".to_string(), b"https://github.com/Prie2st/lofi-snow-rally".to_string());
-    d.set(&cap, b"creator".to_string(), b"Lofi Snow Rally".to_string());
+    d.set(&cap, b"project_url".to_string(), b"https://github.com/Prie2st/lofi-rally".to_string());
+    d.set(&cap, b"creator".to_string(), b"Lofi Rally".to_string());
     d.share();
     transfer::public_transfer(cap, ctx.sender());
 }

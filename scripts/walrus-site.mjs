@@ -34,6 +34,6 @@ fs.writeFileSync(path.join(OUT, 'ws-resources.json'), JSON.stringify({
     ...Object.fromEntries(files.filter(f => /-model\.txt$|\.json$/.test(f)).map(f => ['/' + f, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }])),
   },
   site_name: 'Lofi Rally',
-  metadata: { description: 'A 3D kart racer on Sui: zkLogin, on-chain leaderboard, Walrus ghost replays.', project_url: 'https://github.com/Prie2st/lofi-snow-rally' },
+  metadata: { description: 'A 3D kart racer on Sui: zkLogin, on-chain leaderboard, Walrus ghost replays.', project_url: 'https://github.com/Prie2st/lofi-rally' },
 }, null, 2));
 console.log(`walrus-site/: ${files.length} files, ${(bytes / 1048576).toFixed(1)} MB, API -> ${API}`);
