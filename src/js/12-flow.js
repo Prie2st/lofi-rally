@@ -214,8 +214,6 @@ $('toKart').addEventListener('click', () => {
   if (!unlocked('kart',settings.kart)) return openCollection('kart','track');
   if (!driverPending()) startRun();
 });
-$('openFoundation').addEventListener('click', () => $('foundation').showModal());
-$('foundation').addEventListener('keydown', e => e.stopPropagation());
 $('goOffline').addEventListener('click', () => { if (settings.mode !== 'race' && settings.mode !== 'trial' && settings.mode !== 'cup') settings.mode = 'race'; showMenu('mode'); });
 $('goOnline').addEventListener('click', () => showMenu('online'));
 document.querySelectorAll('.modeCard').forEach(b => b.addEventListener('click', () => {
