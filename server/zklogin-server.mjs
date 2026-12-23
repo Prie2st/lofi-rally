@@ -210,6 +210,7 @@ const server = http.createServer(async (req, res) => {
 // Minimal WebSocket server (RFC 6455): text frames, ping/pong, close. Messages here are small JSON objects.
 // ---------------------------------------------------------------------------------------------------------------
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+const SILENT = 70_000;   // ms without a word from a browser before its connection counts as lost
 function wsFrame(str) {
   const data = Buffer.from(str, 'utf8'), n = data.length;
   const head = n < 126 ? Buffer.from([0x81, n]) : n < 65536 ? Buffer.from([0x81, 126, n >> 8, n & 255]) : null;
@@ -222,10 +223,19 @@ function wsAccept(req, socket) {
   const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
   socket.setNoDelay(true);
-  const conn = { socket, buf: Buffer.alloc(0), open: true, onmsg: null, onclose: null };
+  const conn = { socket, buf: Buffer.alloc(0), open: true, seen: Date.now(), onmsg: null, onclose: null };
   conn.send = obj => { if (!conn.open) return; const f = wsFrame(JSON.stringify(obj)); if (f) socket.write(f); };
-  conn.close = () => { if (!conn.open) return; conn.open = false; try { socket.end(Buffer.from([0x88, 0])); } catch {} conn.onclose && conn.onclose(); };
+  conn.close = () => { if (!conn.open) return; conn.open = false; try { socket.end(Buffer.from([0x88, 0])); setTimeout(() => socket.destroy(), 2000).unref(); } catch {} conn.onclose && conn.onclose(); };
+  // ping every 25 s: keeps proxies from closing a quiet connection, and finds players whose network is gone (browsers
+  // answer pings by themselves, even in a background tab)
+  const beat = setInterval(() => {
+    if (!conn.open) return clearInterval(beat);
+    if (Date.now() - conn.seen > SILENT) return conn.close();
+    socket.write(Buffer.from([0x89, 0]));
+  }, 25_000);
+  beat.unref();
   socket.on('data', chunk => {
+    conn.seen = Date.now();
     conn.buf = Buffer.concat([conn.buf, chunk]);
     if (conn.buf.length > 64 * 1024) return conn.close();   // a client flooding us
     while (conn.buf.length >= 2) {
@@ -253,7 +263,8 @@ function wsAccept(req, socket) {
 // ---------------------------------------------------------------------------------------------------------------
 // Rooms
 // ---------------------------------------------------------------------------------------------------------------
-const rooms = new Map();   // code -> { code, host, track, diff, state, players: Map(id -> player), started }
+// host: who runs the lobby. pilot: whose game drives the AI rivals during a race.
+const rooms = new Map();   // code -> { code, host, pilot, track, diff, state, players: Map(id -> player), startAt, ref, finished }
 const COLORS = ['#e5484d', '#2ec4b6', '#9b5de5', '#ffb703'];
 const TRACK_IDS = new Set(['snow', 'bridge', 'circuit']), DIFFS = new Set(['chill', 'normal', 'blizzard']);
 const DRIVER_IDS = new Set(['lofi', 'chilly', 'boulder', 'wally', 'slush']);
@@ -271,31 +282,77 @@ function newCode() {
   return null;
 }
 function roomView(room) {
-  return { code: room.code, host: room.host, track: room.track, diff: room.diff, state: room.state, public: !!room.public,
-    players: [...room.players.values()].map(p => ({ id: p.id, name: p.name, kart: p.kart, driver: p.driver, fur: p.fur, addr: p.addr, ready: p.ready, color: p.color })) };
+  return { code: room.code, host: room.host, pilot: room.pilot, track: room.track, diff: room.diff, state: room.state, public: !!room.public,
+    players: [...room.players.values()].map(p => ({ id: p.id, name: p.name, kart: p.kart, driver: p.driver, fur: p.fur, addr: p.addr, ready: p.ready, color: p.color, away: !!(p.gone || p.retired) })) };
 }
 function broadcast(room, msg, except) { for (const p of room.players.values()) if (p !== except) p.conn.send(msg); }
 const sendRoom = room => broadcast(room, { t: 'room', room: roomView(room) });
 function playerFrom(conn, msg) {
   return { id: nextId++, conn, name: clean(msg.name, 18) || 'Guest', kart: KART_IDS.has(msg.kart) ? msg.kart : 'green',
     driver: DRIVER_IDS.has(msg.driver) ? msg.driver : 'lofi',
-    fur: FUR_IDS.has(msg.fur) ? msg.fur : 'classic', addr: /^0x[0-9a-f]{64}$/.test(msg.addr || '') ? msg.addr : '', ready: false, color: COLORS[0] };
+    fur: FUR_IDS.has(msg.fur) ? msg.fur : 'classic', addr: /^0x[0-9a-f]{64}$/.test(msg.addr || '') ? msg.addr : '', ready: false, color: COLORS[0],
+    key: crypto.randomBytes(16).toString('hex'), gone: 0, retired: false };   // key: proves it's the same player coming back
 }
 function leave(player) {
   const room = player.room; if (!room) return;
   room.players.delete(player.id); player.room = null;
-  if (!room.players.size) { rooms.delete(room.code); return; }
-  if (room.host === player.id) room.host = room.players.keys().next().value;   // the next player becomes host
-  if (room.state === 'racing' && room.finished && [...room.players.keys()].every(id => room.finished.has(id))) {
-    clearTimeout(room.timer); room.state = 'lobby'; for (const p of room.players.values()) p.ready = false;
-  }
+  if (!room.players.size) { clearTimeout(room.timer); rooms.delete(room.code); return; }
+  pickRoles(room);
   broadcast(room, { t: 'left', id: player.id });
   sendRoom(room);
+  maybeBackToLobby(room);
 }
-function maybeBackToLobby(room) {   // everyone is home: back to the lobby
-  if (![...room.players.keys()].every(id => room.finished.has(id))) return;
+// someone who is here must run the lobby, and someone still on the track must drive the rivals
+function pickRoles(room) {
+  const here = [...room.players.values()].filter(p => !p.gone);
+  if (!here.length) return;   // nobody is connected: keep the roles for whoever comes back
+  if (!here.some(p => p.id === room.host)) room.host = here[0].id;
+  if (!here.some(p => p.id === room.pilot && !p.retired)) room.pilot = (here.find(p => !p.retired) || here[0]).id;
+}
+function toLobby(room) {
+  clearTimeout(room.timer); room.state = 'lobby';
+  for (const p of room.players.values()) { p.ready = false; p.retired = false; }
+  sendRoom(room);
+}
+function maybeBackToLobby(room) {   // everyone is home (or has been gone too long to wait for): back to the lobby
+  if (room.state !== 'racing') return;
+  const all = [...room.players.values()], here = all.filter(p => !p.gone);
+  const waiting = all.some(p => !room.finished.has(p.id) && (!p.gone || Date.now() - p.gone < WAIT_FOR));
+  if (!here.length || waiting) return;
   clearTimeout(room.timer);
-  room.timer = setTimeout(() => { room.state = 'lobby'; for (const p of room.players.values()) p.ready = false; sendRoom(room); }, 1500);
+  room.timer = setTimeout(() => toLobby(room), 1500);
+}
+// ----- a dropped connection: the player keeps their place while the race is on, and can come back with `resume` -----
+const WAIT_FOR = 20_000, KEEP_IN_LOBBY = 30_000, KEEP_ALONE = 180_000;
+function drop(player) {
+  const room = player.room; if (!room) return;
+  if (room.state !== 'racing') return leave(player);
+  player.gone = Date.now();
+  pickRoles(room);
+  broadcast(room, { t: 'away', id: player.id, on: true });
+  sendRoom(room);
+  const check = () => {
+    if (!player.gone || player.room !== room) return;   // back, or already removed
+    const away = Date.now() - player.gone, anyone = [...room.players.values()].some(p => !p.gone);
+    if (room.state === 'racing' ? !anyone && away > KEEP_ALONE : away > KEEP_IN_LOBBY) return leave(player);
+    maybeBackToLobby(room);
+    player.check = setTimeout(check, 5000);
+  };
+  clearTimeout(player.check); player.check = setTimeout(check, 5000);
+}
+function resume(conn, msg) {
+  const room = rooms.get(clean(msg.code, 4).toUpperCase()), player = room && room.players.get(msg.id);
+  if (!player || typeof msg.key !== 'string' || msg.key !== player.key) return conn.send({ t: 'resume-fail' });
+  const old = player.conn;
+  if (old !== conn) {
+    old.player = { id: 0, conn: old, room: null };   // the old connection may not have noticed it is dead yet
+    old.close();
+  }
+  conn.player = player; player.conn = conn; player.gone = 0; clearTimeout(player.check);
+  pickRoles(room);
+  conn.send({ t: 'resumed', you: player.id, startAt: room.startAt, room: roomView(room) });
+  if (!player.retired) broadcast(room, { t: 'away', id: player.id, on: false }, player);
+  sendRoom(room);
 }
 function handle(conn, player, msg) {
   if (!msg || typeof msg.t !== 'string') return;
@@ -313,7 +370,7 @@ function handle(conn, player, msg) {
       let r;
       if (msg.t === 'create') {
         const code = newCode(); if (!code) return conn.send({ t: 'error', msg: 'Could not make a room, try again' });
-        r = { code, host: player.id, track: TRACK_IDS.has(msg.track) ? msg.track : 'snow', diff: 'normal', state: 'lobby', players: new Map(), public: !!msg.public };
+        r = { code, host: player.id, pilot: player.id, track: TRACK_IDS.has(msg.track) ? msg.track : 'snow', diff: 'normal', state: 'lobby', players: new Map(), public: !!msg.public };
         rooms.set(code, r);
       } else {
         r = rooms.get(clean(msg.code, 4).toUpperCase());
@@ -324,10 +381,11 @@ function handle(conn, player, msg) {
       const used = new Set([...r.players.values()].map(p => p.color));
       player.color = COLORS.find(c => !used.has(c)) || COLORS[0];
       r.players.set(player.id, player); player.room = r;
-      conn.send({ t: 'joined', you: player.id, room: roomView(r) });
+      conn.send({ t: 'joined', you: player.id, key: player.key, room: roomView(r) });
       return sendRoom(r);
     }
     case 'leave': return leave(player);
+    case 'resume': return room ? undefined : resume(conn, msg);
   }
   if (!room) return;
   switch (msg.t) {
@@ -346,13 +404,15 @@ function handle(conn, player, msg) {
       return sendRoom(room);
     case 'start': {
       if (room.host !== player.id || room.state !== 'lobby') return;
+      for (const p of [...room.players.values()]) if (p.gone) leave(p);   // no empty karts on the grid
       const humans = [...room.players.values()];
+      room.pilot = player.id;
       // grid spots front to back: AI rivals first, then the players in the order they joined
       const ai = Array.from({ length: 4 - humans.length }, (_, k) => 'ai' + k);
       room.state = 'racing'; room.finished = new Set(); room.startAt = Date.now() + 6500; room.ref = new Referee(room.track, room.startAt);
       broadcast(room, { t: 'start', track: room.track, diff: room.diff, startAt: room.startAt, grid: [...ai, ...humans.map(p => 'p' + p.id)], room: roomView(room) });
       clearTimeout(room.timer);
-      room.timer = setTimeout(() => { room.state = 'lobby'; for (const p of room.players.values()) p.ready = false; sendRoom(room); }, 12 * 60 * 1000);
+      room.timer = setTimeout(() => toLobby(room), 12 * 60 * 1000);
       return;
     }
     case 's': {   // kart states, 20 per second: relay the believable ones
@@ -369,15 +429,15 @@ function handle(conn, player, msg) {
       const me = check('p' + player.id, msg.me);
       if (!me) return;
       let ai;
-      if (room.host === player.id && Array.isArray(msg.ai))
+      if (room.pilot === player.id && Array.isArray(msg.ai))
         ai = msg.ai.slice(0, 4).filter(a => a && /^ai[0-2]$/.test(a.k)).map(a => check(a.k, a)).filter(Boolean);
       return broadcast(room, { t: 's', id: player.id, ts: msg.ts, me, ai }, player);
     }
     case 'ev':    // item and race events
       if (room.state !== 'racing') return;
       if (!['use', 'emote', 'gone', 'fin'].includes(msg.k)) return;
-      // players act only for their own kart; the host also acts for the rivals its game drives
-      if (msg.k !== 'gone' && msg.who !== 'p' + player.id && !(msg.k === 'use' && room.host === player.id && /^ai[0-2]$/.test(msg.who))) return;
+      // players act only for their own kart; the pilot also acts for the rivals its game drives
+      if (msg.k !== 'gone' && msg.who !== 'p' + player.id && !(msg.k === 'use' && room.pilot === player.id && /^ai[0-2]$/.test(msg.who))) return;
       if (msg.k === 'use' && !room.ref.item(msg.who, Date.now())) return;
       if (msg.k === 'fin') {   // only says this player is done, for the lobby; the time others see comes from the checked states
         room.finished.add(player.id);
@@ -386,21 +446,27 @@ function handle(conn, player, msg) {
       return broadcast(room, Object.assign({}, msg, { t: 'ev', from: player.id }), player);
     case 'lobby': // the host takes everyone back to the lobby early
       if (room.host !== player.id) return;
-      room.state = 'lobby'; for (const p of room.players.values()) p.ready = false; clearTimeout(room.timer);
-      return sendRoom(room);
+      return toLobby(room);
+    case 'retire':   // left the race but not the room: their kart goes, and someone else drives the rivals
+      if (room.state !== 'racing' || player.retired) return;
+      player.retired = true; room.finished.add(player.id);
+      pickRoles(room);
+      broadcast(room, { t: 'away', id: player.id, on: true, quit: true }, player);
+      sendRoom(room);
+      return maybeBackToLobby(room);
   }
 }
 server.on('upgrade', (req, socket) => {
   if (new URL(req.url, 'http://localhost').pathname !== '/ws') return socket.destroy();
   const conn = wsAccept(req, socket); if (!conn) return;
-  const player = { id: nextId++, conn, room: null };
+  conn.player = { id: nextId++, conn, room: null };
   let budget = 60, last = Date.now();   // at most ~60 messages per second per player
   conn.onmsg = msg => {
     const now = Date.now(); budget = Math.min(60, budget + (now - last) * 0.06); last = now;
     if (budget < 1) return; budget--;
-    try { handle(conn, player, msg); } catch (e) { console.error('room error', e); }
+    try { handle(conn, conn.player, msg); } catch (e) { console.error('room error', e); }
   };
-  conn.onclose = () => leave(player);
+  conn.onclose = () => drop(conn.player);
   conn.send({ t: 'hello' });
 });
 

@@ -16,6 +16,7 @@ let activeSteering = 'slide';
 addEventListener('keydown', e => {
   if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;   // typing a name or room code
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (net.lost) return;   // the reconnect prompt is up
   keys[e.code] = true;
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat && (state.mode === 'race' || state.mode === 'count') && $('results').hidden) { togglePause(); return; }
   if (state.paused) return;

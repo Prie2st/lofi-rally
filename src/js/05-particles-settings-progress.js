@@ -49,7 +49,7 @@ flakes.frustumCulled = false; scene.add(flakes);
 // ---------- settings (remembered in this browser) ----------
 const settings = { mode: 'race', diff: 'normal', kart: 'green', driver: 'lofi', fur: 'classic', muted: false, gfx: 'sharp', cam: 'normal', map: 'on', steering: 'slide', sens: 1, autoGas: true, lefty: false, music: 0.8, sfx: 1 };
 // online race state (see the online section further down)
-const net = { ws: null, you: null, room: null, offset: 0, rtt: Infinity, racing: false, keys: new Map(), seq: 0, sendT: 0, host: false, note: '', err: false, grid: null };
+const net = { ws: null, you: null, room: null, offset: 0, rtt: Infinity, racing: false, keys: new Map(), seq: 0, sendT: 0, host: false, pilot: false, key: null, lost: null, pingAt: 0, beat: 0, note: '', err: false, grid: null };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('lofi-rally-settings') || '{}')); } catch (e) {}
 if (!Object.hasOwn(DRIVERS, settings.driver)) settings.driver = 'lofi';
 function saveSettings() { try { localStorage.setItem('lofi-rally-settings', JSON.stringify(settings)); } catch (e) {} }

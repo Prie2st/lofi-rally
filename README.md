@@ -81,6 +81,11 @@ players once the server has followed that kart past the checkpoints of every lap
 and its time must agree with the server's clock. `node scripts/test-fairplay.mjs` checks these rules. Other karts are drawn slightly in the past with a delay that adapts to each connection's lag and jitter,
 continue along their last motion briefly when updates are late, and glide (not snap) to corrections.
 
+If a player's connection drops mid-race, the server keeps their place while the race is running. Their game shows a prompt
+that retries by itself, with **Retry** and **Quit to menu**, and puts them back where they stopped (the race clock keeps
+running). If the player whose game drives the AI rivals drops out, another player's game takes over.
+`node scripts/test-reconnect.mjs` checks this. Rooms live in the server's memory, so a restart or deploy ends running races.
+
 ## Run it locally
 
 Needs Node 20 or newer. No packages to install.

@@ -21,6 +21,7 @@ if (TOUCH) {
   }, true);
 }
 function togglePause(force) {
+  if (net.lost) return renderLost();   // the reconnect prompt stays up until you're back or you quit
   const want = force != null ? force : $('pauseMenu').hidden;
   if (want) {
     if (!(state.mode === 'race' || state.mode === 'count')) return;
@@ -28,7 +29,7 @@ function togglePause(force) {
     state.paused = !online;   // an online race can't stop for one player
     $('pauseTitle').textContent = online ? 'Race menu' : 'Paused';
     $('pauseNote').textContent = online ? 'Online races keep going while this menu is open.' : '';
-    $('pRestart').hidden = online;
+    $('pRestart').hidden = online; $('pSettings').hidden = $('pResume').hidden = false; $('pResume').textContent = 'Resume';
     $('pQuit').textContent = online ? 'Leave race' : 'Quit to menu';
     $('pauseMenu').hidden = false;
     if (state.paused && audio.ctx) audio.ctx.suspend();
@@ -42,12 +43,13 @@ function togglePause(force) {
   }
 }
 $('pauseBtn').addEventListener('click', () => togglePause(true));
-$('pResume').addEventListener('click', () => togglePause(false));
+$('pResume').addEventListener('click', () => net.lost ? netRetry() : togglePause(false));
 $('pRestart').addEventListener('click', () => { togglePause(false); if (state.daily) startDaily(); else if (settings.mode === 'cup' && cup) startCupRace(); else startRun(); });
 $('pSettings').addEventListener('click', () => { $('pauseSettings').appendChild($('setForm')); syncSettings(); });
 $('pQuit').addEventListener('click', () => {
+  if (net.lost) return netQuitLost();
   togglePause(false);
-  if (net.racing) { netEndRace(); return showMenu('online'); }
+  if (net.racing) { netRetire(); netEndRace(); return showMenu('online'); }
   cup = null; state.mode = 'menu'; clearDaily(); showMenu('home'); gridUp(); camInit = false;
 });
 document.addEventListener('visibilitychange', () => {   // switching apps or taking a call pauses the race

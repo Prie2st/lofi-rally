@@ -56,7 +56,7 @@ $('start').addEventListener('click', () => {
 $('again').addEventListener('click', () => {
   if (state.daily) return startDaily();
   if (net.room) {   // rematch: back to the lobby, already marked ready
-    netEndRace(); showMenu('online');
+    netRetire(); netEndRace(); showMenu('online');
     if (net.room.host !== net.you) netSend({ t: 'set', ready: true });
     return;
   }
@@ -351,7 +351,7 @@ function frame(now) {
     // The full-screen garage covers the course. Avoid rendering both scenes.
     renderKartView(realDt); requestAnimationFrame(frame); return;
   }
-  if (state.paused) { resetTiming(); renderer.render(scene, camera); requestAnimationFrame(frame); return; }
+  if (state.paused || net.lost) { resetTiming(); renderer.render(scene, camera); requestAnimationFrame(frame); return; }
   // slow motion for a beat after you cross the finish line
   const dt = slowmo > 0 ? realDt * 0.35 : realDt;
   if (slowmo > 0) slowmo = Math.max(0, slowmo - realDt);
@@ -365,7 +365,8 @@ function frame(now) {
     // start-line boost: first press the gas while "1" is showing; pressing earlier bogs the engine down
     if (state.count <= 3.2 && state.revAt == null && gasHeld()) state.revAt = state.count;
     if (state.count <= 0) {
-      state.mode = 'race'; state.now = 0; state.lapStart = 0; flash('GO!', 0.8); play('go');
+      state.mode = 'race'; state.lapStart = 0;
+      state.now = net.racing && net.startAt ? Math.max(0, (serverNow() - net.startAt) / 1000) : 0;   // online: one clock for everyone flash('GO!', 0.8); play('go');
       if (state.revAt != null && state.revAt <= 1.0) { car.boost = 1.3; flash('ROCKET START!', 1, true); play('rocket'); shake = 0.2; }
       else if (state.revAt != null && state.revAt > 1.0) { car.stall = 0.9; flash('TOO EARLY!', 0.9, true); play('stall'); }
       for (const c of ais) if (!c.out && Math.random() < DIFF[settings.diff].rocket) c.boost = 1.0;

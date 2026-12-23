@@ -1,6 +1,6 @@
 // ---------- online races: rooms on this game's server, karts relayed between players ----------
 // Each game runs its own kart and sends its state 20 times a second; other karts are drawn ~110 ms in the past,
-// smoothly between the two states around that moment. The host's game also drives the rivals filling empty grid spots.
+// smoothly between the two states around that moment. One player's game also drives the rivals filling empty grid spots.
 // Items are replayed from where they were used, and a kart's own game decides when it gets hit.
 const serverNow = () => Date.now() + net.offset;
 const netSend = o => { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(o)); };
@@ -15,22 +15,119 @@ function netConnect() {
     net.ws = ws;
     ws.onopen = () => { for (let k = 0; k < 5; k++) setTimeout(() => netSend({ t: 'time', c: Date.now() }), k * 120); resolve(); };
     ws.onerror = () => reject(new Error('Could not reach the game server'));
-    ws.onclose = () => {
-      const was = net.room;
-      net.ws = null; net.room = null; net.you = null;
-      if (net.racing) { flash('CONNECTION LOST', 1.5, true); netEndRace(); }
-      netTeardown();
-      if (was) netNote('Disconnected from the room.', true);
-    };
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } netMsg(m); };
+    ws.onclose = () => { if (net.ws === ws) netClosed(); };
+    ws.onmessage = e => { net.pingAt = 0; let m; try { m = JSON.parse(e.data); } catch (err) { return; } netMsg(m); };
   });
 }
+function netClosed() {
+  net.ws = null; net.pingAt = 0;
+  if (net.racing && net.room && net.key) return net.lost ? netRetryFailed() : netLost();   // the server keeps our place
+  const was = net.room;
+  net.room = null; net.you = null;
+  netTeardown();
+  if (was) netNote('Disconnected from the room.', true);
+}
+// forget a connection without waiting for it to close (a dead network can take minutes to say so)
+function netHangUp() {
+  const ws = net.ws; net.ws = null;
+  if (ws) { ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch (e) {} }
+}
+// a heartbeat every 2 s while in a room; no answer for 8 s means the connection is dead, even if the browser hasn't noticed
+setInterval(() => {
+  const now = Date.now(), steady = now - net.beat < 4000; net.beat = now;   // not steady: this tab was asleep, give it a moment
+  if (!net.ws || net.ws.readyState !== 1 || !net.room) { net.pingAt = 0; return; }
+  if (!net.pingAt) { net.pingAt = now; netSend({ t: 'time', c: now }); }
+  else if (steady && now - net.pingAt > 8000) { netHangUp(); netClosed(); }
+}, 2000);
+
+// ----- lost the connection mid-race: the race waits behind a prompt, retries by itself, and picks up where it stopped -----
+const RETRY_AFTER = [1, 2, 3, 5, 8, 12];   // seconds between automatic tries; after that it's up to the Retry button
+function netLost() {
+  togglePause(false);
+  net.lost = { tries: 0, busy: false, over: false, timer: 0 };
+  resetControls();
+  if (audio.ctx) audio.ctx.suspend();
+  netRetrySoon();
+}
+function netRetrySoon() {
+  const L = net.lost, wait = RETRY_AFTER[L.tries];
+  clearTimeout(L.timer);
+  if (wait) L.timer = setTimeout(netRetry, wait * 1000);
+  renderLost();
+}
+function netRetryFailed() {
+  const L = net.lost; if (!L || !L.busy) return;
+  L.busy = false; netRetrySoon();
+}
+async function netRetry() {
+  const L = net.lost; if (!L || L.busy || L.over) return;
+  clearTimeout(L.timer); L.busy = true; L.tries++; renderLost();
+  L.timer = setTimeout(() => { if (net.lost === L && L.busy) { netHangUp(); netRetryFailed(); } }, 10000);
+  try {
+    await netConnect();
+    if (net.lost === L) netSend({ t: 'resume', code: net.room.code, id: net.you, key: net.key });
+  } catch (e) { if (net.lost === L) { netHangUp(); netRetryFailed(); } }
+}
+function renderLost() {
+  const L = net.lost, gaveUp = !L.over && !L.busy && L.tries >= RETRY_AFTER.length;
+  $('pauseTitle').textContent = L.over ? 'Race over' : 'Connection lost';
+  $('pauseNote').textContent = L.over ? 'This race is no longer running, so there is nothing to go back to.' :
+    L.busy ? 'Reconnecting…' : gaveUp ? 'Still no connection. Check your internet, then tap Retry.' :
+    'Your place in the race is saved. Trying again in a moment, or tap Retry.';
+  $('pResume').hidden = L.over; $('pResume').disabled = L.busy; $('pResume').textContent = L.busy ? 'Reconnecting…' : 'Retry';
+  $('pRestart').hidden = $('pSettings').hidden = true;
+  $('pQuit').textContent = 'Quit to menu';
+  if ($('pauseMenu').hidden) { $('pauseMenu').hidden = false; $(L.over ? 'pQuit' : 'pResume').focus({ preventScroll: true }); }
+}
+function netLostDone() {
+  clearTimeout(net.lost.timer); net.lost = null;
+  $('pauseMenu').hidden = true; $('pResume').disabled = false;
+  if (audio.ctx) audio.ctx.resume();
+}
+function netQuitLost() {
+  netLostDone();
+  netSend({ t: 'leave' }); netHangUp();
+  netLeave(); showMenu('home');
+}
+function netResumed(m) {
+  if (!net.lost) return;
+  netLostDone();
+  net.you = m.you; net.room = m.room; net.host = m.room.host === net.you;
+  if (m.room.state !== 'racing') { netEndRace(); netNote('The race finished while you were away.'); return showMenu('online'); }
+  net.startAt = m.startAt;
+  if (state.mode === 'race') state.now = Math.max(state.now, (serverNow() - net.startAt) / 1000);   // the race clock kept running
+  netPilot(m.room.pilot === net.you);
+  for (const [key, c] of net.keys) {
+    if (c === car || !c.net) continue;
+    c.net.buf = []; c.net.drawn = false;
+    if (c.mpHuman) { const p = m.room.players.find(q => 'p' + q.id === key); netAway(c, !p || p.away); }
+  }
+  flash('BACK IN THE RACE', 1.2, true);
+}
+addEventListener('online', () => { if (net.lost) netRetry(); });
+// the rivals are driven by one player's game; when that player drops out, another one takes the wheel
+function netPilot(on) {
+  net.pilot = on;
+  for (const c of ais) {
+    if (!c.aiKey) continue;
+    if (on && c.net) { c.net = null; c.vx = Math.sin(c.h) * c.vf; c.vz = Math.cos(c.h) * c.vf; c.vyG = 0; c.stuck = 0; c.lastIdx = c.idx; }
+    else if (!on && !c.net) c.net = { key: c.aiKey, buf: [] };
+  }
+}
+// a player who is gone: off the track, but a finish they already have stays in the results
+function netAway(c, away) {
+  c.out = away && c.finish == null;
+  c.vis.group.visible = !away;
+  if (!away && c.net) { c.net.buf = []; c.net.drawn = false; }
+}
+function netRetire() { netSend({ t: 'retire' }); }   // leaving the race but not the room
+
 function netMsg(m) {
   if (m.t === 'time') {
     const rtt = Date.now() - m.c;
     if (rtt < net.rtt) { net.rtt = rtt; net.offset = m.s + rtt / 2 - Date.now(); }
   } else if (m.t === 'joined') {
-    net.you = m.you; net.room = m.room; net.note = ''; net.err = false;
+    net.you = m.you; net.key = m.key; net.room = m.room; net.note = ''; net.err = false;
     history.replaceState(null, '', location.pathname + '?room=' + m.room.code);
     showMenu('online');
   } else if (m.t === 'room') {
@@ -38,7 +135,12 @@ function netMsg(m) {
     net.room = m.room; net.host = m.room.host === net.you;
     if (m.room.state === 'lobby' && !net.racing && m.room.track !== currentTrack && !startBtn.disabled) selectTrack(m.room.track).then(syncOptions).catch(() => {});
     if (prev && prev.host !== m.room.host && net.racing && m.room.host === net.you) flash('YOU ARE NOW THE HOST', 1.2, true);
+    if (net.racing && !net.lost && m.room.state === 'racing') netPilot(m.room.pilot === net.you);
     renderLobby();
+  } else if (m.t === 'resumed') {
+    netResumed(m);
+  } else if (m.t === 'resume-fail') {
+    if (net.lost) { clearTimeout(net.lost.timer); Object.assign(net.lost, { busy: false, over: true }); renderLost(); }
   } else if (m.t === 'error') {
     netNote(m.msg, true);
   } else if (m.t === 'start') {
@@ -73,7 +175,10 @@ function netMsg(m) {
     }
   } else if (m.t === 'left') {
     const c = net.keys.get('p' + m.id);
-    if (c && c !== car && net.racing) { c.out = true; c.vis.group.visible = false; flash((c.name || 'A PLAYER').toUpperCase() + ' LEFT', 1, true); }
+    if (c && c !== car && net.racing) { if (c.vis.group.visible) flash((c.name || 'A PLAYER').toUpperCase() + ' LEFT', 1, true); netAway(c, true); }
+  } else if (m.t === 'away') {
+    const c = net.keys.get('p' + m.id);
+    if (c && c !== car && net.racing) { netAway(c, m.on); flash((c.name || 'A PLAYER').toUpperCase() + (m.quit ? ' LEFT THE RACE' : m.on ? ' LOST CONNECTION' : ' IS BACK'), 1.2, true); }
   }
 }
 // which kart slot is whose: rivals keep the front slots (Blizz first), other players take the rest
@@ -86,16 +191,16 @@ function setTag(c, text, color) {
 function netSetupSlots(room) {
   const humans = room.players, others = humans.filter(p => p.id !== net.you);
   const aiCount = 4 - humans.length;
-  net.keys.clear(); net.host = room.host === net.you;
+  net.keys.clear(); net.host = room.host === net.you; net.pilot = room.pilot === net.you;
   const me = humans.find(p => p.id === net.you);
   car.mpDriver = me?.driver;
   car.color = me ? me.color : '#e5484d'; car.name = me ? me.name : 'Lofi';
   net.keys.set('p' + net.you, car);
   ais.forEach((c, k) => {
     c.out = false; c.vis.group.visible = true; c.finish = null;
-    if (k < aiCount) {   // a rival: driven by the host's game
+    if (k < aiCount) {   // a rival: driven by one player's game (the pilot)
       c.mpHuman = null; c.aiKey = 'ai' + k; c.name = c.ai.rival.name; c.color = c.ai.rival.color;
-      c.net = net.host ? null : { key: c.aiKey, buf: [] };
+      c.net = net.pilot ? null : { key: c.aiKey, buf: [] };
       setTag(c, c.name, c.color);
       net.keys.set(c.aiKey, c);
     } else {             // another player
@@ -126,6 +231,7 @@ async function beginOnlineRace(m) {
   if (currentTrack !== m.track) {
     startBtn.disabled = true;
     try { await selectTrack(m.track); } finally { startBtn.disabled = false; }
+    if (!net.room) return;   // the connection dropped while the track was loading
   }
   startRun();
   netSetupSlots(m.room);
@@ -162,7 +268,7 @@ function netTick(dt) {
   net.sendT += dt;
   if (net.sendT < 0.05) return;
   net.sendT = 0;
-  netSend({ t: 's', ts: serverNow(), me: pack(car), ai: net.host ? ais.filter(c => !c.net && c.aiKey && !c.out).map(c => Object.assign({ k: c.aiKey }, pack(c))) : undefined });
+  netSend({ t: 's', ts: serverNow(), me: pack(car), ai: net.pilot ? ais.filter(c => !c.net && c.aiKey && !c.out).map(c => Object.assign({ k: c.aiKey }, pack(c))) : undefined });
 }
 const lerpAng = (a, b, u) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * u; };
 // Each remote kart is drawn a little in the past (its own delay: arrival lag + 2x jitter + one send interval), between
