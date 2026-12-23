@@ -37,6 +37,7 @@ function startRun() {
   state.newMedal = null; for (const c of ais) c.ai.wasAhead = null;
   state.prevBest = state.best; state.ghostTime = settings.mode === 'trial' && ghost.data ? ghost.data.time : null;
   audio.song = ((audio.song || 0) + 1) % SONGS.length;   // a new loop each race
+  changeMusic(null, 0.3);
   state.paused = false; $('pauseMenu').hidden = true;
   document.body.classList.toggle('online', !!net.racing);
   tutStart();
@@ -379,6 +380,7 @@ function frame(now) {
   }
   if (state.mode === 'menu' || !S || !WL.length) {
     // The full-screen garage covers the course. Avoid rendering both scenes.
+    updateAudio();   // the engine stops when you leave a race
     renderKartView(realDt); requestAnimationFrame(frame); return;
   }
   if (state.paused || net.lost) { resetTiming(); renderer.render(scene, camera); requestAnimationFrame(frame); return; }

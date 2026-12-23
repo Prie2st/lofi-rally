@@ -3260,7 +3260,7 @@ const DIFF = {   // rival pace, item cleverness and how often they nail the rock
 // ---------- sound: everything is synthesised with Web Audio (no audio files) ----------
 // Engine hum that follows your speed, a hiss while drifting or ploughing powder, one-shot effects for every game event,
 // and a mellow lofi loop (electric-piano chords, round bass, soft swung drums, vinyl crackle).
-const audio = { ctx: null, master: null, sfx: null, music: null, noise: null, engine: null, hiss: null, musicRate: 1 };
+const audio = { ctx: null, master: null, sfx: null, music: null, noise: null, engine: null, hiss: null, musicRate: 1, song: 0, after: null, bed: null, startAt: 0 };
 function initAudio() {
   if (audio.ctx) { if (audio.ctx.state === 'suspended') audio.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -3352,6 +3352,7 @@ const SFX = {
   unlock: g => [523, 784, 1047, 1568].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.12, at: audio.ctx.currentTime + i * 0.1, gain: g })),
 };
 function play(name, x, z) {   // events away from Lofi fade with distance (and are skipped when far)
+  if (state.mode === 'race' && car.finish != null && name !== 'finish' && name !== 'unlock') return;   // the karts drive on behind the results, silently
   if (x == null && TOUCH && HAPTIC[name] && navigator.vibrate) try { navigator.vibrate(HAPTIC[name]); } catch (e) {}   // a buzz on phones
   if (!audio.ctx || settings.muted) return;
   let g = 1;
@@ -3360,7 +3361,7 @@ function play(name, x, z) {   // events away from Lofi fade with distance (and a
 }
 function updateAudio(dt) {
   const ctx = audio.ctx; if (!ctx || !audio.engine) return;
-  const t = ctx.currentTime, racing = state.mode === 'race' || state.mode === 'count';
+  const t = ctx.currentTime, racing = (state.mode === 'race' || state.mode === 'count') && car.finish == null;   // over the line (and in the menus): only music
   const spd = Math.abs(car.vf), e = audio.engine;
   const f = 48 + spd * 4.2 + (car.boost > 0 ? 35 : 0) + (state.mode === 'count' && gasHeld() ? 40 : 0);
   e.o1.frequency.setTargetAtTime(f, t, 0.05); e.o2.frequency.setTargetAtTime(f * 0.502, t, 0.05);
@@ -3370,39 +3371,63 @@ function updateAudio(dt) {
   audio.hiss.hg.gain.setTargetAtTime(racing ? hiss : 0, t, 0.06);
   audio.hiss.hf.frequency.setTargetAtTime(car.drifting ? 1800 : 700, t, 0.1);
 }
-// music: 4 bars Fmaj7 - Em7 - Dm7 - Cmaj7 at 76 bpm, swung eighths; the scheduler queues notes a little ahead
-// three lofi loops; a new one each race
+// music: four-bar loops in swung eighths; the scheduler queues notes a little ahead
+// three lofi loops for racing; a new one each race
 const SONGS = [
   { name: 'Snowfall', bpm: 76, chords: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]] },   // Fmaj7 Em7 Dm7 Cmaj7
   { name: 'Pine Lights', bpm: 82, chords: [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [57, 60, 64, 67]] },   // Dm7 G7 Cmaj7 Am7
   { name: 'Yeti Nap', bpm: 70, chords: [[57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65], [52, 55, 59, 64]] },   // Am7 Fmaj7 G7 Em
 ];
-let CHORDS = SONGS[0].chords;
+// After a race: a bright one for a win (or a best lap in a time trial), a slow one by the fire for everything else.
+// lead: a melody over the four bars, one note per eighth (0 = rest). soft: no kick or snare.
+const AFTER_RACE = {
+  win: { name: 'Podium', bpm: 98, chords: [[48, 52, 55, 59], [55, 59, 62, 67], [57, 60, 64, 67], [53, 57, 60, 64]],   // Cmaj7 G Am7 Fmaj7
+    lead: [[76, 0, 79, 0, 84, 0, 79, 76], [74, 0, 79, 0, 83, 0, 79, 74], [76, 0, 81, 0, 84, 0, 81, 76], [77, 0, 81, 0, 84, 83, 81, 79]] },
+  rest: { name: 'Cocoa by the Fire', bpm: 62, soft: true, chords: [[53, 57, 60, 64], [50, 53, 57, 60], [58, 62, 65, 69], [48, 52, 58, 62]],   // Fmaj7 Dm7 Bbmaj7 C9
+    lead: [[72, 0, 0, 69, 0, 0, 67, 0], [65, 0, 0, 0, 69, 0, 0, 0], [74, 0, 0, 72, 0, 0, 69, 0], [67, 0, 0, 0, 0, 0, 64, 0]] },
+};
 const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+const songNow = () => AFTER_RACE[audio.after] || SONGS[audio.song || 0];
+function playBeat(song, step, next, eighth, dest) {
+  const bar = Math.floor(step / 8) % 4, beat = step % 8, ch = song.chords[bar], at = next + (beat % 2 ? eighth * 0.33 : 0);   // swung eighths
+  if (beat === 0 || beat === 3) ch.forEach((n, i) => {   // electric-piano chord: soft sine + triangle stack
+    tone(midi(n), 1.6, { at: at + i * 0.012, vol: 0.05, attack: 0.02, dest });
+    tone(midi(n + 12), 1.0, { at: at + i * 0.012, type: 'triangle', vol: 0.012, lp: 1800, dest });
+  });
+  if (beat === 0 || beat === 5) tone(midi(ch[0] - 12), 0.7, { at, vol: 0.16, attack: 0.02, dest });   // bass
+  if (!song.soft) {
+    if (beat === 0 || beat === 4 || (beat === 3 && bar % 2)) tone(110, 0.3, { at, to: 42, vol: 0.32, dest });   // kick
+    if (beat === 2 || beat === 6) { noiseHit(0.16, { at, f: 1800, vol: 0.07, dest }); tone(190, 0.1, { at, vol: 0.04, dest }); }   // snare
+  }
+  noiseHit(0.035, { at, f: 8000, filter: 'highpass', vol: (beat % 2 ? 0.02 : 0.035) * (song.soft ? 0.5 : 1), dest });   // hat
+  const note = song.lead && song.lead[bar][beat];
+  if (note) {   // a small music-box bell
+    tone(midi(note), song.soft ? 1.4 : 0.6, { at, type: 'triangle', vol: 0.05, lp: 2600, dest });
+    tone(midi(note + 12), song.soft ? 0.9 : 0.35, { at, vol: 0.014, dest });
+  }
+  if (!song.lead && beat === 7 && bar === 3) tone(midi(ch[3] + 12), 0.5, { at: at + eighth * 0.5, type: 'triangle', vol: 0.03, lp: 2200, dest });
+}
+// fade out whatever is playing and start the current song from its first bar after `wait` seconds
+function changeMusic(after, wait) {
+  audio.after = after; audio.musicRate = 1;
+  const ctx = audio.ctx; if (!ctx) return;
+  const old = audio.bed, bed = audio.bed = ctx.createGain();
+  bed.connect(audio.music);   // each song has its own fader, so the last notes of the old one fade with it
+  if (old) { old.gain.setTargetAtTime(0, ctx.currentTime, 0.18); setTimeout(() => old.disconnect(), 2500); }
+  audio.startAt = ctx.currentTime + wait;
+}
 function startMusic() {
-  const ctx = audio.ctx;
-  let next = ctx.currentTime + 0.1, step = 0;
+  let next = 0, step = 0;
+  changeMusic(audio.after || null, 0.1);
   setInterval(() => {
-    if (!audio.ctx || audio.ctx.state !== 'running') return;
-    const song = SONGS[audio.song || 0]; CHORDS = song.chords;
-    const eighth = 60 / (song.bpm * audio.musicRate) / 2;
-    while (next < ctx.currentTime + 0.25) {
-      const bar = Math.floor(step / 8) % 4, beat = step % 8, ch = CHORDS[bar];
-      const swing = beat % 2 ? eighth * 0.33 : 0, at = next + swing, dest = audio.music;
-      if (beat === 0 || beat === 3) ch.forEach((n, i) => {   // electric-piano chord: soft sine + triangle stack
-        tone(midi(n), 1.6, { at: at + i * 0.012, vol: 0.05, attack: 0.02, dest });
-        tone(midi(n + 12), 1.0, { at: at + i * 0.012, type: 'triangle', vol: 0.012, lp: 1800, dest });
-      });
-      if (beat === 0 || beat === 5) tone(midi(ch[0] - 12), 0.7, { at, vol: 0.16, attack: 0.02, dest });   // bass
-      if (beat === 0 || beat === 4 || (beat === 3 && bar % 2)) tone(110, 0.3, { at, to: 42, vol: 0.32, dest });   // kick
-      if (beat === 2 || beat === 6) { noiseHit(0.16, { at, f: 1800, vol: 0.07, dest }); tone(190, 0.1, { at, vol: 0.04, dest }); }   // snare
-      noiseHit(0.035, { at, f: 8000, filter: 'highpass', vol: beat % 2 ? 0.02 : 0.035, dest });   // hat
-      if (beat === 7 && bar === 3) tone(midi(ch[3] + 12), 0.5, { at: at + eighth * 0.5, type: 'triangle', vol: 0.03, lp: 2200, dest });
-      next += eighth; step++;
-    }
+    const ctx = audio.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    if (audio.startAt) { next = audio.startAt; step = 0; audio.startAt = 0; }
+    if (next < ctx.currentTime) next = ctx.currentTime + 0.05;   // this tab was asleep: carry on from here, don't play what was missed
+    const song = songNow(), eighth = 60 / (song.bpm * audio.musicRate) / 2;
+    while (next < ctx.currentTime + 0.25) { playBeat(song, step, next, eighth, audio.bed); next += eighth; step++; }
   }, 50);
 }
-
 // ---------- input ----------
 // phones and tablets (or ?touch=1 to try the touch layout on a computer)
 const TOUCH = document.body.classList.contains('touch');
@@ -3824,6 +3849,8 @@ function finishKart(c) {
     state.resultsAt = state.now + 1.6;
     slowmo = reduceMotion ? 0 : 1.1;   // a beat of slow motion as you cross the line
     play('finish');
+    const best = state.best && (state.prevBest == null || state.best < state.prevBest - 0.0005);
+    changeMusic((trial ? best || state.newMedal : state.order.length === 1) ? 'win' : 'rest', 1.7);   // once the jingle is over
   }
   if (!$('results').hidden) renderResults();
 }
@@ -4671,6 +4698,7 @@ function showMenu(screen) {
 
   if (screen === 'settings') { settingsHome(); syncSettings(); }
   $('pauseMenu').hidden = true; state.paused = false;
+  audio.musicRate = 1;   // quitting on the last lap: back to the normal tempo
   if (screen === 'board') { boardTrack = currentTrack || 'snow'; renderBoard(); }
   if (screen === 'online') renderLobby();
 
@@ -5071,6 +5099,7 @@ function startRun() {
   state.newMedal = null; for (const c of ais) c.ai.wasAhead = null;
   state.prevBest = state.best; state.ghostTime = settings.mode === 'trial' && ghost.data ? ghost.data.time : null;
   audio.song = ((audio.song || 0) + 1) % SONGS.length;   // a new loop each race
+  changeMusic(null, 0.3);
   state.paused = false; $('pauseMenu').hidden = true;
   document.body.classList.toggle('online', !!net.racing);
   tutStart();
@@ -5413,6 +5442,7 @@ function frame(now) {
   }
   if (state.mode === 'menu' || !S || !WL.length) {
     // The full-screen garage covers the course. Avoid rendering both scenes.
+    updateAudio();   // the engine stops when you leave a race
     renderKartView(realDt); requestAnimationFrame(frame); return;
   }
   if (state.paused || net.lost) { resetTiming(); renderer.render(scene, camera); requestAnimationFrame(frame); return; }

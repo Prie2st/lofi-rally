@@ -26,7 +26,8 @@ On touchscreens, the first race asks how you want to steer: **slide**, **arrows*
 - **Unlockables**: karts and fur colours earned by winning races, medals and cups.
 - **Online rooms**: up to 4 players join with a room code or invite link; empty grid spots are filled by rivals.
 - **Sui zkLogin** (testnet): sign in with Google and get a Sui address with no seed phrase, via Shinami.
-- Synthesised lofi soundtrack and sound effects (Web Audio, no audio files).
+- Synthesised lofi soundtrack and sound effects (Web Audio, no audio files): a new loop each race, then its own music
+  after the finish, bright for a win and slow and cosy otherwise.
 
 ## Display and graphics
 

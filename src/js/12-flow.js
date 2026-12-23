@@ -162,6 +162,7 @@ function showMenu(screen) {
 
   if (screen === 'settings') { settingsHome(); syncSettings(); }
   $('pauseMenu').hidden = true; state.paused = false;
+  audio.musicRate = 1;   // quitting on the last lap: back to the normal tempo
   if (screen === 'board') { boardTrack = currentTrack || 'snow'; renderBoard(); }
   if (screen === 'online') renderLobby();
 

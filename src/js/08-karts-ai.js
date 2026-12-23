@@ -287,6 +287,8 @@ function finishKart(c) {
     state.resultsAt = state.now + 1.6;
     slowmo = reduceMotion ? 0 : 1.1;   // a beat of slow motion as you cross the line
     play('finish');
+    const best = state.best && (state.prevBest == null || state.best < state.prevBest - 0.0005);
+    changeMusic((trial ? best || state.newMedal : state.order.length === 1) ? 'win' : 'rest', 1.7);   // once the jingle is over
   }
   if (!$('results').hidden) renderResults();
 }
