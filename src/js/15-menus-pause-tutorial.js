@@ -48,7 +48,7 @@ $('pRestart').addEventListener('click', () => { togglePause(false); if (state.da
 $('pSettings').addEventListener('click', () => { $('pauseSettings').appendChild($('setForm')); if ($('setForm').dataset.tab === 'about') settingsTab('controls'); syncSettings(); });
 $('pQuit').addEventListener('click', () => {
   if (net.lost) return netQuitLost();
-  togglePause(false);
+  togglePause(false); saveLaps();   // laps already driven still count
   if (net.racing) { netRetire(); netEndRace(); return showMenu('online'); }
   cup = null; state.mode = 'menu'; clearDaily(); showMenu('home'); gridUp(); camInit = false;
 });

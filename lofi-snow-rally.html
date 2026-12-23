@@ -1083,7 +1083,7 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
   #landscapeNotice p{max-width:28ch;margin:0;font-size:clamp(16px,4.4vw,20px);font-weight:700;line-height:1.45;}
 }
 </style>
-<link rel="stylesheet" href="alpine.css?v=e60ad85b">
+<link rel="stylesheet" href="alpine.css?v=69b9f003">
 
 </head>
 <body class="inMenu">
@@ -1401,7 +1401,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
     </div>
     <ol class="gboard" id="gboard"></ol>
     <div class="trophyShelf" id="trophyShelf"></div>
-    <details class="howBox"><summary>How it works</summary><p class="chainNote" id="chainNote">Best laps from Time Trial are checked by the game server, signed, and stored by the <code>lofi_rally</code> Move package on Sui. Every lap's ghost replay lives on Walrus, so you can race anyone on the board. Players pay no gas.</p></details>
+    <details class="howBox"><summary>How it works</summary><p class="chainNote" id="chainNote">Your best lap from any race is checked by the game server, signed, and stored by the <code>lofi_rally</code> Move package on Sui. Every lap's ghost replay lives on Walrus, so you can race anyone on the board. Players pay no gas.</p></details>
     <div class="scrFoot"><button id="boardBack" class="ghost" type="button">← Menu</button></div>
   </section>
 
@@ -1480,10 +1480,14 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
     <h1 id="resTitle">Finished</h1>
     <ol id="resList" class="standings"></ol>
     <div class="resExtra" id="resExtra"></div>
-    <button id="again" class="go" type="button">Race again</button>
-    <button id="nextBtn" class="ghost" type="button">Next track</button>
-    <button id="shareBtn" class="ghost" type="button">Share result</button>
-    <button id="menuBtn" class="ghost" type="button">Menu</button>
+    <div id="lapSave" role="status" hidden></div>
+    <div class="resBtns">
+      <button id="again" class="go" type="button">Race again</button>
+      <button id="nextBtn" class="ghost" type="button">Next track</button>
+      <button id="menuBtn" class="ghost" type="button">Tracks</button>
+      <button id="shareBtn" class="ghost" type="button">Share</button>
+      <button id="homeBtn" class="ghost" type="button">Menu</button>
+    </div>
   </div>
 </div>
 
@@ -3674,7 +3678,7 @@ function layMarks(c) {
 function clearMarks() { marks.count = 0; markNext = 0; }
 
 // time-trial ghost: a see-through copy of your kart replaying your best lap on this track
-const ghost = { group: new THREE.Group(), data: null, rec: [], recT: 0 };
+const ghost = { group: new THREE.Group(), data: null, rec: [], recT: 0, cut: false };
 ghost.group.visible = false; ghost.group.rotation.order = 'YXZ'; scene.add(ghost.group);
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.32, depthWrite: false });
 const ghostKey = () => 'lofi-rally-ghost-' + (state.daily ? state.daily.key : currentTrack);
@@ -3719,7 +3723,7 @@ function placeAt(c, i, back, lane, span) {
 function resetToTrail(c) {
   // search only nearby track (parallel stretches of the circuit run close together)
   placeAt(c, nearestIdx(c, 200), 0, 0);
-  if (c === car) flash('RESET', 0.6);
+  if (c === car) { flash('RESET', 0.6); ghost.cut = true; }   // the jump back makes this lap's replay unusable
 }
 // starting grid: in the menu Lofi poses up front; for the race it's a staggered grid with Lofi starting last,
 // so the rivals are in view ahead and nobody sits right behind the camera
@@ -3851,6 +3855,7 @@ function finishKart(c) {
     play('finish');
     const best = state.best && (state.prevBest == null || state.best < state.prevBest - 0.0005);
     changeMusic((trial ? best || state.newMedal : state.order.length === 1) ? 'win' : 'rest', 1.7);   // once the jingle is over
+    saveLaps();
   }
   if (!$('results').hidden) renderResults();
 }
@@ -4354,8 +4359,8 @@ function physics(c, dt, inp) {
           ghost.data = { time: lapTime, s: ghost.rec };
           try { localStorage.setItem(ghostKey(), JSON.stringify(ghost.data)); } catch (e) {}
         }
-        if (settings.mode === 'trial' && isBest && ghost.rec.length > 10) chainLap(state.daily ? state.daily.key : currentTrack, lapTime, ghost.rec.slice());
-        ghost.rec = []; ghost.recT = 0;
+        if (lapTime >= TRACKS[currentTrack].minLap && ghost.rec.length > 10 && !ghost.cut) keepLap(state.daily ? state.daily.key : currentTrack, lapTime, ghost.rec);
+        ghost.rec = []; ghost.recT = 0; ghost.cut = false;
         if (c.lap === LAPS) {   // final lap: big banner, a jingle, and the music picks up a little
           flash('FINAL LAP<small>' + fmt(lapTime) + (isBest ? ' · NEW BEST LAP' : '') + '</small>', 2.2);
           play('finalLap'); audio.musicRate = 1.12;
@@ -5106,7 +5111,7 @@ function startRun() {
   camInit = false;
   state.mode = 'count'; state.count = reduceMotion ? 3.2 : 5.05; state.now = 0; state.lapStart = 0; state.lastLaps = []; state.laps = []; state.order = []; state.resultsAt = null;
   state.revAt = null; state.beeped = 4; audio.musicRate = 1; slowmo = 0; wrongT = 0;
-  ghost.rec = []; ghost.recT = 0;
+  ghost.rec = []; ghost.recT = 0; ghost.cut = false; lapSave.shown = null;
   renderer.domElement.focus?.();
 }
 $('start').addEventListener('click', () => {
@@ -5156,8 +5161,9 @@ function renderResults() {
     const [kind, id] = k.split(':');
     extra.push(`<div class="unlock">🔓 New ${kind === 'kart' ? 'kart' : 'fur colour'} unlocked: <b>${kind === 'kart' ? KARTS[id].name : FURS[id].name}</b></div>`);
   }
-  $('again').textContent = 'Race again'; $('menuBtn').textContent = 'Track & kart';
-  if (net.room) { $('again').textContent = '🔁 Rematch'; $('menuBtn').textContent = 'Leave room'; }
+  $('again').textContent = 'Race again'; $('homeBtn').textContent = 'Menu';
+  $('menuBtn').hidden = settings.mode === 'cup' || !!net.room || !!state.daily;
+  if (net.room) { $('again').textContent = 'Rematch'; $('homeBtn').textContent = 'Leave room'; }
   if (settings.mode === 'cup' && cup) {
     scoreCupRace();
     const done = cup.round === CUP_TRACKS.length - 1;
@@ -5176,7 +5182,7 @@ function renderResults() {
       return `<li class="${n === car.name ? 'me' : ''}"><span class="p">${ord(k + 1)}</span><span class="dot" style="background:${kk.color}"></span><span>${n}</span><span class="t">${p} pts</span></li>`;
     }).join('') + '</ol>');
     $('again').textContent = done ? 'New Snow Cup' : `Next race: ${TRACKS[CUP_TRACKS[cup.round + 1]].name} →`;
-    $('menuBtn').textContent = done ? 'Back to menu' : 'Quit cup';
+    $('homeBtn').textContent = done ? 'Menu' : 'Quit cup';
   }
   // what improved this race
   if (state.best && (state.prevBest == null || state.best < state.prevBest - 0.0005))
@@ -5242,15 +5248,16 @@ async function shareResult() {
   window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url), '_blank', 'noopener');
 }
 $('shareBtn').addEventListener('click', shareResult);
-function showResults() { renderResults(); $('results').hidden = false; document.body.classList.remove('racing'); resetControls(); $('again').focus(); }
-$('menuBtn').addEventListener('click', () => {
-  const toHome = settings.mode === 'cup' || !!net.room || !!state.daily;
+function showResults() { renderResults(); renderLapSave(); if (lapSave.shown && toast.el) toast.el.style.opacity = '0'; $('results').hidden = false; document.body.classList.remove('racing'); resetControls(); $('again').focus(); }
+function leaveResults(screen) {
   clearDaily();
   if (net.room) netLeave();
   cup = null;
-  showMenu(toHome ? 'home' : 'track');
+  showMenu(screen);
   state.mode = 'menu'; car.ai = null; gridUp(); camInit = false;
-});
+}
+$('menuBtn').addEventListener('click', () => leaveResults('track'));
+$('homeBtn').addEventListener('click', () => leaveResults('home'));
 
 // ---------- camera / visuals ----------
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
@@ -5479,8 +5486,8 @@ function frame(now) {
       const tdot = Math.sin(car.h) * T[car.idx].x + Math.cos(car.h) * T[car.idx].z;
       wrongT = tdot < -0.4 && Math.abs(car.vf) > 3 ? wrongT + dt : 0;
       if (wrongT > 1.0) { flash('WRONG WAY', 0.25, true); if (Math.floor(wrongT * 2) !== Math.floor((wrongT - dt) * 2)) play('wrong'); }
-      // ghost recording at 20 samples per second (time trial)
-      if (settings.mode === 'trial') {
+      // your drive at 20 samples per second: the time trial ghost, and the proof of a lap for the leaderboard
+      {
         ghost.recT += dt;
         while (ghost.rec.length < (state.now - state.lapStart) * 20 && ghost.rec.length < 6000)
           ghost.rec.push([+car.x.toFixed(2), +(car.yVis || car.y).toFixed(2), +car.z.toFixed(2), 0, +car.h.toFixed(3)]);
@@ -5925,7 +5932,7 @@ $('pRestart').addEventListener('click', () => { togglePause(false); if (state.da
 $('pSettings').addEventListener('click', () => { $('pauseSettings').appendChild($('setForm')); if ($('setForm').dataset.tab === 'about') settingsTab('controls'); syncSettings(); });
 $('pQuit').addEventListener('click', () => {
   if (net.lost) return netQuitLost();
-  togglePause(false);
+  togglePause(false); saveLaps();   // laps already driven still count
   if (net.racing) { netRetire(); netEndRace(); return showMenu('online'); }
   cup = null; state.mode = 'menu'; clearDaily(); showMenu('home'); gridUp(); camInit = false;
 });
@@ -6340,18 +6347,96 @@ async function chainCall(fn, args) {
   if (!eff || String(eff.status).toUpperCase() !== 'SUCCESS') throw new Error('transaction failed (' + (eff && eff.status) + ')');
   return eff.digest;
 }
-async function chainLap(track, lapTime, rec) {
-  if (!chain() || !zk.session) return;
-  chainToast('⛓️ Saving your lap to Sui…');
-  try {
-    const a = await apiPost(API + '/api/lap', { address: zk.session.address, track, lapMs: Math.round(lapTime * 1000), kart: settings.kart, name: myName(), ghost: rec });
-    await chainCall('submit_lap', tx => [tx.pure.string(a.track), tx.pure.u64(a.lapMs), tx.pure.string(a.kart), tx.pure.string(a.name), tx.pure.string(a.ghost),
-      tx.pure.u8(a.medal), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
-    const rank = (await readBoards())[track].findIndex(e => e.player === zk.session.address) + 1;
-    const share = `<button type="button" data-shareblob="${a.ghost}" data-ms="${a.lapMs}" data-track="${a.track}">🔗 Challenge a friend</button>`;
-    chainToast((rank ? `✅ On the global leaderboard: <b>#${rank}</b>${a.medal ? ' · 🥇 trophy' : ''}${rank === 1 ? ' · 🏆 record trophy' : ''}` : '✅ Lap saved on Sui') + share, 9);
-  } catch (e) { chainToast('⚠️ Lap not saved on chain: ' + String(e.message || e).slice(0, 80), 6); }
+// ----- saving laps: every good lap is kept on this device until it is confirmed on the leaderboard -----
+// Laps wait here when you're not signed in, offline, or something fails, and go up at the next chance.
+// One slot per track, plus one for Time Trial laps (only those can earn the gold-medal trophy).
+const UNSAVED = 'lofi-rally-unsaved';
+let unsaved = {};
+try { unsaved = JSON.parse(localStorage.getItem(UNSAVED) || '{}') || {}; } catch (e) {}
+function storeUnsaved() { try { localStorage.setItem(UNSAVED, JSON.stringify(unsaved)); } catch (e) {} }
+const lapSave = { busy: false, shown: null };   // shown: { kind, text, button } on the results card
+function keepLap(track, lapTime, rec) {
+  const trial = settings.mode === 'trial', slot = track + (trial ? '#trial' : ''), ms = Math.round(lapTime * 1000), had = unsaved[slot];
+  if (had && had.ms <= ms) return;
+  unsaved[slot] = { track, ms, trial, kart: settings.kart, rec }; storeUnsaved();
 }
+// best laps this device already had, from Time Trials driven before signing in
+function keepOldBests() {
+  for (const track of CUP_TRACKS) try {
+    const g = JSON.parse(localStorage.getItem('lofi-rally-ghost-' + track) || 'null'), mark = 'lofi-rally-sent-' + track;
+    if (!g || !g.s || g.s.length < 20 || unsaved[track + '#trial'] || localStorage.getItem(mark) === String(g.time)) continue;
+    localStorage.setItem(mark, String(g.time));
+    unsaved[track + '#trial'] = { track, ms: Math.round(g.time * 1000), trial: true, kart: settings.kart, rec: g.s };
+  } catch (e) {}
+  storeUnsaved();
+}
+function renderLapSave() {
+  const box = $('lapSave'), m = lapSave.shown;
+  box.hidden = !m || !chain();
+  if (box.hidden) return;
+  box.className = m.kind;
+  box.innerHTML = `<span>${m.text}</span>` + (m.button || '');
+}
+function showLapSave(kind, text, button) {
+  lapSave.shown = { kind, text, button };
+  renderLapSave();
+  if (!$('results').hidden || kind === 'signin') return;   // the results card has it
+  chainToast(text + (kind === 'failed' ? '' : button || ''), kind === 'saving' ? 25 : 7);
+}
+async function saveLaps() {
+  if (lapSave.busy || !chain() || !Object.keys(unsaved).length) return;
+  if (!zk.session) {
+    const best = Object.values(unsaved).sort((a, b) => (b.track === currentTrack) - (a.track === currentTrack) || a.ms - b.ms)[0];
+    return showLapSave('signin', `Sign in to put your <b>${fmt(best.ms / 1000)}</b> on the leaderboard.`, '<button type="button" data-lap="signin">Sign in</button>');
+  }
+  lapSave.busy = true;
+  let tried = null, ok = false;
+  try {
+    if ((await suiEpoch()) > zk.session.maxEpoch) {   // a sign-in lasts about two days
+      zk.session = null; localStorage.removeItem(ZK_STORE); renderAcct();
+      return showLapSave('signin', 'Your sign-in expired. Sign in again and your lap is saved.', '<button type="button" data-lap="signin">Sign in</button>');
+    }
+    const me = zk.session.address;
+    for (const slot of Object.keys(unsaved).sort((a, b) => b.includes('#') - a.includes('#'))) {
+      const lap = tried = unsaved[slot], where = TRACKS[lap.track] ? TRACKS[lap.track].name : 'Daily challenge';
+      const board = (await readBoards())[lap.track] || [], mine = board.find(e => e.player === me);
+      const goldKey = `lofi-rally-gold-${lap.track}-${me}`, gold = lap.trial && TRACKS[lap.track] && lap.ms <= TRACKS[lap.track].medals[0] * 1000 && !localStorage.getItem(goldKey);
+      const done = () => { if (unsaved[slot] === lap) { delete unsaved[slot]; storeUnsaved(); } };
+      if (mine && mine.lapMs <= lap.ms && !gold) {
+        done(); showLapSave('kept', `Your best on the ${where} board is still <b>${fmt(mine.lapMs / 1000)}</b> (#${board.indexOf(mine) + 1}).`); continue;
+      }
+      if (!mine && board.length >= 10 && lap.ms >= board[9].lapMs && !gold) {
+        done(); showLapSave('kept', `<b>${fmt(lap.ms / 1000)}</b>: beat ${fmt(board[9].lapMs / 1000)} to reach the ${where} top ten.`); continue;
+      }
+      showLapSave('saving', `Saving your <b>${fmt(lap.ms / 1000)}</b> to the leaderboard… this takes about 15 seconds.`);
+      let a;
+      try {
+        a = await apiPost(API + '/api/lap', { address: me, track: lap.track, lapMs: lap.ms, kart: lap.kart, name: myName(), trial: lap.trial, ghost: lap.rec });
+      } catch (e) {
+        if (!/not accepted|challenge is over|daily track/.test(e.message)) throw e;
+        done(); showLapSave('kept', `That lap can't go on the board: ${String(e.message).replace('Lap not accepted: ', '')}.`); continue;   // trying again won't change it
+      }
+      await chainCall('submit_lap', tx => [tx.pure.string(a.track), tx.pure.u64(a.lapMs), tx.pure.string(a.kart), tx.pure.string(a.name), tx.pure.string(a.ghost),
+        tx.pure.u8(a.medal), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
+      done(); if (a.medal) localStorage.setItem(goldKey, '1');
+      let rank = 0; try { boardCache = await readBoards(); rank = (boardCache[lap.track] || []).findIndex(e => e.player === me) + 1; } catch (e) {}
+      showLapSave('saved', `Saved: <b>${rank ? '#' + rank + ' on ' : ''}${where}</b> with ${fmt(lap.ms / 1000)}${a.medal ? ' · gold trophy' : ''}${rank === 1 ? ' · record trophy' : ''}`,
+        `<button type="button" data-shareblob="${a.ghost}" data-ms="${a.lapMs}" data-track="${a.track}">Challenge a friend</button>`);
+    }
+    ok = true;
+  } catch (e) {
+    console.warn('lap not saved', e);
+    showLapSave('failed', `Your ${tried ? fmt(tried.ms / 1000) : 'lap'} isn't on the board yet, but it's kept here. ${String(e.message || e).replace(/[<&]/g, '').slice(0, 90)}`, '<button type="button" data-lap="retry">Try again</button>');
+  } finally { lapSave.busy = false; }
+  if (ok) saveLaps();   // a faster lap may have come in meanwhile
+}
+$('lapSave').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.lap === 'signin') zkSignIn().then(() => { if (zk.err) showLapSave('failed', zk.msg, '<button type="button" data-lap="signin">Try again</button>'); });
+  else if (b.dataset.lap === 'retry') saveLaps();
+  else if (b.dataset.shareblob) shareGhost(b.dataset.shareblob, myName(), +b.dataset.ms, b.dataset.track);
+});
+addEventListener('online', () => saveLaps());
 // The server only signs a cup it saw begin, so ask for a ticket at the first race. null when not signed in or offline.
 async function cupTicket() {
   try {
@@ -6499,8 +6584,9 @@ $('acctBtn').addEventListener('click', () => {
   if (invite && /^[A-Za-z]{4}$/.test(invite)) { $('onCode').value = invite.toUpperCase(); showMenu('online'); }
   await zkFinish();
   if (zk.session) {   // a stored sign-in only lasts until its expiry epoch
-    try { if ((await suiEpoch()) > zk.session.maxEpoch) { zk.session = null; localStorage.removeItem(ZK_STORE); zk.msg = 'Your sign-in expired. Sign in again to keep using your wallet.'; renderAcct(); } } catch (e) {}
+    try { if ((await suiEpoch()) > zk.session.maxEpoch) { zk.session = null; localStorage.removeItem(ZK_STORE); zk.msg = 'Your sign-in expired. Sign in again to keep saving your laps.'; renderAcct(); } } catch (e) {}
   }
+  if (zk.session) { keepOldBests(); saveLaps(); }   // anything that hasn't reached the leaderboard yet
 })();
 
 // ---------- install as an app, and start offline (sw.js) ----------

@@ -317,7 +317,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
     </div>
     <ol class="gboard" id="gboard"></ol>
     <div class="trophyShelf" id="trophyShelf"></div>
-    <details class="howBox"><summary>How it works</summary><p class="chainNote" id="chainNote">Best laps from Time Trial are checked by the game server, signed, and stored by the <code>lofi_rally</code> Move package on Sui. Every lap's ghost replay lives on Walrus, so you can race anyone on the board. Players pay no gas.</p></details>
+    <details class="howBox"><summary>How it works</summary><p class="chainNote" id="chainNote">Your best lap from any race is checked by the game server, signed, and stored by the <code>lofi_rally</code> Move package on Sui. Every lap's ghost replay lives on Walrus, so you can race anyone on the board. Players pay no gas.</p></details>
     <div class="scrFoot"><button id="boardBack" class="ghost" type="button">← Menu</button></div>
   </section>
 
@@ -396,10 +396,14 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
     <h1 id="resTitle">Finished</h1>
     <ol id="resList" class="standings"></ol>
     <div class="resExtra" id="resExtra"></div>
-    <button id="again" class="go" type="button">Race again</button>
-    <button id="nextBtn" class="ghost" type="button">Next track</button>
-    <button id="shareBtn" class="ghost" type="button">Share result</button>
-    <button id="menuBtn" class="ghost" type="button">Menu</button>
+    <div id="lapSave" role="status" hidden></div>
+    <div class="resBtns">
+      <button id="again" class="go" type="button">Race again</button>
+      <button id="nextBtn" class="ghost" type="button">Next track</button>
+      <button id="menuBtn" class="ghost" type="button">Tracks</button>
+      <button id="shareBtn" class="ghost" type="button">Share</button>
+      <button id="homeBtn" class="ghost" type="button">Menu</button>
+    </div>
   </div>
 </div>
 

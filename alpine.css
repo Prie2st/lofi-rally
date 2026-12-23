@@ -248,8 +248,6 @@ body:not(.touch) #itemBox .slotText{display:flex;position:absolute;align-items:f
 #results .resExtra:empty{display:none}
 #results .card{display:grid;grid-template-columns:1fr 1fr 1fr}
 #results .card>:is(.stars,h1,.standings,.resExtra){grid-column:1/-1}
-#results #again{grid-column:1/-1}
-#results #menuBtn{grid-column:2/-1}
 #results .card .ghost{width:100%;font-size:clamp(11px,2.5vh,16px);padding:.5em}
 #results .card .go{padding:.6em}
 #results .stars{margin:0}
@@ -262,10 +260,6 @@ body:not(.touch) #itemBox .slotText{display:flex;position:absolute;align-items:f
   #results .card>h1{grid-column:1/3;grid-row:1;align-self:center;text-align:center}
   #results .card>.standings{grid-column:1/3;grid-row:2/5;gap:1vh;margin:0}
   #results .card>.resExtra{grid-column:1/4;grid-row:5}
-  #results .card :is(#again,#menuBtn,#shareBtn){grid-column:3;width:100%;height:100%;min-height:10vh;padding:.55em;line-height:1.2}
-  #results #again{grid-row:2;font-size:clamp(15px,4.5vh,22px)}
-  #results #shareBtn{grid-row:3}
-  #results #menuBtn{grid-row:4}
   #results .standings li{padding:.65vh 1vw;font-size:clamp(11px,3.3vh,16px)}
   #results .standings li .p{font-size:4vh}
   #results .card>h1{font-size:5.5vh}
@@ -352,20 +346,9 @@ body.racing #itemIco svg,#touch #tItem b svg,#bag span svg{display:block;width:c
 .resChips{display:flex;flex-wrap:wrap;gap:.5em .8em;justify-content:center}
 .resChips>span{display:inline-flex;align-items:center;gap:.5em;padding:.4em .8em;border-radius:2em;background:#071f44;border:1px solid #4c9ada;color:#e4f5ff;font:700 clamp(11px,2.9vh,15px)/1.25 var(--font-ui)}
 .resChips b{color:#ffe15c;white-space:nowrap}
-#results #menuBtn{grid-column:3}
-#results #shareBtn{grid-column:2}
-#results #nextBtn{grid-column:1}
-#results #nextBtn[hidden]{display:none}
-#results #nextBtn[hidden]~#shareBtn{grid-column:1}
-#results #nextBtn[hidden]~#menuBtn{grid-column:2/-1}
 @media (max-height:540px) and (orientation:landscape){
   #results .card>.standings{grid-row:2/6}
   #results .card>.resExtra{grid-row:6}
-  #results .card :is(#again,#nextBtn,#menuBtn,#shareBtn){grid-column:3!important;min-height:40px;padding:.4em}
-  #results .card :is(#nextBtn,#menuBtn,#shareBtn){font-size:clamp(12px,3.5vh,16px)}
-  #results #nextBtn{grid-row:3}
-  #results #shareBtn{grid-row:4}
-  #results #menuBtn{grid-row:5}
 }
 /* online lobby: players on one side, the room on the other, the buttons always in reach */
 #menu #scrOnline{width:min(94vw,980px)}
@@ -538,4 +521,42 @@ body.racing #tutor button{grid-column:2;grid-row:1/3;min-height:36px;min-width:4
   #results .resExtra .standings li{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:4px 8px;font-size:12px}
   #results .resExtra .standings li .dot{display:none}
   #results .resExtra .standings li .p{font-size:14px}
+}
+/* results: the buttons, and whether your lap reached the leaderboard */
+.resBtns{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.4vh,14px)}
+.resBtns [hidden]{display:none!important}
+.resBtns #again{grid-column:1/-1}
+#lapSave{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.4em 1em;padding:.45em .9em;border-radius:14px;background:#071f44;border:2px solid #4c9ada;color:#e4f5ff;font:700 clamp(12px,3vh,15px)/1.3 var(--font-ui);text-align:left}
+#lapSave[hidden]{display:none}
+#lapSave b{color:#ffe15c}
+#lapSave.saved{border-color:#3fd286;background:#0b4a35}
+#lapSave.failed{border-color:#ff9a6b;background:#5a2415}
+#lapSave.saving span::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.6em;vertical-align:-.08em;border:2px solid #9fdcff;border-right-color:transparent;border-radius:50%;animation:lapSpin .9s linear infinite}
+@keyframes lapSpin{to{transform:rotate(1turn)}}
+#lapSave button{flex:none;min-height:40px;padding:0 1em;border:2px solid #071e3d;border-radius:12px;background:var(--sunny);color:#102850;font:900 1em/1 var(--font-ui);cursor:pointer}
+@media (max-height:540px) and (orientation:landscape){
+  #results .card>.standings{grid-row:2}
+  #results .card>.resBtns{grid-column:3;grid-row:2;align-content:start;gap:7px}
+  #results .card>#lapSave{grid-row:3;padding:.2em .8em;min-height:36px}
+  #results .card>.resExtra{grid-row:4}
+  #lapSave button{min-height:36px}
+  #results .resBtns :is(.go,.ghost){min-height:40px;padding:.3em}
+  #results .resBtns .ghost{font-size:clamp(11px,3.3vh,16px)}
+  #results .resBtns #again{font-size:clamp(15px,4.4vh,22px)}
+  #results .resBtns #nextBtn{grid-column:1/-1}
+}
+@media (max-height:540px) and (orientation:landscape) and (min-width:681px){
+  #results .resBtns:not(:has(#menuBtn[hidden])){grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:680px) and (orientation:landscape){
+  #results .resBtns #menuBtn{grid-column:1/-1}
+}
+#results #resList.standings li{grid-template-columns:clamp(42px,8.4vh,66px) clamp(24px,6vh,46px) minmax(0,1fr) auto}
+@media (min-height:541px){
+  #results .card{width:min(94vw,720px);gap:1.2vh}
+  #results .stars i{height:7vh;width:7vh}
+  #results .stars i:nth-child(2){height:9vh;width:9vh}
+  .resBtns:not(:has(#menuBtn[hidden])){grid-template-columns:repeat(6,1fr)}
+  .resBtns:not(:has(#menuBtn[hidden]))>:is(#again,#nextBtn){grid-column:span 3}
+  .resBtns:not(:has(#menuBtn[hidden]))>:is(#menuBtn,#shareBtn,#homeBtn){grid-column:span 2}
 }

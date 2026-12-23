@@ -138,18 +138,96 @@ async function chainCall(fn, args) {
   if (!eff || String(eff.status).toUpperCase() !== 'SUCCESS') throw new Error('transaction failed (' + (eff && eff.status) + ')');
   return eff.digest;
 }
-async function chainLap(track, lapTime, rec) {
-  if (!chain() || !zk.session) return;
-  chainToast('⛓️ Saving your lap to Sui…');
-  try {
-    const a = await apiPost(API + '/api/lap', { address: zk.session.address, track, lapMs: Math.round(lapTime * 1000), kart: settings.kart, name: myName(), ghost: rec });
-    await chainCall('submit_lap', tx => [tx.pure.string(a.track), tx.pure.u64(a.lapMs), tx.pure.string(a.kart), tx.pure.string(a.name), tx.pure.string(a.ghost),
-      tx.pure.u8(a.medal), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
-    const rank = (await readBoards())[track].findIndex(e => e.player === zk.session.address) + 1;
-    const share = `<button type="button" data-shareblob="${a.ghost}" data-ms="${a.lapMs}" data-track="${a.track}">🔗 Challenge a friend</button>`;
-    chainToast((rank ? `✅ On the global leaderboard: <b>#${rank}</b>${a.medal ? ' · 🥇 trophy' : ''}${rank === 1 ? ' · 🏆 record trophy' : ''}` : '✅ Lap saved on Sui') + share, 9);
-  } catch (e) { chainToast('⚠️ Lap not saved on chain: ' + String(e.message || e).slice(0, 80), 6); }
+// ----- saving laps: every good lap is kept on this device until it is confirmed on the leaderboard -----
+// Laps wait here when you're not signed in, offline, or something fails, and go up at the next chance.
+// One slot per track, plus one for Time Trial laps (only those can earn the gold-medal trophy).
+const UNSAVED = 'lofi-rally-unsaved';
+let unsaved = {};
+try { unsaved = JSON.parse(localStorage.getItem(UNSAVED) || '{}') || {}; } catch (e) {}
+function storeUnsaved() { try { localStorage.setItem(UNSAVED, JSON.stringify(unsaved)); } catch (e) {} }
+const lapSave = { busy: false, shown: null };   // shown: { kind, text, button } on the results card
+function keepLap(track, lapTime, rec) {
+  const trial = settings.mode === 'trial', slot = track + (trial ? '#trial' : ''), ms = Math.round(lapTime * 1000), had = unsaved[slot];
+  if (had && had.ms <= ms) return;
+  unsaved[slot] = { track, ms, trial, kart: settings.kart, rec }; storeUnsaved();
 }
+// best laps this device already had, from Time Trials driven before signing in
+function keepOldBests() {
+  for (const track of CUP_TRACKS) try {
+    const g = JSON.parse(localStorage.getItem('lofi-rally-ghost-' + track) || 'null'), mark = 'lofi-rally-sent-' + track;
+    if (!g || !g.s || g.s.length < 20 || unsaved[track + '#trial'] || localStorage.getItem(mark) === String(g.time)) continue;
+    localStorage.setItem(mark, String(g.time));
+    unsaved[track + '#trial'] = { track, ms: Math.round(g.time * 1000), trial: true, kart: settings.kart, rec: g.s };
+  } catch (e) {}
+  storeUnsaved();
+}
+function renderLapSave() {
+  const box = $('lapSave'), m = lapSave.shown;
+  box.hidden = !m || !chain();
+  if (box.hidden) return;
+  box.className = m.kind;
+  box.innerHTML = `<span>${m.text}</span>` + (m.button || '');
+}
+function showLapSave(kind, text, button) {
+  lapSave.shown = { kind, text, button };
+  renderLapSave();
+  if (!$('results').hidden || kind === 'signin') return;   // the results card has it
+  chainToast(text + (kind === 'failed' ? '' : button || ''), kind === 'saving' ? 25 : 7);
+}
+async function saveLaps() {
+  if (lapSave.busy || !chain() || !Object.keys(unsaved).length) return;
+  if (!zk.session) {
+    const best = Object.values(unsaved).sort((a, b) => (b.track === currentTrack) - (a.track === currentTrack) || a.ms - b.ms)[0];
+    return showLapSave('signin', `Sign in to put your <b>${fmt(best.ms / 1000)}</b> on the leaderboard.`, '<button type="button" data-lap="signin">Sign in</button>');
+  }
+  lapSave.busy = true;
+  let tried = null, ok = false;
+  try {
+    if ((await suiEpoch()) > zk.session.maxEpoch) {   // a sign-in lasts about two days
+      zk.session = null; localStorage.removeItem(ZK_STORE); renderAcct();
+      return showLapSave('signin', 'Your sign-in expired. Sign in again and your lap is saved.', '<button type="button" data-lap="signin">Sign in</button>');
+    }
+    const me = zk.session.address;
+    for (const slot of Object.keys(unsaved).sort((a, b) => b.includes('#') - a.includes('#'))) {
+      const lap = tried = unsaved[slot], where = TRACKS[lap.track] ? TRACKS[lap.track].name : 'Daily challenge';
+      const board = (await readBoards())[lap.track] || [], mine = board.find(e => e.player === me);
+      const goldKey = `lofi-rally-gold-${lap.track}-${me}`, gold = lap.trial && TRACKS[lap.track] && lap.ms <= TRACKS[lap.track].medals[0] * 1000 && !localStorage.getItem(goldKey);
+      const done = () => { if (unsaved[slot] === lap) { delete unsaved[slot]; storeUnsaved(); } };
+      if (mine && mine.lapMs <= lap.ms && !gold) {
+        done(); showLapSave('kept', `Your best on the ${where} board is still <b>${fmt(mine.lapMs / 1000)}</b> (#${board.indexOf(mine) + 1}).`); continue;
+      }
+      if (!mine && board.length >= 10 && lap.ms >= board[9].lapMs && !gold) {
+        done(); showLapSave('kept', `<b>${fmt(lap.ms / 1000)}</b>: beat ${fmt(board[9].lapMs / 1000)} to reach the ${where} top ten.`); continue;
+      }
+      showLapSave('saving', `Saving your <b>${fmt(lap.ms / 1000)}</b> to the leaderboard… this takes about 15 seconds.`);
+      let a;
+      try {
+        a = await apiPost(API + '/api/lap', { address: me, track: lap.track, lapMs: lap.ms, kart: lap.kart, name: myName(), trial: lap.trial, ghost: lap.rec });
+      } catch (e) {
+        if (!/not accepted|challenge is over|daily track/.test(e.message)) throw e;
+        done(); showLapSave('kept', `That lap can't go on the board: ${String(e.message).replace('Lap not accepted: ', '')}.`); continue;   // trying again won't change it
+      }
+      await chainCall('submit_lap', tx => [tx.pure.string(a.track), tx.pure.u64(a.lapMs), tx.pure.string(a.kart), tx.pure.string(a.name), tx.pure.string(a.ghost),
+        tx.pure.u8(a.medal), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
+      done(); if (a.medal) localStorage.setItem(goldKey, '1');
+      let rank = 0; try { boardCache = await readBoards(); rank = (boardCache[lap.track] || []).findIndex(e => e.player === me) + 1; } catch (e) {}
+      showLapSave('saved', `Saved: <b>${rank ? '#' + rank + ' on ' : ''}${where}</b> with ${fmt(lap.ms / 1000)}${a.medal ? ' · gold trophy' : ''}${rank === 1 ? ' · record trophy' : ''}`,
+        `<button type="button" data-shareblob="${a.ghost}" data-ms="${a.lapMs}" data-track="${a.track}">Challenge a friend</button>`);
+    }
+    ok = true;
+  } catch (e) {
+    console.warn('lap not saved', e);
+    showLapSave('failed', `Your ${tried ? fmt(tried.ms / 1000) : 'lap'} isn't on the board yet, but it's kept here. ${String(e.message || e).replace(/[<&]/g, '').slice(0, 90)}`, '<button type="button" data-lap="retry">Try again</button>');
+  } finally { lapSave.busy = false; }
+  if (ok) saveLaps();   // a faster lap may have come in meanwhile
+}
+$('lapSave').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.lap === 'signin') zkSignIn().then(() => { if (zk.err) showLapSave('failed', zk.msg, '<button type="button" data-lap="signin">Try again</button>'); });
+  else if (b.dataset.lap === 'retry') saveLaps();
+  else if (b.dataset.shareblob) shareGhost(b.dataset.shareblob, myName(), +b.dataset.ms, b.dataset.track);
+});
+addEventListener('online', () => saveLaps());
 // The server only signs a cup it saw begin, so ask for a ticket at the first race. null when not signed in or offline.
 async function cupTicket() {
   try {
@@ -297,8 +375,9 @@ $('acctBtn').addEventListener('click', () => {
   if (invite && /^[A-Za-z]{4}$/.test(invite)) { $('onCode').value = invite.toUpperCase(); showMenu('online'); }
   await zkFinish();
   if (zk.session) {   // a stored sign-in only lasts until its expiry epoch
-    try { if ((await suiEpoch()) > zk.session.maxEpoch) { zk.session = null; localStorage.removeItem(ZK_STORE); zk.msg = 'Your sign-in expired. Sign in again to keep using your wallet.'; renderAcct(); } } catch (e) {}
+    try { if ((await suiEpoch()) > zk.session.maxEpoch) { zk.session = null; localStorage.removeItem(ZK_STORE); zk.msg = 'Your sign-in expired. Sign in again to keep saving your laps.'; renderAcct(); } } catch (e) {}
   }
+  if (zk.session) { keepOldBests(); saveLaps(); }   // anything that hasn't reached the leaderboard yet
 })();
 
 // ---------- install as an app, and start offline (sw.js) ----------

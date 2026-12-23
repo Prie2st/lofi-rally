@@ -56,6 +56,9 @@ Choose a preset in **Settings → Graphics**.
     `0x4d812c776be0033cc4ce86339cc00f5bea140dfa15fcbdc3c896d5f497f007d8`, shared `Daily` object
     `0x8900808f48b892412d5e2640f1de86ac8d041747b31066c410bbfb37701709ad`.
   - Source and unit tests in `move/` (`sui move test`).
+- **Every race counts**: signed-in players' best laps from any mode go on the board (the gold-medal trophy stays with Time
+  Trial, where nobody has items). A lap is kept on the device until it is confirmed saved, so laps driven offline or before
+  signing in go up at the next chance, and the results screen shows what happened.
 - **Walrus**: every leaderboard lap's ghost replay is stored on Walrus; the leaderboard's 👻 Race button downloads it from a
   Walrus aggregator so you can race anyone on the board. The 🔗 button (and "Challenge a friend" after a saved lap) makes
   a link such as `/?ghost=<blob id>` that opens straight into a race against that exact replay.

@@ -82,7 +82,8 @@ function attest(fields) {
     nonce: Buffer.from(a.nonce).toString('hex'), expiresMs: a.expiresMs, sig: Buffer.from(sig).toString('hex') };
 }
 
-/** POST /api/lap { address, track, lapMs, kart, name, ghost: [[x,y,z,_,h], ...] } */
+/** POST /api/lap { address, track, lapMs, kart, name, trial, ghost: [[x,y,z,_,h], ...] }. Laps from every mode count for the
+ * board; the gold-medal trophy is for Time Trial, where nobody has items. */
 export async function handleLap(body) {
   if (!chainConfig()) return [503, { error: 'On-chain leaderboard is not set up on this server' }];
   if (!isAddr(body.address)) return [400, { error: 'bad address' }];
@@ -102,7 +103,7 @@ export async function handleLap(body) {
   const ghost = await walrusStore({ v: 1, game: 'lofi-snow-rally', track: body.track, time: lapMs / 1000, s: body.ghost });
   const t = TRACK[base];
   return [200, attest({ kind: 0, player: body.address, track: body.track, lapMs, kart: KARTS.has(body.kart) ? body.kart : 'green',
-    name: clean(body.name, 18) || 'Racer', ghost, medal: !daily && lapMs <= t.gold ? 1 : 0 })];
+    name: clean(body.name, 18) || 'Racer', ghost, medal: !daily && body.trial !== false && lapMs <= t.gold ? 1 : 0 })];
 }
 
 /** POST /api/cup/start { address } -> a ticket for the Snow Cup that player is starting (see cup.mjs) */

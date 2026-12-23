@@ -44,7 +44,7 @@ function startRun() {
   camInit = false;
   state.mode = 'count'; state.count = reduceMotion ? 3.2 : 5.05; state.now = 0; state.lapStart = 0; state.lastLaps = []; state.laps = []; state.order = []; state.resultsAt = null;
   state.revAt = null; state.beeped = 4; audio.musicRate = 1; slowmo = 0; wrongT = 0;
-  ghost.rec = []; ghost.recT = 0;
+  ghost.rec = []; ghost.recT = 0; ghost.cut = false; lapSave.shown = null;
   renderer.domElement.focus?.();
 }
 $('start').addEventListener('click', () => {
@@ -94,8 +94,9 @@ function renderResults() {
     const [kind, id] = k.split(':');
     extra.push(`<div class="unlock">🔓 New ${kind === 'kart' ? 'kart' : 'fur colour'} unlocked: <b>${kind === 'kart' ? KARTS[id].name : FURS[id].name}</b></div>`);
   }
-  $('again').textContent = 'Race again'; $('menuBtn').textContent = 'Track & kart';
-  if (net.room) { $('again').textContent = '🔁 Rematch'; $('menuBtn').textContent = 'Leave room'; }
+  $('again').textContent = 'Race again'; $('homeBtn').textContent = 'Menu';
+  $('menuBtn').hidden = settings.mode === 'cup' || !!net.room || !!state.daily;
+  if (net.room) { $('again').textContent = 'Rematch'; $('homeBtn').textContent = 'Leave room'; }
   if (settings.mode === 'cup' && cup) {
     scoreCupRace();
     const done = cup.round === CUP_TRACKS.length - 1;
@@ -114,7 +115,7 @@ function renderResults() {
       return `<li class="${n === car.name ? 'me' : ''}"><span class="p">${ord(k + 1)}</span><span class="dot" style="background:${kk.color}"></span><span>${n}</span><span class="t">${p} pts</span></li>`;
     }).join('') + '</ol>');
     $('again').textContent = done ? 'New Snow Cup' : `Next race: ${TRACKS[CUP_TRACKS[cup.round + 1]].name} →`;
-    $('menuBtn').textContent = done ? 'Back to menu' : 'Quit cup';
+    $('homeBtn').textContent = done ? 'Menu' : 'Quit cup';
   }
   // what improved this race
   if (state.best && (state.prevBest == null || state.best < state.prevBest - 0.0005))
@@ -180,15 +181,16 @@ async function shareResult() {
   window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url), '_blank', 'noopener');
 }
 $('shareBtn').addEventListener('click', shareResult);
-function showResults() { renderResults(); $('results').hidden = false; document.body.classList.remove('racing'); resetControls(); $('again').focus(); }
-$('menuBtn').addEventListener('click', () => {
-  const toHome = settings.mode === 'cup' || !!net.room || !!state.daily;
+function showResults() { renderResults(); renderLapSave(); if (lapSave.shown && toast.el) toast.el.style.opacity = '0'; $('results').hidden = false; document.body.classList.remove('racing'); resetControls(); $('again').focus(); }
+function leaveResults(screen) {
   clearDaily();
   if (net.room) netLeave();
   cup = null;
-  showMenu(toHome ? 'home' : 'track');
+  showMenu(screen);
   state.mode = 'menu'; car.ai = null; gridUp(); camInit = false;
-});
+}
+$('menuBtn').addEventListener('click', () => leaveResults('track'));
+$('homeBtn').addEventListener('click', () => leaveResults('home'));
 
 // ---------- camera / visuals ----------
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
@@ -417,8 +419,8 @@ function frame(now) {
       const tdot = Math.sin(car.h) * T[car.idx].x + Math.cos(car.h) * T[car.idx].z;
       wrongT = tdot < -0.4 && Math.abs(car.vf) > 3 ? wrongT + dt : 0;
       if (wrongT > 1.0) { flash('WRONG WAY', 0.25, true); if (Math.floor(wrongT * 2) !== Math.floor((wrongT - dt) * 2)) play('wrong'); }
-      // ghost recording at 20 samples per second (time trial)
-      if (settings.mode === 'trial') {
+      // your drive at 20 samples per second: the time trial ghost, and the proof of a lap for the leaderboard
+      {
         ghost.recT += dt;
         while (ghost.rec.length < (state.now - state.lapStart) * 20 && ghost.rec.length < 6000)
           ghost.rec.push([+car.x.toFixed(2), +(car.yVis || car.y).toFixed(2), +car.z.toFixed(2), 0, +car.h.toFixed(3)]);

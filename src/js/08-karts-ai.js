@@ -112,7 +112,7 @@ function layMarks(c) {
 function clearMarks() { marks.count = 0; markNext = 0; }
 
 // time-trial ghost: a see-through copy of your kart replaying your best lap on this track
-const ghost = { group: new THREE.Group(), data: null, rec: [], recT: 0 };
+const ghost = { group: new THREE.Group(), data: null, rec: [], recT: 0, cut: false };
 ghost.group.visible = false; ghost.group.rotation.order = 'YXZ'; scene.add(ghost.group);
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.32, depthWrite: false });
 const ghostKey = () => 'lofi-rally-ghost-' + (state.daily ? state.daily.key : currentTrack);
@@ -157,7 +157,7 @@ function placeAt(c, i, back, lane, span) {
 function resetToTrail(c) {
   // search only nearby track (parallel stretches of the circuit run close together)
   placeAt(c, nearestIdx(c, 200), 0, 0);
-  if (c === car) flash('RESET', 0.6);
+  if (c === car) { flash('RESET', 0.6); ghost.cut = true; }   // the jump back makes this lap's replay unusable
 }
 // starting grid: in the menu Lofi poses up front; for the race it's a staggered grid with Lofi starting last,
 // so the rivals are in view ahead and nobody sits right behind the camera
@@ -289,6 +289,7 @@ function finishKart(c) {
     play('finish');
     const best = state.best && (state.prevBest == null || state.best < state.prevBest - 0.0005);
     changeMusic((trial ? best || state.newMedal : state.order.length === 1) ? 'win' : 'rest', 1.7);   // once the jingle is over
+    saveLaps();
   }
   if (!$('results').hidden) renderResults();
 }

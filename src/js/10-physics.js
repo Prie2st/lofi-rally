@@ -232,8 +232,8 @@ function physics(c, dt, inp) {
           ghost.data = { time: lapTime, s: ghost.rec };
           try { localStorage.setItem(ghostKey(), JSON.stringify(ghost.data)); } catch (e) {}
         }
-        if (settings.mode === 'trial' && isBest && ghost.rec.length > 10) chainLap(state.daily ? state.daily.key : currentTrack, lapTime, ghost.rec.slice());
-        ghost.rec = []; ghost.recT = 0;
+        if (lapTime >= TRACKS[currentTrack].minLap && ghost.rec.length > 10 && !ghost.cut) keepLap(state.daily ? state.daily.key : currentTrack, lapTime, ghost.rec);
+        ghost.rec = []; ghost.recT = 0; ghost.cut = false;
         if (c.lap === LAPS) {   // final lap: big banner, a jingle, and the music picks up a little
           flash('FINAL LAP<small>' + fmt(lapTime) + (isBest ? ' · NEW BEST LAP' : '') + '</small>', 2.2);
           play('finalLap'); audio.musicRate = 1.12;
