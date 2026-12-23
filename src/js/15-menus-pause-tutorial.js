@@ -62,26 +62,32 @@ const tut = { on: false, step: 0, t: 0, flags: {}, endT: 0 };
 const TUT_STEPS = () => TOUCH ? [
   [activeSteering === 'tilt' ? 'Tilt left or right to steer' : activeSteering === 'arrows' ? 'Hold the arrows to steer' :
     settings.lefty ? 'Slide your right thumb to steer' : 'Slide your left thumb to steer',
-    settings.autoGas ? 'Gas is automatic. Hold BRAKE to slow down.' : 'Hold GAS to accelerate and BRAKE to slow down.'],
-  ['Hold DRIFT through a corner, then let go', 'Blue, gold, then pink sparks: the longer the drift, the bigger the boost.'],
+    settings.autoGas ? 'Gas is automatic. BRAKE slows you down.' : 'Hold GAS to go and BRAKE to slow down.'],
+  ['Hold DRIFT in a corner, then let go', 'Longer drifts give bigger boosts.'],
   ['Drive through an ice crystal', 'It gives you an item. You can carry three.'],
-  [settings.lefty ? 'Tap the top left item' : 'Tap the top right item', 'Snowballs home in on the kart ahead.'],
+  ['Tap your item to use it', 'Snowballs chase the kart ahead.'],
 ] : [
   ['Steer with A / D or ← →', 'W or ↑ is the gas, S or ↓ the brake.'],
-  ['Hold Space through a corner, then let go', 'Blue, gold, then pink sparks: the longer the drift, the bigger the boost.'],
+  ['Hold Space in a corner, then let go', 'Longer drifts give bigger boosts.'],
   ['Drive through an ice crystal', 'It gives you an item. You can carry three.'],
-  ['Press E to use it', 'Snowballs home in on the kart ahead.'],
+  ['Press E to use it', 'Snowballs chase the kart ahead.'],
 ];
 function tutStart() {
   let seen = false; try { seen = !!localStorage.getItem('lofi-rally-tutorial'); } catch (e) {}
-  if (seen || net.racing || state.daily || settings.mode === 'cup') { tut.on = false; $('tutor').hidden = true; return; }
+  if (seen || net.racing || state.daily || settings.mode === 'cup') { tut.on = false; $('tutor').hidden = true; tutPoint(null); return; }
   Object.assign(tut, { on: true, step: 0, t: 0, flags: {}, endT: 0 }); tutRender();
 }
-function tutDone() { tut.on = false; $('tutor').hidden = true; try { localStorage.setItem('lofi-rally-tutorial', '1'); } catch (e) {} }
+// ring the control the current tip is about
+function tutPoint(step) {
+  document.querySelectorAll('.tutTarget').forEach(e => e.classList.remove('tutTarget'));
+  const at = TOUCH ? { 0: activeSteering === 'tilt' ? '#tiltCentre' : activeSteering === 'arrows' ? '#steerArrows' : '.steerHint', 1: '#tDrift', 3: '#tItem' }[step] : { 3: '#slot' }[step];
+  if (at) document.querySelector(at).classList.add('tutTarget');
+}
+function tutDone() { tut.on = false; $('tutor').hidden = true; tutPoint(null); try { localStorage.setItem('lofi-rally-tutorial', '1'); } catch (e) {} }
 function tutFlag(k) { if (tut.on) tut.flags[k] = true; }
 function tutRender() {
   const steps = TUT_STEPS(), done = tut.step >= steps.length;
-  $('tutor').hidden = false;
+  $('tutor').hidden = false; tutPoint(done ? null : tut.step);
   $('tutText').textContent = done ? 'You’re ready! 🎉' : steps[tut.step][0];
   $('tutHint').textContent = done ? (TOUCH ? 'Tip: tap GO when the countdown shows “1” for a rocket start.' : 'Tip: press W when the countdown shows “1” for a rocket start.') : steps[tut.step][1];
   $('tutDots').innerHTML = steps.map((_, i) => `<i class="${i < tut.step ? 'on' : ''}"></i>`).join('');
@@ -98,6 +104,44 @@ function tutTick(dt) {
   if (next) { tut.step++; tut.t = 0; if (trial && tut.step === 2) tut.step = steps; play('pickup'); tutRender(); }
 }
 $('tutSkip').addEventListener('click', tutDone);
+
+// ---------- first race on a phone: choose how to steer ----------
+const steerAsked = () => { try { return !!(localStorage.getItem('lofi-rally-steer') || localStorage.getItem('lofi-rally-tutorial')); } catch (e) { return true; } };
+function askSteering() {   // true: the race waits for an answer, then starts itself
+  if (!TOUCH || net.room || steerAsked()) return false;
+  $('steerPickNote').textContent = 'You can change this any time in Settings.';
+  $('steerPick').hidden = false;
+  return true;
+}
+$('steerPick').addEventListener('click', async e => {
+  const b = e.target.closest('[data-steer]'); if (!b) return;
+  const mode = b.dataset.steer, cards = [...$('steerPick').querySelectorAll('button')], waiting = () => $('steerHelp').textContent.startsWith('Hold your device');
+  cards.forEach(c => { c.disabled = true; });
+  if (mode === 'tilt') $('steerPickNote').textContent = 'Hold your phone level for a moment…';
+  await chooseSteering(mode);
+  for (let i = 0; mode === 'tilt' && i < 35 && activeSteering !== 'tilt' && waiting(); i++) await new Promise(r => setTimeout(r, 100));
+  cards.forEach(c => { c.disabled = false; });
+  if (activeSteering !== mode) { $('steerPickNote').textContent = $('steerHelp').textContent.split('. ')[0] + '. Pick Slide or Arrows, or try Tilt again.'; return; }
+  try { localStorage.setItem('lofi-rally-steer', mode); } catch (err) {}
+  $('steerPick').hidden = true;
+  startRun();
+});
+
+// ---------- stuck in deep snow or against a rail: offer a way back ----------
+let stuckT = 0;
+function updateStuck(dt) {
+  const driving = state.mode === 'race' && car.finish == null && car.spin <= 0 && !car.air;
+  const trying = gasHeld() || (TOUCH && settings.autoGas && !touch.brake);
+  const slow = Math.abs(car.vf) < 4 && state.now > 3 && (trying || car.powder), off = car.powder && !car.packed;
+  stuckT = driving && (slow || off) ? stuckT + dt * (slow ? 1 : .75) : 0;
+  const show = stuckT > 2.2;
+  if ($('toTrack').hidden === show) $('toTrack').hidden = !show;
+}
+$('toTrack').addEventListener('click', () => {
+  $('toTrack').hidden = true; stuckT = 0;
+  if (state.mode === 'race' && !state.paused && car.finish == null) resetToTrail(car);
+});
+if (!TOUCH) $('toTrack').innerHTML = 'Back to track <kbd>R</kbd>';
 
 // ---------- settings ----------
 // one form in tabs, shared by the settings screen and the pause menu

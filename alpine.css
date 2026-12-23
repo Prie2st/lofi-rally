@@ -495,3 +495,47 @@ body.racing #itemIco svg,#touch #tItem b svg,#bag span svg{display:block;width:c
   #menu #setForm .setRow{grid-template-columns:130px 1fr}
   #menu[data-screen]:is([data-screen=online],[data-screen=board],[data-screen=settings],[data-screen=daily]){padding-top:calc(var(--nav) + var(--safe-t) + 2vh)!important;padding-bottom:calc(2vh + var(--safe-b))!important}
 }
+
+/* ---------- first race ---------- */
+body.racing #tutor,body.racing.trialMode #tutor{top:calc(15.5vh + var(--safe-t));width:auto;max-width:min(44vw,360px);padding:5px 6px 5px 12px;gap:0 10px;border-radius:12px;border-width:2px;background:#0a2d56d9;box-shadow:0 2px 6px #0004;grid-template-columns:auto auto;line-height:1.25}
+body.racing.trialMode #tutor{top:calc(24vh + var(--safe-t))}
+body.racing #tutor b{font-size:13px;grid-column:1}
+body.racing #tutor small{font-size:11px;grid-column:1;grid-row:2;color:#d6efff}
+body.racing #tutor .dots{display:none}
+body.racing #tutor button{grid-column:2;grid-row:1/3;min-height:36px;min-width:48px;font-size:12px;font-weight:800}
+@media(min-height:541px){body.racing #tutor{padding:9px 10px 9px 16px}body.racing #tutor b{font-size:17px}body.racing #tutor small{font-size:14px}}
+.tutTarget{outline:4px solid #ffd84a!important;outline-offset:4px;border-radius:14px}
+#tItem.tutTarget,#slot.tutTarget{border-radius:50%}
+@media(prefers-reduced-motion:no-preference){.tutTarget{animation:tutRing .8s ease-in-out infinite alternate}@keyframes tutRing{to{outline-offset:9px;outline-color:#fff}}}
+#steerPick{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:12px;background:#041735b8}
+#steerPick[hidden]{display:none}
+#steerPick .card{width:min(92vw,680px);max-width:none;box-sizing:border-box;background:linear-gradient(#164988f7,#0a244afc);border:3px solid #7ac9ff;box-shadow:0 0 0 3px #071a36,0 .8vh #071630;border-radius:clamp(14px,3.4vh,28px);padding:clamp(12px,3.4vh,28px);display:grid;gap:clamp(10px,2.6vh,20px);text-align:center;color:#fff}
+#steerPick .card::before{display:none}
+#steerPick h1{margin:0;font:1000 italic clamp(18px,5.6vh,34px)/1 var(--chunk);text-transform:uppercase;letter-spacing:-.03em;paint-order:stroke;-webkit-text-stroke:.16em #041735;text-shadow:var(--outline)}
+.steerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.6vw,18px)}
+.steerCards button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;gap:.35em;padding:clamp(10px,3vh,22px) 8px;border:3px solid #bdeeff;border-radius:16px;background:linear-gradient(#2f86dc,#123f86);box-shadow:0 0 0 3px #071e3d,0 6px 0 #051e45}
+.steerCards button:active{border-color:#ffdb3b;background:linear-gradient(#3f9bf5,#1a55ac)}
+.steerCards button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.steerCards button:disabled{opacity:.6}
+.steerCards svg{width:min(100%,120px)}
+.steerCards b{font:1000 italic clamp(15px,4.6vh,26px)/1 var(--chunk);text-transform:uppercase}
+.steerCards small{font:700 clamp(12px,3.3vh,16px)/1.2 var(--font-ui);color:#d9f1ff}
+#steerPickNote{margin:0;font:600 clamp(12px,3.3vh,15px)/1.3 var(--font-ui);color:#d9f1ff}
+#toTrack{position:fixed;z-index:4;left:50%;bottom:calc(7.5vh + var(--safe-b));transform:translateX(-50%);min-height:44px;padding:0 18px;border:2px solid #071e3d;border-radius:14px;background:var(--sunny);color:#102850;box-shadow:inset 0 0 0 2px #fff3a0,0 4px 0 #7a3a00;font:1000 italic clamp(13px,3.8vh,20px)/1 var(--chunk);text-transform:uppercase;touch-action:manipulation;cursor:pointer}
+#toTrack[hidden],body:not(.racing) #toTrack{display:none}
+#toTrack kbd{font:800 .8em/1 var(--font-ui);padding:.2em .5em;margin-left:.4em;border-radius:6px;background:#102850;color:#fff}
+#cupBrief{font-size:clamp(12px,calc(1.7 * var(--u)),24px)}
+#results .standings li .p{text-transform:uppercase}
+.resExtra h2{font:1000 italic clamp(13px,3.8vh,22px)/1 var(--chunk);text-transform:uppercase}
+@media (max-height:540px) and (orientation:landscape){
+  #results .resExtra{gap:6px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  #results .resExtra>:is(h2,.standings,.resChips){grid-column:1/-1}
+  #results .resExtra>h2{order:-2;margin:0}
+  #results .resExtra>.standings{order:-1}
+  #results .resExtra>.trophy{font-size:24px;line-height:1;margin:0;align-self:center;text-align:center}
+  #results .resExtra .unlock{padding:5px 10px;font-size:12px}
+  #results .resExtra .standings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #results .resExtra .standings li{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:4px 8px;font-size:12px}
+  #results .resExtra .standings li .dot{display:none}
+  #results .resExtra .standings li .p{font-size:14px}
+}

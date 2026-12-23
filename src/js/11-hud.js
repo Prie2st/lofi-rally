@@ -155,7 +155,7 @@ function updateHud(dt) {
     $('slot').classList.toggle('has', !!it);
   }
   if (state.msgT > 0) { state.msgT -= dt; if (state.msgT <= 0) hud.msg.innerHTML = ''; }
-  tutTick(dt);
+  tutTick(dt); updateStuck(dt);
   if (TOUCH) {
     const go = state.mode === 'count';
     if (hud.goState !== go) { hud.goState = go; $('tDrift').textContent = go ? 'GO!' : 'DRIFT'; $('tDrift').classList.toggle('go', go); }

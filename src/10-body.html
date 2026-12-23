@@ -64,6 +64,16 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 <div class="hud" id="chat" aria-live="polite"></div>
 <div class="hud" id="tutor" hidden aria-live="polite"><b id="tutText"></b><button type="button" id="tutSkip">Skip</button><small id="tutHint"></small><span class="dots" id="tutDots"></span></div>
 <div id="emotes" aria-label="Emotes"><button type="button" data-emote="👋">👋</button><button type="button" data-emote="❄️">❄️</button><button type="button" data-emote="📯">📯</button></div>
+<button type="button" id="toTrack" hidden>Back to track</button>
+<div id="steerPick" hidden><div class="card" role="dialog" aria-labelledby="steerPickTitle">
+  <h1 id="steerPickTitle">How do you want to steer?</h1>
+  <div class="steerCards">
+    <button type="button" data-steer="slide"><svg viewBox="0 0 96 48" aria-hidden="true"><rect x="6" y="14" width="84" height="22" rx="11" fill="#0a2f63" stroke="#9fdcff" stroke-width="3"/><circle cx="60" cy="25" r="13" fill="#ffd84a" stroke="#071e3d" stroke-width="3"/><path d="M34 25H16m0 0 6-5m-6 5 6 5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>Slide</b><small>Slide your thumb</small></button>
+    <button type="button" data-steer="arrows"><svg viewBox="0 0 96 48" aria-hidden="true"><g fill="#ffd84a" stroke="#071e3d" stroke-width="3" stroke-linejoin="round"><path d="M24 7 6 24l18 17v-9h16V16H24z"/><path d="m72 7 18 17-18 17v-9H56V16h16z"/></g></svg><b>Arrows</b><small>Hold left or right</small></button>
+    <button type="button" data-steer="tilt"><svg viewBox="0 0 96 48" aria-hidden="true"><g transform="rotate(-14 48 24)"><rect x="20" y="9" width="56" height="30" rx="6" fill="#0a2f63" stroke="#ffd84a" stroke-width="4"/><path d="M28 24h40" stroke="#9fdcff" stroke-width="3"/></g><path d="M10 34q-6-10 2-20m74 0q6 10-2 20" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>Tilt</b><small>Lean your phone</small></button>
+  </div>
+  <p id="steerPickNote" role="status">You can change this any time in Settings.</p>
+</div></div>
 <div id="pauseMenu" hidden><div class="card">
   <h1 id="pauseTitle">Paused</h1>
   <p id="pauseNote" class="chainNote"></p>

@@ -23,6 +23,8 @@ function scoreCupRace() {
 function startRun() {
   if (startBtn.disabled) return;
   if (!unlocked('kart', settings.kart) && !state.daily) return;
+  if (askSteering()) return;
+  stuckT = 0; $('toTrack').hidden = true;
   initAudio();
   $('menu').hidden = true; $('results').hidden = true;
   document.body.classList.remove('inMenu'); document.body.classList.add('racing');
