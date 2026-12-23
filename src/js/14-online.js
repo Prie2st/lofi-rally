@@ -309,6 +309,7 @@ function renderLobby() {
   $('onJoin').hidden = inRoom; $('onLobby').hidden = !inRoom; $('onLobbyBtns').hidden = !inRoom;
   $('onJoin').style.display = inRoom ? 'none' : 'grid'; $('onLobby').style.display = inRoom ? 'grid' : 'none';
   const usable = !!zk.cfg;
+  $('onBack').textContent = inRoom ? 'Leave room' : '← Menu';
   $('onCreate').disabled = $('onJoinBtn').disabled = $('onQuick').disabled = !usable;
   if (!inRoom) {
     const n = $('onNote');
@@ -354,7 +355,10 @@ $('onJoinBtn').addEventListener('click', () => netEnter('join'));
 $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); netEnter('join'); } });
 $('onCopy').addEventListener('click', async () => {
   const link = location.origin + '/?room=' + net.room.code;
-  try { await navigator.clipboard.writeText(link); netNote('Invite link copied: ' + link); } catch (e) { netNote('Invite link: ' + link); }
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { return await navigator.share({ title: 'Yeti Slide', text: 'Race me in Yeti Slide! Room ' + net.room.code, url: link }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(link); $('onCopy').textContent = 'Copied ✓'; setTimeout(() => { $('onCopy').textContent = 'Invite friends'; }, 2500); } catch (e) { netNote('Invite link: ' + link); }
 });
 $('onKart').addEventListener('click', () => openCollection('kart','online'));
 $('onReady').addEventListener('click', () => { const me = net.room && net.room.players.find(p => p.id === net.you); netSend({ t: 'set', ready: !(me && me.ready) }); });

@@ -60,22 +60,25 @@ function saveProgress() { try { localStorage.setItem('lofi-rally-progress', JSON
 const MEDAL_RANK = { gold: 3, silver: 2, bronze: 1 };
 const medalCount = () => Object.values(progress.medals).filter(Boolean).length;
 const goldCount = () => Object.values(progress.medals).filter(m => m === 'gold').length;
-// what unlocks each kart and fur colour (anything not listed is free from the start)
+// what unlocks each kart and fur colour (anything not listed is free from the start). at/of: progress so far; mode: where to earn it
 const UNLOCKS = {
   kart: {
-    red: { need: 'Win any race', ok: () => progress.wins > 0 },
-    frame: { need: 'Earn a gold medal in Time Trial', ok: () => goldCount() > 0 },
-    vespa: { need: 'Win the Snow Cup', ok: () => progress.cups > 0 },
-    choc: { need: 'Win 3 races', ok: () => progress.wins >= 3 },
-    mint: { need: 'Earn 3 Time Trial medals', ok: () => medalCount() >= 3 },
+    red: { need: 'Win any race', mode: 'race', of: 1, at: () => progress.wins },
+    frame: { need: 'Earn a gold medal in Time Trial', mode: 'trial', of: 1, at: goldCount },
+    vespa: { need: 'Win the Snow Cup', mode: 'cup', of: 1, at: () => progress.cups },
+    choc: { need: 'Win 3 races', mode: 'race', of: 3, at: () => progress.wins },
+    mint: { need: 'Earn 3 Time Trial medals', mode: 'trial', of: 3, at: medalCount },
   },
   fur: {
-    frost: { need: 'Earn any Time Trial medal', ok: () => medalCount() > 0 },
-    sunset: { need: 'Finish a Snow Cup on the podium', ok: () => progress.cupPodiums > 0 },
-    midnight: { need: 'Gold medals on all three tracks', ok: () => goldCount() >= 3 },
+    frost: { need: 'Earn any Time Trial medal', mode: 'trial', of: 1, at: medalCount },
+    sunset: { need: 'Finish a Snow Cup on the podium', mode: 'cup', of: 1, at: () => progress.cupPodiums },
+    midnight: { need: 'Gold medals on all three tracks', mode: 'trial', of: 3, at: goldCount },
   },
 };
+for (const kind in UNLOCKS) for (const u of Object.values(UNLOCKS[kind])) u.ok = () => u.at() >= u.of;
 const unlocked = (kind, id) => !UNLOCKS[kind][id] || UNLOCKS[kind][id].ok();
+// how far along, as text and a bar
+const unlockBar = u => `<span class="goalBar"><i style="--p:${Math.round(100 * Math.min(u.at(), u.of) / u.of)}%"></i></span><b>${Math.min(u.at(), u.of)} of ${u.of}</b>`;
 const FURS = {
   classic: { name: 'Classic', fur: 0xf4f7fb, skin: 0x5e8edb, skinDark: 0x3f6dc2 },
   frost: { name: 'Frost', fur: 0xd8f1ff, skin: 0x3fb6c9, skinDark: 0x2a8a9b },

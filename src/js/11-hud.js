@@ -105,6 +105,7 @@ function updateRail() {
 }
 function updateHud(dt) {
   updateRail();
+  if (!$('results').hidden) updateStillRacing();
   const t = state.mode === 'race' && car.finish == null ? state.now - state.lapStart : 0;
   const trialNow = settings.mode === 'trial';
   if (hud.trialCls !== trialNow) { hud.trialCls = trialNow; document.body.classList.toggle('trialMode', trialNow); }

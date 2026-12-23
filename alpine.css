@@ -316,3 +316,97 @@ body.racing #itemIco svg,#touch #tItem b svg,#bag span svg{display:block;width:c
   #menu #scrTrack .scrFoot{flex-wrap:wrap;justify-content:center}
   #menu :is(#loadout,#toKart){height:7vh}
 }
+
+/* ---------- phones first: readable text, thumb-sized buttons ---------- */
+#menu .skiBar button{font-size:clamp(11px,calc(1.8 * var(--u)),22px)}
+#menu .skiBar>:is(#menuBack,#toSettings){top:var(--safe-t);width:clamp(52px,calc(var(--nav)*1.1),92px);height:max(44px,calc(var(--nav)*.82))}
+#menu .skiBar>#menuBack{left:calc(var(--edge) - 10px)}
+#menu .skiBar>#toSettings{right:calc(var(--edge) - 10px)}
+#menu .changePick{height:clamp(46px,13vh,105px)}
+#menu .changePick small{font-size:clamp(11px,calc(1.3 * var(--u)),18px)}
+#menu .changePick b{font-size:clamp(12px,calc(1.85 * var(--u)),26px)}
+#diffRow .label{font-size:clamp(12px,calc(1.5 * var(--u)),20px)}
+#menu #diffRow button{font-size:clamp(12px,calc(1.7 * var(--u)),24px);min-height:42px;min-width:74px}
+#menu .modeCard small{font-size:clamp(11px,calc(1.6 * var(--u)),22px)}
+#menu .trk .tFacts,#menu .trk .tFoot,#menu .trk .tMedals,#menu .trk .tBest,#menu .trk .diff{font-size:clamp(11px,calc(1.45 * var(--u)),19px)}
+#menu #loadout{height:clamp(44px,10vh,72px);font-size:clamp(11px,calc(1.7 * var(--u)),22px)}
+#menu #scrTrack .trk .tFacts>span{font-size:clamp(11px,calc(1.35 * var(--u)),17px);padding:.1em .3em}
+/* the collection */
+#menu #scrKart{--tabs:clamp(40px,10vh,70px);--go:clamp(44px,11vh,78px)}
+#menu #scrKart .garageTabs button{height:var(--tabs)}
+#menu #scrKart :is(.kartChips,#driverPick){top:calc(var(--tabs) + 2.6vh)}
+#menu #scrKart :is(.kartChips,#driverPick) button{font-size:clamp(11px,calc(1.45 * var(--u)),21px)}
+#menu #scrKart .previewName button{width:clamp(44px,9vh,66px);height:clamp(44px,9vh,66px)}
+#menu #scrKart .infoPanel{bottom:calc(var(--go) + 2vh)}
+#menu #scrKart .stats dt{font-size:clamp(11px,calc(1.4 * var(--u)),18px)}
+#menu #scrKart #start{height:var(--go);font-size:clamp(15px,calc(2.2 * var(--u)),36px)}
+#menu #scrKart #furRow button{font-size:clamp(11px,calc(1.35 * var(--u)),17px);min-height:36px;padding:.4vh .8vw}
+/* a locked kart is only being looked at: no tick, and how far you are from owning it */
+#menu #scrKart :is(.kartChips,#driverPick) button.locked.on:before{content:none}
+#menu #scrKart .kartChips .locked:after{content:"🔒 " attr(data-goal);font:900 11px/1 var(--font-ui);color:#fff;text-shadow:var(--outline)}
+#menu #scrKart .kartChips .locked.on:after{color:#122950;text-shadow:none}
+#menu #scrKart #kartLock{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2em .7em;font-size:clamp(12px,calc(1.6 * var(--u)),21px);font-weight:800}
+.goalBar{display:inline-block;vertical-align:middle;width:clamp(48px,7vw,110px);height:9px;border-radius:9px;background:#020e23;border:1px solid #7ac9ff;overflow:hidden}
+.goalBar i{display:block;height:100%;width:var(--p);background:var(--sunny)}
+/* results */
+.resChips{display:flex;flex-wrap:wrap;gap:.5em .8em;justify-content:center}
+.resChips>span{display:inline-flex;align-items:center;gap:.5em;padding:.4em .8em;border-radius:2em;background:#071f44;border:1px solid #4c9ada;color:#e4f5ff;font:700 clamp(11px,2.9vh,15px)/1.25 var(--font-ui)}
+.resChips b{color:#ffe15c;white-space:nowrap}
+#results #menuBtn{grid-column:3}
+#results #shareBtn{grid-column:2}
+#results #nextBtn{grid-column:1}
+#results #nextBtn[hidden]{display:none}
+#results #nextBtn[hidden]~#shareBtn{grid-column:1}
+#results #nextBtn[hidden]~#menuBtn{grid-column:2/-1}
+@media (max-height:540px) and (orientation:landscape){
+  #results .card>.standings{grid-row:2/6}
+  #results .card>.resExtra{grid-row:6}
+  #results .card :is(#again,#nextBtn,#menuBtn,#shareBtn){grid-column:3!important;min-height:40px;padding:.4em}
+  #results .card :is(#nextBtn,#menuBtn,#shareBtn){font-size:clamp(12px,3.5vh,16px)}
+  #results #nextBtn{grid-row:3}
+  #results #shareBtn{grid-row:4}
+  #results #menuBtn{grid-row:5}
+}
+/* online lobby: players on one side, the room on the other, the buttons always in reach */
+#menu #scrOnline{width:min(94vw,980px)}
+#menu #scrOnline:has(#onLobby:not([hidden])){max-height:calc(100dvh - var(--nav) - 6vh - var(--safe-t) - var(--safe-b));padding:clamp(10px,2.6vh,24px);gap:clamp(8px,2vh,16px);grid-template-rows:minmax(0,1fr) auto}
+#menu #scrOnline:has(#onLobby:not([hidden]))>.scrHead{display:none}
+#menu #onLobby:not([hidden]){display:grid!important;grid-template:"players code" auto "players host" auto "players note" 1fr / 1.25fr 1fr;gap:clamp(6px,1.8vh,14px) clamp(12px,2vw,24px)!important;min-height:0;overflow-y:auto}
+#onLobby .onPlayers{grid-area:players;align-content:start;gap:clamp(5px,1.4vh,10px)}
+#onLobby .onCodeRow{grid-area:code;justify-content:space-between;gap:8px}
+#onLobby .onHost{grid-area:host}
+#onLobby .onNote{grid-area:note;align-self:start}
+#onLobby .onCodeRow .label{display:none}
+#onLobby .onCodeRow b{font-size:clamp(26px,8vh,44px);line-height:1}
+#onLobby .onPlayers li{grid-template-columns:14px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;row-gap:0;padding:clamp(4px,1.1vh,9px) 12px;min-height:clamp(38px,10.5vh,58px);box-sizing:border-box;line-height:1.2}
+#onLobby .onPlayers li>.dot{grid-row:1/3}
+#onLobby .onPlayers li>small{grid-column:2;grid-row:2;font-size:12px}
+#onLobby .onPlayers li>.st{grid-column:3;grid-row:1/3;padding:.35em .7em;border-radius:1em;background:#071f44;color:#cfe6fb;font-size:12px}
+#onLobby .onPlayers li>.st.ok{background:#0d7a45;color:#fff}
+#onLobby .onPlayers li.ai{opacity:.82}
+#onLobby :is(select){min-height:44px;width:100%}
+#menu #scrOnline :is(.go,.ghost){min-height:42px}
+#menu #scrOnline .scrFoot .onBtns{width:auto;margin-left:auto}
+@media(max-width:620px) and (orientation:portrait){
+  #menu #onLobby:not([hidden]){grid-template:"code" "players" "host" "note" / 1fr}
+  #menu #scrOnline .scrFoot .onBtns{width:100%}
+}
+#menu :is(.modeCards,.tracks){grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:680px) and (orientation:landscape){
+ #menu :is(#scrMode,#scrTrack){width:94vw}
+ #menu #scrTrack .trk{padding-inline:2px}
+ #menu #scrTrack .trk :is(.tFacts>span,.tBest,.diff,.tMedals){font-size:10px;letter-spacing:-.02em}
+ #menu #scrTrack .trk :is(.tFoot,.tMedals,.tFacts){gap:3px}
+ #menu #scrTrack.timed .tMedals .medal{display:none}
+ #menu #scrTrack.timed .tMedals .got{color:#fff}
+ #onLobby .onHost{grid-template-columns:1fr;gap:6px}
+ #onLobby .onHost .label,#onLobby .onNote:not(.err){display:none}
+ #onLobby .onPlayers li{min-height:36px;padding-block:3px}
+ #onLobby .onCodeRow{flex-wrap:nowrap}
+ #onLobby .onCodeRow b{font-size:24px;letter-spacing:.05em}
+ #onLobby .onCodeRow .ghost{padding:6px 10px;font-size:12px}
+ #menu #scrKart .stats dt{font-size:10px}
+ #menu #scrKart :is(.kartChips,#driverPick) button{font-size:10px}
+ #menu #scrKart .previewName button{width:44px;height:44px}
+ #menu #scrKart .garageTabs button{height:var(--tabs)}
+}

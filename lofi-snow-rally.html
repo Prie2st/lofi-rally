@@ -1083,7 +1083,7 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
   #landscapeNotice p{max-width:28ch;margin:0;font-size:clamp(16px,4.4vw,20px);font-weight:700;line-height:1.45;}
 }
 </style>
-<link rel="stylesheet" href="alpine.css">
+<link rel="stylesheet" href="alpine.css?v=e934e4ad">
 
 </head>
 <body class="inMenu">
@@ -1401,7 +1401,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
       <ol class="steps"><li class="on">Up to 4 players</li></ol>
     </header>
     <div id="onJoin" class="onJoin" style="display:grid;gap:14px">
-      <label class="field"><span class="label">Your name</span><input id="onName" maxlength="18" autocomplete="nickname"></label>
+      <label class="field"><span class="label">Your name</span><input id="onName" maxlength="18" autocomplete="nickname" placeholder="Guest"></label>
       <div class="onActions">
         <button id="onQuick" class="go" type="button">⚡ Quick race</button>
         <button id="onCreate" class="ghost" type="button">Create room</button>
@@ -1412,7 +1412,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
       <p class="onNote" id="onNote">Race up to 3 friends. Empty grid spots are filled by Blizz, Mochi and Tundra. Share the room code or the invite link.</p>
     </div>
     <div id="onLobby" hidden style="display:grid;gap:14px">
-      <div class="onCodeRow"><span class="label">Room code</span><b id="onRoomCode">····</b><button id="onCopy" class="ghost" type="button">Copy invite link</button></div>
+      <div class="onCodeRow"><span class="label">Room code</span><b id="onRoomCode">····</b><button id="onCopy" class="ghost" type="button">Invite friends</button></div>
       <ol class="onPlayers" id="onPlayers"></ol>
       <div class="onHost">
         <label class="field"><span class="label">Track</span><select id="onTrack"><option value="snow">Snow Trail</option><option value="bridge">Bridge Circuit</option><option value="circuit">Circuit C</option></select></label>
@@ -1471,7 +1471,8 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
     <ol id="resList" class="standings"></ol>
     <div class="resExtra" id="resExtra"></div>
     <button id="again" class="go" type="button">Race again</button>
-    <button id="shareBtn" class="ghost" type="button">📤 Share result</button>
+    <button id="nextBtn" class="ghost" type="button">Next track</button>
+    <button id="shareBtn" class="ghost" type="button">Share result</button>
     <button id="menuBtn" class="ghost" type="button">Menu</button>
   </div>
 </div>
@@ -3203,22 +3204,25 @@ function saveProgress() { try { localStorage.setItem('lofi-rally-progress', JSON
 const MEDAL_RANK = { gold: 3, silver: 2, bronze: 1 };
 const medalCount = () => Object.values(progress.medals).filter(Boolean).length;
 const goldCount = () => Object.values(progress.medals).filter(m => m === 'gold').length;
-// what unlocks each kart and fur colour (anything not listed is free from the start)
+// what unlocks each kart and fur colour (anything not listed is free from the start). at/of: progress so far; mode: where to earn it
 const UNLOCKS = {
   kart: {
-    red: { need: 'Win any race', ok: () => progress.wins > 0 },
-    frame: { need: 'Earn a gold medal in Time Trial', ok: () => goldCount() > 0 },
-    vespa: { need: 'Win the Snow Cup', ok: () => progress.cups > 0 },
-    choc: { need: 'Win 3 races', ok: () => progress.wins >= 3 },
-    mint: { need: 'Earn 3 Time Trial medals', ok: () => medalCount() >= 3 },
+    red: { need: 'Win any race', mode: 'race', of: 1, at: () => progress.wins },
+    frame: { need: 'Earn a gold medal in Time Trial', mode: 'trial', of: 1, at: goldCount },
+    vespa: { need: 'Win the Snow Cup', mode: 'cup', of: 1, at: () => progress.cups },
+    choc: { need: 'Win 3 races', mode: 'race', of: 3, at: () => progress.wins },
+    mint: { need: 'Earn 3 Time Trial medals', mode: 'trial', of: 3, at: medalCount },
   },
   fur: {
-    frost: { need: 'Earn any Time Trial medal', ok: () => medalCount() > 0 },
-    sunset: { need: 'Finish a Snow Cup on the podium', ok: () => progress.cupPodiums > 0 },
-    midnight: { need: 'Gold medals on all three tracks', ok: () => goldCount() >= 3 },
+    frost: { need: 'Earn any Time Trial medal', mode: 'trial', of: 1, at: medalCount },
+    sunset: { need: 'Finish a Snow Cup on the podium', mode: 'cup', of: 1, at: () => progress.cupPodiums },
+    midnight: { need: 'Gold medals on all three tracks', mode: 'trial', of: 3, at: goldCount },
   },
 };
+for (const kind in UNLOCKS) for (const u of Object.values(UNLOCKS[kind])) u.ok = () => u.at() >= u.of;
 const unlocked = (kind, id) => !UNLOCKS[kind][id] || UNLOCKS[kind][id].ok();
+// how far along, as text and a bar
+const unlockBar = u => `<span class="goalBar"><i style="--p:${Math.round(100 * Math.min(u.at(), u.of) / u.of)}%"></i></span><b>${Math.min(u.at(), u.of)} of ${u.of}</b>`;
 const FURS = {
   classic: { name: 'Classic', fur: 0xf4f7fb, skin: 0x5e8edb, skinDark: 0x3f6dc2 },
   frost: { name: 'Frost', fur: 0xd8f1ff, skin: 0x3fb6c9, skinDark: 0x2a8a9b },
@@ -4435,6 +4439,7 @@ function updateRail() {
 }
 function updateHud(dt) {
   updateRail();
+  if (!$('results').hidden) updateStillRacing();
   const t = state.mode === 'race' && car.finish == null ? state.now - state.lapStart : 0;
   const trialNow = settings.mode === 'trial';
   if (hud.trialCls !== trialNow) { hud.trialCls = trialNow; document.body.classList.toggle('trialMode', trialNow); }
@@ -4574,12 +4579,16 @@ function syncOptions() {
   $('diffRow').hidden = false;
   $('cupNote').hidden = settings.mode !== 'cup';
   const locked = !unlocked('kart', settings.kart);
-  startBtn.textContent = startBtn.disabled ? startBtn.textContent : driverPending() ? 'Loading driver…' : locked ? '🔒 Locked' : net.room ? 'Confirm selection' : settings.mode === 'trial' ? 'Start time trial' : settings.mode === 'cup' ? 'Start Snow Cup' : 'Start race';
-  startBtn.classList.toggle('lockedBtn', locked);
-  startBtn.setAttribute('aria-disabled', String(locked || driverPending() || startBtn.disabled));
+  startBtn.textContent = startBtn.disabled ? startBtn.textContent : driverPending() ? 'Loading driver…' : locked ? (net.room ? '🔒 Locked' : 'Race to unlock') : net.room ? 'Confirm selection' : settings.mode === 'trial' ? 'Start time trial' : settings.mode === 'cup' ? 'Start Snow Cup' : 'Start race';
+  startBtn.classList.toggle('lockedBtn', locked && !!net.room);
+  startBtn.setAttribute('aria-disabled', String((locked && !!net.room) || driverPending() || startBtn.disabled));
   $('furRow').hidden = settings.driver !== 'lofi';
   if (!net.racing) car.name = DRIVERS[settings.driver].name;
-  document.querySelectorAll('.kartChips [data-val]').forEach(b => b.classList.toggle('locked', !unlocked('kart', b.dataset.val)));
+  document.querySelectorAll('.kartChips [data-val]').forEach(b => {
+    const u = UNLOCKS.kart[b.dataset.val], shut = !!u && !u.ok();
+    b.classList.toggle('locked', shut);
+    if (shut) b.dataset.goal = Math.min(u.at(), u.of) + '/' + u.of; else delete b.dataset.goal;
+  });
   const chips = document.querySelector('.kartChips'), chip = chips && chips.querySelector('.on');
   if (chip && chips.scrollWidth > chips.clientWidth) chips.scrollTo({ left: chip.offsetLeft - chips.clientWidth / 2 + chip.offsetWidth / 2, behavior: 'smooth' });   // keep the chosen kart in the sideways row
   syncKartInfo(); syncGarage();
@@ -4698,7 +4707,7 @@ function syncKartInfo() {
 
   const lk = UNLOCKS.kart[id];
   $('kartLock').hidden = !lk || lk.ok();
-  if (lk && !lk.ok()) $('kartLock').textContent = '🔒 Locked · ' + lk.need;
+  if (lk && !lk.ok()) $('kartLock').innerHTML = `<span>🔒 ${lk.need}</span>${unlockBar(lk)}`;
   $('furRow').innerHTML = '<span class="label">Lofi\'s fur</span>' + Object.entries(FURS).map(([fid, f]) => {
     const ok = unlocked('fur', fid), need = UNLOCKS.fur[fid] ? UNLOCKS.fur[fid].need : '';
     return `<button type="button" role="radio" data-fur="${fid}" class="${settings.fur === fid ? 'on' : ''} ${ok ? '' : 'locked'}" aria-checked="${settings.fur === fid}" ${ok ? '' : `title="${need}" aria-disabled="true"`}><i style="background:#${f.skin.toString(16).padStart(6, '0')}"></i>${ok ? f.name : '🔒 ' + f.name}</button>`;
@@ -4721,7 +4730,7 @@ $('menuBack').addEventListener('click', () => {
 $('furRow').addEventListener('click', e => {
   const b = e.target.closest('[data-fur]'); if (!b) return;
   const fid = b.dataset.fur;
-  if (!unlocked('fur', fid)) { $('kartLock').hidden = false; $('kartLock').textContent = '🔒 ' + FURS[fid].name + ' fur · ' + UNLOCKS.fur[fid].need; return; }
+  if (!unlocked('fur', fid)) { $('kartLock').hidden = false; $('kartLock').innerHTML = `<span>🔒 ${FURS[fid].name} fur · ${UNLOCKS.fur[fid].need}</span>${unlockBar(UNLOCKS.fur[fid])}`; return; }
   settings.fur = fid; saveSettings(); assignKarts(); syncOptions();
 });
 if (!unlocked('kart', settings.kart)) settings.kart = 'green';
@@ -4749,6 +4758,13 @@ function facePosition(id) { return Math.max(0, Object.keys(DRIVERS).indexOf(id))
 function openCollection(page, from) {
   garage.from = from; garage.page = page; garage.saved = settings.kart;
   showMenu('kart');
+}
+// from a locked kart straight to the event that unlocks it (in a kart you do have)
+function raceToUnlock() {
+  const u = UNLOCKS.kart[settings.kart];
+  settings.kart = garage.saved; settings.mode = u.mode; saveSettings();
+  assignKarts(); applyMode(); syncOptions();
+  if (u.mode === 'cup') openCollection('kart', 'cup'); else showMenu('track');
 }
 function changeCollection(page) {
   if (!unlocked('kart', settings.kart)) { settings.kart = garage.saved; assignKarts(); }
@@ -5053,7 +5069,8 @@ function startRun() {
   renderer.domElement.focus?.();
 }
 $('start').addEventListener('click', () => {
-  if (driverPending() || !unlocked('kart',settings.kart)) return;
+  if (driverPending()) return;
+  if (!unlocked('kart', settings.kart)) { if (!net.room) raceToUnlock(); return; }
   if (!net.room && garage.from !== 'cup') return showMenu(garage.from);
   if (net.room) {   // online: the kart screen just sets your kart, then back to the lobby
     if (!unlocked('kart', settings.kart)) return;
@@ -5072,6 +5089,24 @@ $('again').addEventListener('click', () => {
   if (cup && cup.round < CUP_TRACKS.length - 1) { cup.round++; startCupRace(); }
   else { cup = null; startCupRace(); }
 });
+// the unlock you're closest to, from what this kind of race can earn
+function nextGoal() {
+  const mode = settings.mode, all = [];
+  for (const [kind, names] of [['kart', KARTS], ['fur', FURS]]) for (const [id, u] of Object.entries(UNLOCKS[kind]))
+    if (!u.ok() && u.mode === mode && (kind === 'fur' || KART_IDS.includes(id))) all.push({ u, name: names[id].name + (kind === 'fur' ? ' fur' : '') });
+  return all.sort((a, b) => b.u.at() / b.u.of - a.u.at() / a.u.of || a.u.of - b.u.of)[0];
+}
+const stillRacing = c => `Lap ${Math.min(c.lap, LAPS)} · ${Math.round(clamp(total(c) / (S * LAPS), 0, .99) * 100)}%`;
+function updateStillRacing() {   // the others keep driving behind the results card
+  document.querySelectorAll('#resList [data-racing]').forEach(el => { const c = karts[+el.dataset.racing]; if (c.finish == null) setHudText(el, c.out ? 'Left' : stillRacing(c)); });
+}
+$('nextBtn').addEventListener('click', async () => {
+  const id = CUP_TRACKS[(CUP_TRACKS.indexOf(currentTrack) + 1) % CUP_TRACKS.length], b = $('nextBtn');
+  if (startBtn.disabled) return;
+  b.disabled = startBtn.disabled = true; b.textContent = 'Loading…';
+  try { await selectTrack(id); startBtn.disabled = b.disabled = false; startRun(); }
+  catch (e) { console.warn('Track failed to load', e); startBtn.disabled = b.disabled = false; b.textContent = 'Could not load. Try again'; }
+});
 function renderResults() {
   const extra = [];
   const fresh = newUnlocks();
@@ -5080,7 +5115,7 @@ function renderResults() {
     const [kind, id] = k.split(':');
     extra.push(`<div class="unlock">🔓 New ${kind === 'kart' ? 'kart' : 'fur colour'} unlocked: <b>${kind === 'kart' ? KARTS[id].name : FURS[id].name}</b></div>`);
   }
-  $('again').textContent = 'Race again'; $('menuBtn').textContent = 'Change track or kart';
+  $('again').textContent = 'Race again'; $('menuBtn').textContent = 'Track & kart';
   if (net.room) { $('again').textContent = '🔁 Rematch'; $('menuBtn').textContent = 'Leave room'; }
   if (settings.mode === 'cup' && cup) {
     scoreCupRace();
@@ -5109,6 +5144,15 @@ function renderResults() {
     extra.unshift(`<div class="unlock">👻 Ghost beaten by ${(state.ghostTime - Math.min(...state.laps)).toFixed(2)} s</div>`);
   if (state.daily) extra.unshift(`<div class="unlock">❄️ Daily challenge · ${TRACKS[state.daily.track].name} · ${DAILY_CONDS[state.daily.cond].label}</div>`);
   if (settings.mode === 'trial' && state.newMedal) extra.unshift(`<div class="unlock">🏅 ${state.newMedal[0].toUpperCase() + state.newMedal.slice(1)} medal on ${TRACKS[currentTrack].name}!</div>`);
+  const plain = settings.mode !== 'cup' && !net.room && !state.daily;
+  $('nextBtn').hidden = !plain;
+  if (plain) $('nextBtn').textContent = 'Next: ' + TRACKS[CUP_TRACKS[(CUP_TRACKS.indexOf(currentTrack) + 1) % CUP_TRACKS.length]].name;
+  if (settings.mode !== 'cup') {
+    const chips = [], goal = plain && nextGoal();
+    if (state.laps.length && !(state.best && (state.prevBest == null || state.best < state.prevBest - 0.0005))) chips.push(`<span>⏱ Best lap <b>${fmt(Math.min(...state.laps))}</b></span>`);
+    if (goal) chips.push(`<span>🔒 ${goal.name}: ${goal.u.need.toLowerCase()} ${unlockBar(goal.u)}</span>`);
+    if (chips.length) extra.push(`<div class="resChips">${chips.join('')}</div>`);
+  }
   $('resExtra').innerHTML = extra.join('');
   {   // 3 stars for a win (or gold), 2 for second (silver), 1 for third (bronze)
     let n = 0;
@@ -5130,7 +5174,7 @@ function renderResults() {
   $('resTitle').textContent = (settings.mode === 'cup' && cup ? `Race ${cup.round + 1}: ` : '') + (place === 1 ? 'You won!' : `You finished ${ord(place)}`);
   $('resList').innerHTML = list.map((c, k) =>
     `<li class="${c === car ? 'me' : ''}"><span class="p">${ord(k + 1)}</span><i class="pinFace" style="${pinStyle(c)}"></i>` +
-    `<span>${c.name}</span><span class="t">${c.finish != null ? fmt(c.finish) : 'Still racing'}</span></li>`).join('');
+    `<span>${c.name}</span><span class="t" ${c.finish == null ? `data-racing="${karts.indexOf(c)}"` : ''}>${c.finish != null ? fmt(c.finish) : stillRacing(c)}</span></li>`).join('');
 }
 // a share card: an image of the result, shared with the phone's share sheet (or downloaded, with a ready-made post)
 async function shareResult() {
@@ -5732,6 +5776,7 @@ function renderLobby() {
   $('onJoin').hidden = inRoom; $('onLobby').hidden = !inRoom; $('onLobbyBtns').hidden = !inRoom;
   $('onJoin').style.display = inRoom ? 'none' : 'grid'; $('onLobby').style.display = inRoom ? 'grid' : 'none';
   const usable = !!zk.cfg;
+  $('onBack').textContent = inRoom ? 'Leave room' : '← Menu';
   $('onCreate').disabled = $('onJoinBtn').disabled = $('onQuick').disabled = !usable;
   if (!inRoom) {
     const n = $('onNote');
@@ -5777,7 +5822,10 @@ $('onJoinBtn').addEventListener('click', () => netEnter('join'));
 $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); netEnter('join'); } });
 $('onCopy').addEventListener('click', async () => {
   const link = location.origin + '/?room=' + net.room.code;
-  try { await navigator.clipboard.writeText(link); netNote('Invite link copied: ' + link); } catch (e) { netNote('Invite link: ' + link); }
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { return await navigator.share({ title: 'Yeti Slide', text: 'Race me in Yeti Slide! Room ' + net.room.code, url: link }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(link); $('onCopy').textContent = 'Copied ✓'; setTimeout(() => { $('onCopy').textContent = 'Invite friends'; }, 2500); } catch (e) { netNote('Invite link: ' + link); }
 });
 $('onKart').addEventListener('click', () => openCollection('kart','online'));
 $('onReady').addEventListener('click', () => { const me = net.room && net.room.players.find(p => p.id === net.you); netSend({ t: 'set', ready: !(me && me.ready) }); });

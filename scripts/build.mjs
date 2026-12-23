@@ -11,6 +11,7 @@
 // No packages needed. Edit src/, not the built page.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const SRC = path.join(ROOT, 'src'), OUT = path.join(ROOT, 'lofi-snow-rally.html');
@@ -20,7 +21,9 @@ const dir = (d, ext) => fs.readdirSync(path.join(SRC, d)).filter(f => f.endsWith
 
 function build() {
   const parts = ['00-head.html', ...dir('css', '.css'), '10-body.html', ...dir('js', '.js')];
-  return parts.map(read).join('') + read('99-tail.html');
+  // the page always comes fresh but its stylesheet is cached: a version in the link keeps the two in step
+  const version = createHash('sha1').update(lf(fs.readFileSync(path.join(ROOT, 'alpine.css'), 'utf8'))).digest('hex').slice(0, 8);
+  return (parts.map(read).join('') + read('99-tail.html')).replace('href="alpine.css"', `href="alpine.css?v=${version}"`);
 }
 const mode = process.argv[2];
 if (mode === '--check') {

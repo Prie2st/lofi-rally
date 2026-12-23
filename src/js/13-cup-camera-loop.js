@@ -45,7 +45,8 @@ function startRun() {
   renderer.domElement.focus?.();
 }
 $('start').addEventListener('click', () => {
-  if (driverPending() || !unlocked('kart',settings.kart)) return;
+  if (driverPending()) return;
+  if (!unlocked('kart', settings.kart)) { if (!net.room) raceToUnlock(); return; }
   if (!net.room && garage.from !== 'cup') return showMenu(garage.from);
   if (net.room) {   // online: the kart screen just sets your kart, then back to the lobby
     if (!unlocked('kart', settings.kart)) return;
@@ -64,6 +65,24 @@ $('again').addEventListener('click', () => {
   if (cup && cup.round < CUP_TRACKS.length - 1) { cup.round++; startCupRace(); }
   else { cup = null; startCupRace(); }
 });
+// the unlock you're closest to, from what this kind of race can earn
+function nextGoal() {
+  const mode = settings.mode, all = [];
+  for (const [kind, names] of [['kart', KARTS], ['fur', FURS]]) for (const [id, u] of Object.entries(UNLOCKS[kind]))
+    if (!u.ok() && u.mode === mode && (kind === 'fur' || KART_IDS.includes(id))) all.push({ u, name: names[id].name + (kind === 'fur' ? ' fur' : '') });
+  return all.sort((a, b) => b.u.at() / b.u.of - a.u.at() / a.u.of || a.u.of - b.u.of)[0];
+}
+const stillRacing = c => `Lap ${Math.min(c.lap, LAPS)} · ${Math.round(clamp(total(c) / (S * LAPS), 0, .99) * 100)}%`;
+function updateStillRacing() {   // the others keep driving behind the results card
+  document.querySelectorAll('#resList [data-racing]').forEach(el => { const c = karts[+el.dataset.racing]; if (c.finish == null) setHudText(el, c.out ? 'Left' : stillRacing(c)); });
+}
+$('nextBtn').addEventListener('click', async () => {
+  const id = CUP_TRACKS[(CUP_TRACKS.indexOf(currentTrack) + 1) % CUP_TRACKS.length], b = $('nextBtn');
+  if (startBtn.disabled) return;
+  b.disabled = startBtn.disabled = true; b.textContent = 'Loading…';
+  try { await selectTrack(id); startBtn.disabled = b.disabled = false; startRun(); }
+  catch (e) { console.warn('Track failed to load', e); startBtn.disabled = b.disabled = false; b.textContent = 'Could not load. Try again'; }
+});
 function renderResults() {
   const extra = [];
   const fresh = newUnlocks();
@@ -72,7 +91,7 @@ function renderResults() {
     const [kind, id] = k.split(':');
     extra.push(`<div class="unlock">🔓 New ${kind === 'kart' ? 'kart' : 'fur colour'} unlocked: <b>${kind === 'kart' ? KARTS[id].name : FURS[id].name}</b></div>`);
   }
-  $('again').textContent = 'Race again'; $('menuBtn').textContent = 'Change track or kart';
+  $('again').textContent = 'Race again'; $('menuBtn').textContent = 'Track & kart';
   if (net.room) { $('again').textContent = '🔁 Rematch'; $('menuBtn').textContent = 'Leave room'; }
   if (settings.mode === 'cup' && cup) {
     scoreCupRace();
@@ -101,6 +120,15 @@ function renderResults() {
     extra.unshift(`<div class="unlock">👻 Ghost beaten by ${(state.ghostTime - Math.min(...state.laps)).toFixed(2)} s</div>`);
   if (state.daily) extra.unshift(`<div class="unlock">❄️ Daily challenge · ${TRACKS[state.daily.track].name} · ${DAILY_CONDS[state.daily.cond].label}</div>`);
   if (settings.mode === 'trial' && state.newMedal) extra.unshift(`<div class="unlock">🏅 ${state.newMedal[0].toUpperCase() + state.newMedal.slice(1)} medal on ${TRACKS[currentTrack].name}!</div>`);
+  const plain = settings.mode !== 'cup' && !net.room && !state.daily;
+  $('nextBtn').hidden = !plain;
+  if (plain) $('nextBtn').textContent = 'Next: ' + TRACKS[CUP_TRACKS[(CUP_TRACKS.indexOf(currentTrack) + 1) % CUP_TRACKS.length]].name;
+  if (settings.mode !== 'cup') {
+    const chips = [], goal = plain && nextGoal();
+    if (state.laps.length && !(state.best && (state.prevBest == null || state.best < state.prevBest - 0.0005))) chips.push(`<span>⏱ Best lap <b>${fmt(Math.min(...state.laps))}</b></span>`);
+    if (goal) chips.push(`<span>🔒 ${goal.name}: ${goal.u.need.toLowerCase()} ${unlockBar(goal.u)}</span>`);
+    if (chips.length) extra.push(`<div class="resChips">${chips.join('')}</div>`);
+  }
   $('resExtra').innerHTML = extra.join('');
   {   // 3 stars for a win (or gold), 2 for second (silver), 1 for third (bronze)
     let n = 0;
@@ -122,7 +150,7 @@ function renderResults() {
   $('resTitle').textContent = (settings.mode === 'cup' && cup ? `Race ${cup.round + 1}: ` : '') + (place === 1 ? 'You won!' : `You finished ${ord(place)}`);
   $('resList').innerHTML = list.map((c, k) =>
     `<li class="${c === car ? 'me' : ''}"><span class="p">${ord(k + 1)}</span><i class="pinFace" style="${pinStyle(c)}"></i>` +
-    `<span>${c.name}</span><span class="t">${c.finish != null ? fmt(c.finish) : 'Still racing'}</span></li>`).join('');
+    `<span>${c.name}</span><span class="t" ${c.finish == null ? `data-racing="${karts.indexOf(c)}"` : ''}>${c.finish != null ? fmt(c.finish) : stillRacing(c)}</span></li>`).join('');
 }
 // a share card: an image of the result, shared with the phone's share sheet (or downloaded, with a ready-made post)
 async function shareResult() {

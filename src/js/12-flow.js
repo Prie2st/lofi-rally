@@ -80,12 +80,16 @@ function syncOptions() {
   $('diffRow').hidden = false;
   $('cupNote').hidden = settings.mode !== 'cup';
   const locked = !unlocked('kart', settings.kart);
-  startBtn.textContent = startBtn.disabled ? startBtn.textContent : driverPending() ? 'Loading driver…' : locked ? '🔒 Locked' : net.room ? 'Confirm selection' : settings.mode === 'trial' ? 'Start time trial' : settings.mode === 'cup' ? 'Start Snow Cup' : 'Start race';
-  startBtn.classList.toggle('lockedBtn', locked);
-  startBtn.setAttribute('aria-disabled', String(locked || driverPending() || startBtn.disabled));
+  startBtn.textContent = startBtn.disabled ? startBtn.textContent : driverPending() ? 'Loading driver…' : locked ? (net.room ? '🔒 Locked' : 'Race to unlock') : net.room ? 'Confirm selection' : settings.mode === 'trial' ? 'Start time trial' : settings.mode === 'cup' ? 'Start Snow Cup' : 'Start race';
+  startBtn.classList.toggle('lockedBtn', locked && !!net.room);
+  startBtn.setAttribute('aria-disabled', String((locked && !!net.room) || driverPending() || startBtn.disabled));
   $('furRow').hidden = settings.driver !== 'lofi';
   if (!net.racing) car.name = DRIVERS[settings.driver].name;
-  document.querySelectorAll('.kartChips [data-val]').forEach(b => b.classList.toggle('locked', !unlocked('kart', b.dataset.val)));
+  document.querySelectorAll('.kartChips [data-val]').forEach(b => {
+    const u = UNLOCKS.kart[b.dataset.val], shut = !!u && !u.ok();
+    b.classList.toggle('locked', shut);
+    if (shut) b.dataset.goal = Math.min(u.at(), u.of) + '/' + u.of; else delete b.dataset.goal;
+  });
   const chips = document.querySelector('.kartChips'), chip = chips && chips.querySelector('.on');
   if (chip && chips.scrollWidth > chips.clientWidth) chips.scrollTo({ left: chip.offsetLeft - chips.clientWidth / 2 + chip.offsetWidth / 2, behavior: 'smooth' });   // keep the chosen kart in the sideways row
   syncKartInfo(); syncGarage();
@@ -204,7 +208,7 @@ function syncKartInfo() {
 
   const lk = UNLOCKS.kart[id];
   $('kartLock').hidden = !lk || lk.ok();
-  if (lk && !lk.ok()) $('kartLock').textContent = '🔒 Locked · ' + lk.need;
+  if (lk && !lk.ok()) $('kartLock').innerHTML = `<span>🔒 ${lk.need}</span>${unlockBar(lk)}`;
   $('furRow').innerHTML = '<span class="label">Lofi\'s fur</span>' + Object.entries(FURS).map(([fid, f]) => {
     const ok = unlocked('fur', fid), need = UNLOCKS.fur[fid] ? UNLOCKS.fur[fid].need : '';
     return `<button type="button" role="radio" data-fur="${fid}" class="${settings.fur === fid ? 'on' : ''} ${ok ? '' : 'locked'}" aria-checked="${settings.fur === fid}" ${ok ? '' : `title="${need}" aria-disabled="true"`}><i style="background:#${f.skin.toString(16).padStart(6, '0')}"></i>${ok ? f.name : '🔒 ' + f.name}</button>`;
@@ -227,7 +231,7 @@ $('menuBack').addEventListener('click', () => {
 $('furRow').addEventListener('click', e => {
   const b = e.target.closest('[data-fur]'); if (!b) return;
   const fid = b.dataset.fur;
-  if (!unlocked('fur', fid)) { $('kartLock').hidden = false; $('kartLock').textContent = '🔒 ' + FURS[fid].name + ' fur · ' + UNLOCKS.fur[fid].need; return; }
+  if (!unlocked('fur', fid)) { $('kartLock').hidden = false; $('kartLock').innerHTML = `<span>🔒 ${FURS[fid].name} fur · ${UNLOCKS.fur[fid].need}</span>${unlockBar(UNLOCKS.fur[fid])}`; return; }
   settings.fur = fid; saveSettings(); assignKarts(); syncOptions();
 });
 if (!unlocked('kart', settings.kart)) settings.kart = 'green';
@@ -255,6 +259,13 @@ function facePosition(id) { return Math.max(0, Object.keys(DRIVERS).indexOf(id))
 function openCollection(page, from) {
   garage.from = from; garage.page = page; garage.saved = settings.kart;
   showMenu('kart');
+}
+// from a locked kart straight to the event that unlocks it (in a kart you do have)
+function raceToUnlock() {
+  const u = UNLOCKS.kart[settings.kart];
+  settings.kart = garage.saved; settings.mode = u.mode; saveSettings();
+  assignKarts(); applyMode(); syncOptions();
+  if (u.mode === 'cup') openCollection('kart', 'cup'); else showMenu('track');
 }
 function changeCollection(page) {
   if (!unlocked('kart', settings.kart)) { settings.kart = garage.saved; assignKarts(); }

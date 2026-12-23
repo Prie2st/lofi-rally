@@ -317,7 +317,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
       <ol class="steps"><li class="on">Up to 4 players</li></ol>
     </header>
     <div id="onJoin" class="onJoin" style="display:grid;gap:14px">
-      <label class="field"><span class="label">Your name</span><input id="onName" maxlength="18" autocomplete="nickname"></label>
+      <label class="field"><span class="label">Your name</span><input id="onName" maxlength="18" autocomplete="nickname" placeholder="Guest"></label>
       <div class="onActions">
         <button id="onQuick" class="go" type="button">⚡ Quick race</button>
         <button id="onCreate" class="ghost" type="button">Create room</button>
@@ -328,7 +328,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
       <p class="onNote" id="onNote">Race up to 3 friends. Empty grid spots are filled by Blizz, Mochi and Tundra. Share the room code or the invite link.</p>
     </div>
     <div id="onLobby" hidden style="display:grid;gap:14px">
-      <div class="onCodeRow"><span class="label">Room code</span><b id="onRoomCode">····</b><button id="onCopy" class="ghost" type="button">Copy invite link</button></div>
+      <div class="onCodeRow"><span class="label">Room code</span><b id="onRoomCode">····</b><button id="onCopy" class="ghost" type="button">Invite friends</button></div>
       <ol class="onPlayers" id="onPlayers"></ol>
       <div class="onHost">
         <label class="field"><span class="label">Track</span><select id="onTrack"><option value="snow">Snow Trail</option><option value="bridge">Bridge Circuit</option><option value="circuit">Circuit C</option></select></label>
@@ -387,7 +387,8 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
     <ol id="resList" class="standings"></ol>
     <div class="resExtra" id="resExtra"></div>
     <button id="again" class="go" type="button">Race again</button>
-    <button id="shareBtn" class="ghost" type="button">📤 Share result</button>
+    <button id="nextBtn" class="ghost" type="button">Next track</button>
+    <button id="shareBtn" class="ghost" type="button">Share result</button>
     <button id="menuBtn" class="ghost" type="button">Menu</button>
   </div>
 </div>

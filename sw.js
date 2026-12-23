@@ -46,6 +46,16 @@ async function staleWhileRevalidate(req) {
   const fresh = fetch(req).then(res => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => null);
   return hit || (await fresh) || Response.error();
 }
+// alpine.css?v=…: that exact version from the cache, else the network; offline, any version is better than none
+async function versioned(req) {
+  const cache = await caches.open(ASSETS), hit = await cache.match(req);
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res.ok) { await cache.delete(req, { ignoreSearch: true }); cache.put(req, res.clone()); }
+    return res;
+  } catch (e) { return (await caches.match(req, { ignoreSearch: true })) || Response.error(); }
+}
 async function cacheFirst(req) {
   const cache = await caches.open(EXT);
   const hit = await cache.match(req, { ignoreVary: true });
@@ -62,7 +72,8 @@ self.addEventListener('fetch', e => {
   if (url.origin === location.origin) {
     if (url.pathname.startsWith('/api/') || url.pathname === '/ws' || url.pathname.endsWith('/sw.js')) return;
     if (req.mode === 'navigate') return e.respondWith(networkFirst(req));
-    if (url.search) return;   // nothing the game loads has a query string
+    if (url.pathname.endsWith('.css') && url.search) return e.respondWith(versioned(req));
+    if (url.search) return;   // nothing else the game loads has a query string
     return e.respondWith(staleWhileRevalidate(req));
   }
   if (EXT_HOSTS.test(url.hostname)) return e.respondWith(cacheFirst(req));
