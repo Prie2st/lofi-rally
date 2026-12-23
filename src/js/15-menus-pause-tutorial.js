@@ -37,7 +37,7 @@ function togglePause(force) {
     $('pResume').focus({ preventScroll: true });
   } else {
     $('pauseMenu').hidden = true; state.paused = false;
-    if ($('setForm').parentElement === $('pauseSettings')) $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.keysBox'));
+    settingsHome();
     if (activeSteering === 'tilt') centreTilt();
     if (audio.ctx) audio.ctx.resume();
   }
@@ -45,7 +45,7 @@ function togglePause(force) {
 $('pauseBtn').addEventListener('click', () => togglePause(true));
 $('pResume').addEventListener('click', () => net.lost ? netRetry() : togglePause(false));
 $('pRestart').addEventListener('click', () => { togglePause(false); if (state.daily) startDaily(); else if (settings.mode === 'cup' && cup) startCupRace(); else startRun(); });
-$('pSettings').addEventListener('click', () => { $('pauseSettings').appendChild($('setForm')); syncSettings(); });
+$('pSettings').addEventListener('click', () => { $('pauseSettings').appendChild($('setForm')); if ($('setForm').dataset.tab === 'about') settingsTab('controls'); syncSettings(); });
 $('pQuit').addEventListener('click', () => {
   if (net.lost) return netQuitLost();
   togglePause(false);
@@ -100,6 +100,14 @@ function tutTick(dt) {
 $('tutSkip').addEventListener('click', tutDone);
 
 // ---------- settings ----------
+// one form in tabs, shared by the settings screen and the pause menu
+function settingsHome() { if ($('setForm').parentElement !== $('scrSettings')) $('scrSettings').querySelector('.scrHead').after($('setForm')); }
+function settingsTab(tab) {
+  $('setForm').dataset.tab = tab;
+  document.querySelectorAll('[data-tab-to]').forEach(b => { const on = b.dataset.tabTo === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+}
+document.querySelectorAll('[data-tab-to]').forEach(b => b.addEventListener('click', () => settingsTab(b.dataset.tabTo)));
+settingsTab('controls');
 function applyGfx() {
   quality.mode = Object.hasOwn(budgets, settings.gfx) ? settings.gfx : 'sharp';
   quality.min = { sharp: 0, balanced: 1, battery: 4 }[quality.mode];

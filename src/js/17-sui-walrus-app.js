@@ -37,7 +37,7 @@ function renderAcct() {
     if (!suiNames.has(a)) resolveNames([a]).then(() => { if (suiNames.get(a)) renderAcct(); });
     btn.textContent = 'Sign out'; btn.className = 'ghost';
   } else {
-    txt.innerHTML = zk.busy ? 'Signing in… creating your Sui wallet and proof' : zk.msg ? `<span class="${zk.err ? 'err' : ''}">${zk.msg}</span>` : 'Sign in with Google to get your own Sui wallet (testnet), no seed phrase needed.';
+    txt.innerHTML = zk.busy ? 'Signing in… creating your Sui wallet and proof' : zk.msg ? `<span class="${zk.err ? 'err' : ''}">${zk.msg}</span>` : 'Save your laps and win trophies. No wallet app needed.';
     btn.className = 'gbtn'; btn.disabled = zk.busy; btn.innerHTML = G_BTN;
   }
 }
@@ -210,9 +210,9 @@ async function renderBoard() {
     `<span>${e.name.replace(/[<&]/g, '')}${e.player === me ? ' <small>(you)</small>' : ''} <small>${(KARTS[e.kart] || KARTS.green).name} · ${whoHtml(e.player)}</small></span>` +
     `<span>${e.lapMs <= gold ? '🥇 ' : ''}${fmt(e.lapMs / 1000)}</span><button type="button" data-ghost="${i}">👻 Race</button>` +
     `<button type="button" data-share="${i}" title="Copy a link that challenges a friend to race this ghost" aria-label="Share challenge link">🔗</button></li>`).join('')
-    : '<li class="empty">No laps yet. Set one in Time Trial while signed in with Google, and it lands here.</li>';
+    : '<li class="empty">No laps yet. Set one in Time Trial while signed in and you could be first.</li>';
   const shelf = $('trophyShelf');
-  if (!zk.session) { shelf.innerHTML = 'Sign in with Google to put your laps on the board and earn trophies.'; return; }
+  if (!zk.session) { shelf.innerHTML = ''; return; }
   try {
     const ts = await readTrophies();
     shelf.innerHTML = ts.length ? '<span>Your trophies:</span>' + ts.map(t => `<figure><img src="${t.image_url}" alt="${t.name}" loading="lazy"><figcaption>${t.name}${t.track !== 'cup' ? ' · ' + (TRACKS[t.track] ? TRACKS[t.track].name : /^d\d{8}:/.test(t.track) ? 'Daily ' + t.track.slice(1, 5) + '-' + t.track.slice(5, 7) + '-' + t.track.slice(7, 9) : t.track) : ''}</figcaption></figure>`).join('')
@@ -222,11 +222,11 @@ async function renderBoard() {
 async function raceGhost(i) {   // download the lap's replay from Walrus and race it in Time Trial
   const key = boardTrack === 'daily' ? dailyDef().key : boardTrack;
   const e = boardCache && boardCache[key] && boardCache[key][i], cfg = chain(); if (!e || !cfg) return;
-  $('gboard').querySelectorAll('button')[i].textContent = 'Loading…';
+  $('gboard').querySelector(`[data-ghost="${i}"]`).textContent = 'Loading…';
   try {
     const g = await fetch(`${cfg.aggregator}/v1/blobs/${e.ghost}`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     await raceGhostData(boardTrack, { time: g.time, s: g.s }, e.name, e.lapMs);
-  } catch (err) { $('gboard').querySelectorAll('button')[i].textContent = 'Failed'; }
+  } catch (err) { $('gboard').querySelector(`[data-ghost="${i}"]`).textContent = 'Failed'; }
 }
 async function raceGhostData(track, g, name, lapMs) {
   if (track === 'daily') return startDaily(g);

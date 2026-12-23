@@ -1083,7 +1083,7 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
   #landscapeNotice p{max-width:28ch;margin:0;font-size:clamp(16px,4.4vw,20px);font-weight:700;line-height:1.45;}
 }
 </style>
-<link rel="stylesheet" href="alpine.css?v=e934e4ad">
+<link rel="stylesheet" href="alpine.css?v=6aa409b3">
 
 </head>
 <body class="inMenu">
@@ -1270,7 +1270,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
     <button class="changePick" id="pickRider"><span><small>Change driver</small><b></b></span><i class="faceArt"></i></button>
   </section>
   <section class="screen" id="scrDaily" hidden>
-    <h2>Daily challenge</h2><div class="dailyCard" id="dailyCard"></div>
+    <h2>Daily challenge</h2><div id="dailyCard"></div>
   </section>
   <!-- offline step 1: mode -->
   <section class="screen" id="scrMode" hidden aria-labelledby="modeTitle">
@@ -1329,9 +1329,10 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 
   <!-- settings -->
   <section class="screen" id="scrSettings" hidden aria-labelledby="setTitle">
-    <header class="scrHead"><h2 id="setTitle">⚙️ Settings</h2></header>
+    <header class="scrHead"><h2 id="setTitle">Settings</h2></header>
     <div class="setGrid" id="setForm">
-      <div class="setRow touchOnly" id="steeringRow">
+      <div class="setTabs" role="tablist" aria-label="Settings"><button type="button" role="tab" data-tab-to="controls">Controls</button><button type="button" role="tab" data-tab-to="graphics">Graphics</button><button type="button" role="tab" data-tab-to="sound">Sound</button><button type="button" role="tab" data-tab-to="about">About</button></div>
+      <div data-in="controls" class="setRow touchOnly" id="steeringRow">
         <span>Steering</span>
         <div class="seg" data-set="steering" role="group" aria-label="Steering" aria-describedby="steerHelp">
           <button type="button" data-val="slide">Slide</button>
@@ -1340,17 +1341,16 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
         </div>
         <p id="steerHelp" role="status"></p>
       </div>
-      <div class="setRow touchOnly" id="steeringSens"><label for="setSens">Steering sensitivity</label><input type="range" id="setSens" min="50" max="170" step="10"></div>
-      <div class="setRow"><span>Graphics</span><div class="seg" data-set="gfx" aria-describedby="gfxHint"><button type="button" data-val="sharp">Sharp</button><button type="button" data-val="balanced">Balanced</button><button type="button" data-val="battery">Battery saver</button></div><p id="gfxHint" aria-live="polite"></p></div>
-      <div class="setRow"><span>Minimap</span><div class="seg" data-set="map"><button type="button" data-val="on">Show</button><button type="button" data-val="off">Hide</button></div></div>
-      <div class="setRow"><span>Camera</span><div class="seg" data-set="cam"><button type="button" data-val="close">Close</button><button type="button" data-val="normal">Normal</button><button type="button" data-val="far">Far</button></div></div>
-      <div class="setRow touchOnly"><span>Gas</span><label><input type="checkbox" id="setAutoGas"> Automatic (hold BRAKE to slow down)</label></div>
-      <div class="setRow touchOnly"><span>Layout</span><label><input type="checkbox" id="setLefty"> Left-handed (steer on the right)</label></div>
-      <div class="setRow"><span>Music volume</span><input type="range" id="setMusic" min="0" max="100" step="5"></div>
-      <div class="setRow"><span>Effects volume</span><input type="range" id="setSfx" min="0" max="100" step="5"></div>
-      <div class="setRow"><span>Tutorial</span><div class="seg"><button type="button" id="setTutorial">Show the tutorial again</button></div></div>
-    </div>
-    <details class="keysBox">
+      <div data-in="controls" class="setRow touchOnly" id="steeringSens"><label for="setSens">Steering sensitivity</label><input type="range" id="setSens" min="50" max="170" step="10"></div>
+      <div data-in="graphics" class="setRow"><span>Graphics</span><div class="seg" data-set="gfx" aria-describedby="gfxHint"><button type="button" data-val="sharp">Sharp</button><button type="button" data-val="balanced">Balanced</button><button type="button" data-val="battery">Battery saver</button></div><p id="gfxHint" aria-live="polite"></p></div>
+      <div data-in="graphics" class="setRow"><span>Minimap</span><div class="seg" data-set="map"><button type="button" data-val="on">Show</button><button type="button" data-val="off">Hide</button></div></div>
+      <div data-in="graphics" class="setRow"><span>Camera</span><div class="seg" data-set="cam"><button type="button" data-val="close">Close</button><button type="button" data-val="normal">Normal</button><button type="button" data-val="far">Far</button></div></div>
+      <div data-in="controls" class="setRow touchOnly"><span>Gas</span><label><input type="checkbox" id="setAutoGas"> Automatic (hold BRAKE to slow down)</label></div>
+      <div data-in="controls" class="setRow touchOnly"><span>Layout</span><label><input type="checkbox" id="setLefty"> Left-handed (steer on the right)</label></div>
+      <div data-in="sound" class="setRow"><span>Music volume</span><input type="range" id="setMusic" min="0" max="100" step="5"></div>
+      <div data-in="sound" class="setRow"><span>Effects volume</span><input type="range" id="setSfx" min="0" max="100" step="5"></div>
+      <div data-in="controls" class="setRow"><span>Tutorial</span><div class="seg"><button type="button" id="setTutorial">Show the tutorial again</button></div></div>
+    <details class="keysBox" data-in="controls" open>
         <summary>Controls</summary>
         <div class="keys">
           <kbd>W / ↑</kbd><span>Accelerate (press on “1” for a rocket start)</span>
@@ -1362,21 +1362,22 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
           <kbd>M</kbd><span>Sound on or off</span>
         </div>
       </details>
-    <details class="creditBox"><summary>Credits</summary><p>Karts: <a href="https://sketchfab.com/3d-models/golf-kart-dae-igp-moustachekart-4c961dfb4e9748539a18d2838d35d1a5" target="_blank" rel="noopener">“Golf Kart | DAE IGP | MoustacheKart”</a> by Félicien Lebegge, <a href="https://sketchfab.com/3d-models/race-kart-pink-style-64054549b90340c28acb0f860410b373" target="_blank" rel="noopener">“Race Kart Pink Style”</a> by Zackery S, <a href="https://sketchfab.com/3d-models/modular-go-kart-35ed6acb8016410d9b2a32d41ef2ca54" target="_blank" rel="noopener">“Modular Go-kart”</a> by Jungle Jim, <a href="https://sketchfab.com/3d-models/cartoonish-go-kart-cb5b6546a26d48cd8c80320c11d24737" target="_blank" rel="noopener">“Cartoonish Go-Kart”</a> by CaptCaviness and <a href="https://sketchfab.com/3d-models/go-kart-d604075bcac04c83ad5eeee208e587e0" target="_blank" rel="noopener">“Go-Kart”</a> by oliogam, all <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified (re-shaded, resized, simplified, roof removed).
+    <p class="small" id="installNote" data-in="about" hidden></p>
+    <button id="installBtn" class="ghost" type="button" data-in="about" hidden>📲 Install the game</button>
+    <details class="creditBox" data-in="about" open><summary>Credits</summary><p>Karts: <a href="https://sketchfab.com/3d-models/golf-kart-dae-igp-moustachekart-4c961dfb4e9748539a18d2838d35d1a5" target="_blank" rel="noopener">“Golf Kart | DAE IGP | MoustacheKart”</a> by Félicien Lebegge, <a href="https://sketchfab.com/3d-models/race-kart-pink-style-64054549b90340c28acb0f860410b373" target="_blank" rel="noopener">“Race Kart Pink Style”</a> by Zackery S, <a href="https://sketchfab.com/3d-models/modular-go-kart-35ed6acb8016410d9b2a32d41ef2ca54" target="_blank" rel="noopener">“Modular Go-kart”</a> by Jungle Jim, <a href="https://sketchfab.com/3d-models/cartoonish-go-kart-cb5b6546a26d48cd8c80320c11d24737" target="_blank" rel="noopener">“Cartoonish Go-Kart”</a> by CaptCaviness and <a href="https://sketchfab.com/3d-models/go-kart-d604075bcac04c83ad5eeee208e587e0" target="_blank" rel="noopener">“Go-Kart”</a> by oliogam, all <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified (re-shaded, resized, simplified, roof removed).
     Peppermint, Sprinkles, Strawberry, Fudge Bruiser and Mint Cake: <a href="https://sketchfab.com/3d-models/sugar-rush-karts-storybook-05cffff8f28b4d18965b5b7e0e3b05f3" target="_blank" rel="noopener">“Sugar rush karts | Storybook”</a> by Razy, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified (split into five karts, re-shaded, resized, steering wheels added).
     <span id="credScooter">Scooter: <a href="https://sketchfab.com/3d-models/vespa-kart-4e56a4acd32d4d27bd61611c5d475892" target="_blank" rel="noopener">“Vespa-Kart”</a> by Lux87, Sketchfab Standard licence, modified (re-shaded, resized, simplified).</span>
     Bridge Circuit: <a href="https://sketchfab.com/3d-models/lowpoly-racetrack-a2bd81e85612454c8f978f38f1aae0f2" target="_blank" rel="noopener">“Lowpoly Racetrack”</a> by FSkala, CC BY 4.0, modified (spare pieces removed).
     Trees: <a href="https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7" target="_blank" rel="noopener">“Realistic fir trees pack (LODS, gameready)”</a> by LOLIPOP, CC BY 4.0, modified (fewer detail levels, smaller textures).
     Circuit C: <a href="https://sketchfab.com/3d-models/race-track-c-001-33km-ae5378bd1cde4f13830eec4bf71eb3bd" target="_blank" rel="noopener">“Race Track - C .001 - 3.3km”</a> by Kristo.V, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> (non-commercial use only), modified (snow terrain added, re-coloured).</p></details>
-    <p class="small" id="installNote" hidden></p>
-    <div class="scrFoot"><button id="installBtn" class="ghost" type="button" hidden>📲 Install the game</button><button id="setBack" class="go" type="button">Done</button></div>
+    </div>
+    <div class="scrFoot"><button id="setBack" class="go" type="button">Done</button></div>
   </section>
 
   <!-- global leaderboard, kept on Sui; ghost replays stored on Walrus -->
   <section class="screen" id="scrBoard" hidden aria-labelledby="boardTitle">
     <header class="scrHead">
-      <h2 id="boardTitle">🏆 Global leaderboard</h2>
-      <ol class="steps"><li class="on">On Sui testnet</li></ol>
+      <h2 id="boardTitle">Global leaderboard</h2>
     </header>
     <div class="acct" id="acct" hidden aria-live="polite">
       <span id="acctText">Sign in to get your own Sui wallet (testnet) for the leaderboard.</span>
@@ -1386,11 +1387,11 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
       <button type="button" data-board="snow" role="tab">Snow Trail</button>
       <button type="button" data-board="bridge" role="tab">Bridge Circuit</button>
       <button type="button" data-board="circuit" role="tab">Circuit C</button>
-      <button type="button" data-board="daily" role="tab">❄️ Daily</button>
+      <button type="button" data-board="daily" role="tab">Daily</button>
     </div>
     <ol class="gboard" id="gboard"></ol>
     <div class="trophyShelf" id="trophyShelf"></div>
-    <p class="chainNote" id="chainNote">Best laps from Time Trial are checked by the game server, signed, and stored by the <code>lofi_rally</code> Move package on Sui. Every lap's ghost replay lives on Walrus, so you can race anyone on the board. Players pay no gas.</p>
+    <details class="howBox"><summary>How it works</summary><p class="chainNote" id="chainNote">Best laps from Time Trial are checked by the game server, signed, and stored by the <code>lofi_rally</code> Move package on Sui. Every lap's ghost replay lives on Walrus, so you can race anyone on the board. Players pay no gas.</p></details>
     <div class="scrFoot"><button id="boardBack" class="ghost" type="button">← Menu</button></div>
   </section>
 
@@ -1398,12 +1399,11 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
   <section class="screen" id="scrOnline" hidden aria-labelledby="onTitle">
     <header class="scrHead">
       <h2 id="onTitle">Online race</h2>
-      <ol class="steps"><li class="on">Up to 4 players</li></ol>
-    </header>
+      </header>
     <div id="onJoin" class="onJoin" style="display:grid;gap:14px">
       <label class="field"><span class="label">Your name</span><input id="onName" maxlength="18" autocomplete="nickname" placeholder="Guest"></label>
       <div class="onActions">
-        <button id="onQuick" class="go" type="button">⚡ Quick race</button>
+        <button id="onQuick" class="go" type="button">Quick race</button>
         <button id="onCreate" class="ghost" type="button">Create room</button>
         <span class="or">or join one</span>
         <label class="field code"><span class="label">Room code</span><input id="onCode" maxlength="4" placeholder="ABCD" autocapitalize="characters" spellcheck="false"></label>
@@ -4659,7 +4659,7 @@ function showMenu(screen) {
   if (screen === 'board') renderAcct();
   if (screen === 'mode') document.querySelectorAll('.modeCard').forEach(b => { const on = b.dataset.mode === settings.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
 
-  if (screen === 'settings') { if ($('setForm').parentElement !== $('scrSettings')) $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.keysBox')); syncSettings(); }
+  if (screen === 'settings') { settingsHome(); syncSettings(); }
   $('pauseMenu').hidden = true; state.paused = false;
   if (screen === 'board') { boardTrack = currentTrack || 'snow'; renderBoard(); }
   if (screen === 'online') renderLobby();
@@ -5872,7 +5872,7 @@ function togglePause(force) {
     $('pResume').focus({ preventScroll: true });
   } else {
     $('pauseMenu').hidden = true; state.paused = false;
-    if ($('setForm').parentElement === $('pauseSettings')) $('scrSettings').insertBefore($('setForm'), $('scrSettings').querySelector('.keysBox'));
+    settingsHome();
     if (activeSteering === 'tilt') centreTilt();
     if (audio.ctx) audio.ctx.resume();
   }
@@ -5880,7 +5880,7 @@ function togglePause(force) {
 $('pauseBtn').addEventListener('click', () => togglePause(true));
 $('pResume').addEventListener('click', () => net.lost ? netRetry() : togglePause(false));
 $('pRestart').addEventListener('click', () => { togglePause(false); if (state.daily) startDaily(); else if (settings.mode === 'cup' && cup) startCupRace(); else startRun(); });
-$('pSettings').addEventListener('click', () => { $('pauseSettings').appendChild($('setForm')); syncSettings(); });
+$('pSettings').addEventListener('click', () => { $('pauseSettings').appendChild($('setForm')); if ($('setForm').dataset.tab === 'about') settingsTab('controls'); syncSettings(); });
 $('pQuit').addEventListener('click', () => {
   if (net.lost) return netQuitLost();
   togglePause(false);
@@ -5935,6 +5935,14 @@ function tutTick(dt) {
 $('tutSkip').addEventListener('click', tutDone);
 
 // ---------- settings ----------
+// one form in tabs, shared by the settings screen and the pause menu
+function settingsHome() { if ($('setForm').parentElement !== $('scrSettings')) $('scrSettings').querySelector('.scrHead').after($('setForm')); }
+function settingsTab(tab) {
+  $('setForm').dataset.tab = tab;
+  document.querySelectorAll('[data-tab-to]').forEach(b => { const on = b.dataset.tabTo === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+}
+document.querySelectorAll('[data-tab-to]').forEach(b => b.addEventListener('click', () => settingsTab(b.dataset.tabTo)));
+settingsTab('controls');
 function applyGfx() {
   quality.mode = Object.hasOwn(budgets, settings.gfx) ? settings.gfx : 'sharp';
   quality.min = { sharp: 0, balanced: 1, battery: 4 }[quality.mode];
@@ -6055,14 +6063,37 @@ function applyCond(id) {
   }
 }
 function renderDaily() {
-  if (dailyPending) { $('dailyCard').innerHTML = '<span>🎲 Drawing today\'s challenge on Sui…</span>'; return; }
-  const d = dailyDef(), c = DAILY_CONDS[d.cond], left = 24 - new Date().getUTCHours();
+  if (dailyPending) { $('dailyCard').innerHTML = '<p class="dayWait">🎲 Drawing today\'s challenge on Sui…</p>'; return; }
+  const d = dailyDef(), c = DAILY_CONDS[d.cond];
   let best = null; try { best = parseFloat(localStorage.getItem('lofi-rally-best-' + d.key)); } catch (e) {}
-  $('dailyCard').innerHTML = `<span>❄️ <b>Daily challenge</b> · ${TRACKS[d.track].name} · ${(KARTS[d.kart] || KARTS.green).name} · <b>${c.label}</b><br><small>${c.desc} ${best ? 'Your best today: ' + fmt(best) + '. ' : ''}New challenge in ${left} h.</small>` +
-    (d.onChain ? `<br><small>🎲 Drawn on Sui by <code>sui::random</code>${d.tx ? ` · <a href="https://suiscan.xyz/testnet/tx/${d.tx}" target="_blank" rel="noopener">see the draw</a>` : ''}</small>` : '') + `</span>` +
-    `<button type="button" class="go" id="dailyGo">Play</button>`;
+  $('dailyCard').innerHTML = `<div class="dayScene" style="--scene:url(track-${d.track}.jpg)"><span class="dayCond">${DAILY_ICONS[d.cond]} ${c.label}</span><b>${TRACKS[d.track].name}</b></div>
+    <div class="dayInfo"><p>${c.desc}</p><div class="dayKart"><i class="rideArt"></i><span>Everyone drives the<b>${(KARTS[d.kart] || KARTS.green).name}</b></span></div>
+      <div class="dayFacts"><span>Your best<b>${best ? fmt(best) : '--:--'}</b></span><span>Ends in<b id="dayClock">${dayLeft()}</b></span></div></div>
+    <div class="dayBoard"><h3>Today's top three</h3><ol id="dayTop"></ol></div>
+    ${d.onChain ? `<small class="dayDraw">🎲 Drawn on Sui, so nobody can pick an easy one${d.tx ? ` · <a href="https://suiscan.xyz/testnet/tx/${d.tx}" target="_blank" rel="noopener">see the draw</a>` : ''}</small>` : '<small class="dayDraw"></small>'}
+    <button type="button" class="go" id="dailyGo">Play</button>`;
+  rideArt($('dailyCard').querySelector('.rideArt'), d.kart);
   $('dailyGo').addEventListener('click', () => startDaily());
+  if (menuNow === 'daily') renderDailyTop(d.key);
 }
+const DAILY_ICONS = { ice: '🧊', turbo: '⚡', blizzard: '🌨️', night: '🌙' };
+function dayLeft() {
+  const s = Math.max(0, Math.floor((86400000 - Date.now() % 86400000) / 1000));
+  return [s / 3600, s / 60 % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':');
+}
+async function renderDailyTop(key) {
+  const list = $('dayTop'), line = (n, name, t, cls = '') => `<li class="${cls}"><span>${n}</span><b>${name}</b><i>${t}</i></li>`;
+  const show = rows => { if (list.isConnected) list.innerHTML = [0, 1, 2].map(i => rows[i] ? line(i + 1, rows[i].name.replace(/[<&]/g, ''), fmt(rows[i].lapMs / 1000), zk.session && rows[i].player === zk.session.address ? 'me' : '') : line(i + 1, 'Open spot', '--:--', 'open')).join(''); };
+  show((boardCache && boardCache[key]) || []);
+  if (!chain()) return;
+  try { boardCache = await readBoards(); show(boardCache[key] || []); } catch (e) {}   // offline: keep what we have
+}
+let dayShown = Math.floor(Date.now() / 86400000);
+setInterval(() => {
+  const clock = $('dayClock'), day = Math.floor(Date.now() / 86400000);
+  if (clock) clock.textContent = dayLeft();
+  if (day !== dayShown && !state.daily) { dayShown = day; dailyPending = true; renderDaily(); loadDailyDraw(); }   // midnight UTC: a new challenge
+}, 1000);
 async function startDaily(ghostData) {
   if (dailyPending) return;
   const d = dailyDef();
@@ -6122,7 +6153,7 @@ function renderAcct() {
     if (!suiNames.has(a)) resolveNames([a]).then(() => { if (suiNames.get(a)) renderAcct(); });
     btn.textContent = 'Sign out'; btn.className = 'ghost';
   } else {
-    txt.innerHTML = zk.busy ? 'Signing in… creating your Sui wallet and proof' : zk.msg ? `<span class="${zk.err ? 'err' : ''}">${zk.msg}</span>` : 'Sign in with Google to get your own Sui wallet (testnet), no seed phrase needed.';
+    txt.innerHTML = zk.busy ? 'Signing in… creating your Sui wallet and proof' : zk.msg ? `<span class="${zk.err ? 'err' : ''}">${zk.msg}</span>` : 'Save your laps and win trophies. No wallet app needed.';
     btn.className = 'gbtn'; btn.disabled = zk.busy; btn.innerHTML = G_BTN;
   }
 }
@@ -6295,9 +6326,9 @@ async function renderBoard() {
     `<span>${e.name.replace(/[<&]/g, '')}${e.player === me ? ' <small>(you)</small>' : ''} <small>${(KARTS[e.kart] || KARTS.green).name} · ${whoHtml(e.player)}</small></span>` +
     `<span>${e.lapMs <= gold ? '🥇 ' : ''}${fmt(e.lapMs / 1000)}</span><button type="button" data-ghost="${i}">👻 Race</button>` +
     `<button type="button" data-share="${i}" title="Copy a link that challenges a friend to race this ghost" aria-label="Share challenge link">🔗</button></li>`).join('')
-    : '<li class="empty">No laps yet. Set one in Time Trial while signed in with Google, and it lands here.</li>';
+    : '<li class="empty">No laps yet. Set one in Time Trial while signed in and you could be first.</li>';
   const shelf = $('trophyShelf');
-  if (!zk.session) { shelf.innerHTML = 'Sign in with Google to put your laps on the board and earn trophies.'; return; }
+  if (!zk.session) { shelf.innerHTML = ''; return; }
   try {
     const ts = await readTrophies();
     shelf.innerHTML = ts.length ? '<span>Your trophies:</span>' + ts.map(t => `<figure><img src="${t.image_url}" alt="${t.name}" loading="lazy"><figcaption>${t.name}${t.track !== 'cup' ? ' · ' + (TRACKS[t.track] ? TRACKS[t.track].name : /^d\d{8}:/.test(t.track) ? 'Daily ' + t.track.slice(1, 5) + '-' + t.track.slice(5, 7) + '-' + t.track.slice(7, 9) : t.track) : ''}</figcaption></figure>`).join('')
@@ -6307,11 +6338,11 @@ async function renderBoard() {
 async function raceGhost(i) {   // download the lap's replay from Walrus and race it in Time Trial
   const key = boardTrack === 'daily' ? dailyDef().key : boardTrack;
   const e = boardCache && boardCache[key] && boardCache[key][i], cfg = chain(); if (!e || !cfg) return;
-  $('gboard').querySelectorAll('button')[i].textContent = 'Loading…';
+  $('gboard').querySelector(`[data-ghost="${i}"]`).textContent = 'Loading…';
   try {
     const g = await fetch(`${cfg.aggregator}/v1/blobs/${e.ghost}`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     await raceGhostData(boardTrack, { time: g.time, s: g.s }, e.name, e.lapMs);
-  } catch (err) { $('gboard').querySelectorAll('button')[i].textContent = 'Failed'; }
+  } catch (err) { $('gboard').querySelector(`[data-ghost="${i}"]`).textContent = 'Failed'; }
 }
 async function raceGhostData(track, g, name, lapMs) {
   if (track === 'daily') return startDaily(g);

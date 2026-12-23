@@ -44,14 +44,37 @@ function applyCond(id) {
   }
 }
 function renderDaily() {
-  if (dailyPending) { $('dailyCard').innerHTML = '<span>🎲 Drawing today\'s challenge on Sui…</span>'; return; }
-  const d = dailyDef(), c = DAILY_CONDS[d.cond], left = 24 - new Date().getUTCHours();
+  if (dailyPending) { $('dailyCard').innerHTML = '<p class="dayWait">🎲 Drawing today\'s challenge on Sui…</p>'; return; }
+  const d = dailyDef(), c = DAILY_CONDS[d.cond];
   let best = null; try { best = parseFloat(localStorage.getItem('lofi-rally-best-' + d.key)); } catch (e) {}
-  $('dailyCard').innerHTML = `<span>❄️ <b>Daily challenge</b> · ${TRACKS[d.track].name} · ${(KARTS[d.kart] || KARTS.green).name} · <b>${c.label}</b><br><small>${c.desc} ${best ? 'Your best today: ' + fmt(best) + '. ' : ''}New challenge in ${left} h.</small>` +
-    (d.onChain ? `<br><small>🎲 Drawn on Sui by <code>sui::random</code>${d.tx ? ` · <a href="https://suiscan.xyz/testnet/tx/${d.tx}" target="_blank" rel="noopener">see the draw</a>` : ''}</small>` : '') + `</span>` +
-    `<button type="button" class="go" id="dailyGo">Play</button>`;
+  $('dailyCard').innerHTML = `<div class="dayScene" style="--scene:url(track-${d.track}.jpg)"><span class="dayCond">${DAILY_ICONS[d.cond]} ${c.label}</span><b>${TRACKS[d.track].name}</b></div>
+    <div class="dayInfo"><p>${c.desc}</p><div class="dayKart"><i class="rideArt"></i><span>Everyone drives the<b>${(KARTS[d.kart] || KARTS.green).name}</b></span></div>
+      <div class="dayFacts"><span>Your best<b>${best ? fmt(best) : '--:--'}</b></span><span>Ends in<b id="dayClock">${dayLeft()}</b></span></div></div>
+    <div class="dayBoard"><h3>Today's top three</h3><ol id="dayTop"></ol></div>
+    ${d.onChain ? `<small class="dayDraw">🎲 Drawn on Sui, so nobody can pick an easy one${d.tx ? ` · <a href="https://suiscan.xyz/testnet/tx/${d.tx}" target="_blank" rel="noopener">see the draw</a>` : ''}</small>` : '<small class="dayDraw"></small>'}
+    <button type="button" class="go" id="dailyGo">Play</button>`;
+  rideArt($('dailyCard').querySelector('.rideArt'), d.kart);
   $('dailyGo').addEventListener('click', () => startDaily());
+  if (menuNow === 'daily') renderDailyTop(d.key);
 }
+const DAILY_ICONS = { ice: '🧊', turbo: '⚡', blizzard: '🌨️', night: '🌙' };
+function dayLeft() {
+  const s = Math.max(0, Math.floor((86400000 - Date.now() % 86400000) / 1000));
+  return [s / 3600, s / 60 % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':');
+}
+async function renderDailyTop(key) {
+  const list = $('dayTop'), line = (n, name, t, cls = '') => `<li class="${cls}"><span>${n}</span><b>${name}</b><i>${t}</i></li>`;
+  const show = rows => { if (list.isConnected) list.innerHTML = [0, 1, 2].map(i => rows[i] ? line(i + 1, rows[i].name.replace(/[<&]/g, ''), fmt(rows[i].lapMs / 1000), zk.session && rows[i].player === zk.session.address ? 'me' : '') : line(i + 1, 'Open spot', '--:--', 'open')).join(''); };
+  show((boardCache && boardCache[key]) || []);
+  if (!chain()) return;
+  try { boardCache = await readBoards(); show(boardCache[key] || []); } catch (e) {}   // offline: keep what we have
+}
+let dayShown = Math.floor(Date.now() / 86400000);
+setInterval(() => {
+  const clock = $('dayClock'), day = Math.floor(Date.now() / 86400000);
+  if (clock) clock.textContent = dayLeft();
+  if (day !== dayShown && !state.daily) { dayShown = day; dailyPending = true; renderDaily(); loadDailyDraw(); }   // midnight UTC: a new challenge
+}, 1000);
 async function startDaily(ghostData) {
   if (dailyPending) return;
   const d = dailyDef();
