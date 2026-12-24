@@ -313,9 +313,9 @@ function renderLobby() {
   $('onCreate').disabled = $('onJoinBtn').disabled = $('onQuick').disabled = !usable;
   if (!inRoom) {
     const n = $('onNote');
-    n.textContent = !usable ? 'Online races need the game server: run  node server/zklogin-server.mjs  and open http://localhost:8787/' :
+    n.textContent = zk.cfg === null ? (booted ? 'Online races need an internet connection. ' + offlineText() : 'Connecting…') : !usable ? 'Online races need the game server: run  node server/zklogin-server.mjs  and open http://localhost:8787/' :
       net.note || 'Race up to 3 friends. Empty grid spots are filled by Blizz, Mochi and Tundra. Share the room code or the invite link.';
-    n.classList.toggle('err', !usable || net.err);
+    n.classList.toggle('err', (!usable && (booted || zk.cfg !== null)) || net.err);
     return;
   }
   const r = net.room, host = r.host === net.you, me = r.players.find(p => p.id === net.you) || {};

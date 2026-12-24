@@ -4705,6 +4705,7 @@ function showMenu(screen) {
   audio.musicRate = 1;   // quitting on the last lap: back to the normal tempo
   if (screen === 'board') { boardTrack = currentTrack || 'snow'; renderBoard(); }
   if (screen === 'online') renderLobby();
+  if (zk.cfg === null && ['online', 'board', 'daily'].includes(screen)) comeOnline();   // opened offline: see if we're back
 
   if (screen === 'track') {
     document.querySelectorAll('.trk').forEach(b => {
@@ -5828,9 +5829,9 @@ function renderLobby() {
   $('onCreate').disabled = $('onJoinBtn').disabled = $('onQuick').disabled = !usable;
   if (!inRoom) {
     const n = $('onNote');
-    n.textContent = !usable ? 'Online races need the game server: run  node server/zklogin-server.mjs  and open http://localhost:8787/' :
+    n.textContent = zk.cfg === null ? (booted ? 'Online races need an internet connection. ' + offlineText() : 'Connecting…') : !usable ? 'Online races need the game server: run  node server/zklogin-server.mjs  and open http://localhost:8787/' :
       net.note || 'Race up to 3 friends. Empty grid spots are filled by Blizz, Mochi and Tundra. Share the room code or the invite link.';
-    n.classList.toggle('err', !usable || net.err);
+    n.classList.toggle('err', (!usable && (booted || zk.cfg !== null)) || net.err);
     return;
   }
   const r = net.room, host = r.host === net.you, me = r.players.find(p => p.id === net.you) || {};
@@ -6214,11 +6215,19 @@ renderDaily();
 const SUI_SDK = 'https://esm.sh/@mysten/sui@1.45.2';
 const SUI_GRAPHQL = 'https://graphql.testnet.sui.io/graphql';   // public JSON-RPC on fullnodes is retired
 const ZK_STORE = 'lofi-rally-zklogin';
-const zk = { cfg: null, session: null, busy: false, msg: '', err: false };
-const suiLib = () => Promise.all([import(SUI_SDK + '/keypairs/ed25519'), import(SUI_SDK + '/zklogin')]);
+const zk = { cfg: null, session: null, busy: false, msg: '', err: false, finish: null };   // cfg null: not reached yet, false: this server has none
+// some browsers remember a module that failed to load, so a second try goes to a slightly different address
+let sdkTry = 0;
+const sdk = part => import(SUI_SDK + '/' + part).catch(() => import(SUI_SDK + '/' + part + '?retry=' + (++sdkTry)));
+const suiLib = () => Promise.all([sdk('keypairs/ed25519'), sdk('zklogin')]);
+// a lost connection reads differently in every browser; players get one plain sentence
+const isOffline = e => !navigator.onLine || /failed to fetch|load failed|networkerror|network error|dynamically imported|importing a module|timed out/i.test(String(e && e.message || e));
+const offlineText = () => navigator.onLine ? 'Could not connect. Check your internet and try again.' : 'You\'re offline. Check your internet and try again.';
+const reason = e => isOffline(e) ? offlineText() : String(e && e.message || e).replace(/[<&]/g, '').slice(0, 90);
+const within = (secs, p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), secs * 1000))]);
 async function zkConfig() {
   if (zk.cfg !== null) return zk.cfg;
-  try { const r = await fetch(API + '/api/config', { cache: 'no-store' }); zk.cfg = r.ok ? await r.json() : false; } catch (e) { zk.cfg = false; }
+  try { const r = await fetch(API + '/api/config', { cache: 'no-store' }); if (r.ok) zk.cfg = await r.json(); else if (r.status < 500) zk.cfg = false; } catch (e) {}   // offline or still waking up: ask again later
   return zk.cfg;
 }
 async function suiEpoch() {
@@ -6250,29 +6259,41 @@ function renderAcct() {
   }
 }
 async function zkSignIn() {
-  const cfg = await zkConfig(); if (!cfg || !cfg.ready) return;
-  zk.busy = true; zk.msg = ''; renderAcct();
+  if (zk.busy) return;
+  if (zk.finish) {   // Google already said yes, only the last step was cut off
+    await zkFinish();
+    if (zk.session) { keepOldBests(); saveLaps(); }
+    return;
+  }
+  zk.busy = true; zk.msg = ''; zk.err = false; renderAcct();
   try {
-    const [{ Ed25519Keypair }, { generateNonce, generateRandomness }] = await suiLib();
-    const maxEpoch = (await suiEpoch()) + 2;   // the sign-in lasts about two days (one epoch is roughly a day)
+    const cfg = await within(60, zkConfig());
+    if (cfg === null) throw new Error('timed out');
+    if (!cfg || !cfg.ready) throw new Error('this server has no sign-in');
+    const [{ Ed25519Keypair }, { generateNonce, generateRandomness }] = await within(30, suiLib());
+    const maxEpoch = (await within(20, suiEpoch())) + 2;   // the sign-in lasts about two days (one epoch is roughly a day)
     const kp = new Ed25519Keypair(), randomness = generateRandomness();
     const nonce = generateNonce(kp.getPublicKey(), maxEpoch, randomness);
     sessionStorage.setItem(ZK_STORE + '-pending', JSON.stringify({ sk: kp.getSecretKey(), maxEpoch, randomness: String(randomness) }));
     const q = new URLSearchParams({ client_id: cfg.googleClientId, response_type: 'id_token', redirect_uri: location.origin + '/', scope: 'openid email profile', nonce });
     location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
   } catch (e) {
-    zk.busy = false; zk.msg = 'Could not start sign-in: ' + e.message; zk.err = true; renderAcct();
+    console.warn('sign-in', e);
+    zk.busy = false; zk.msg = isOffline(e) ? offlineText() : 'Could not start sign-in: ' + reason(e); zk.err = true; renderAcct();
   }
 }
 async function zkFinish() {   // back from Google with #id_token=… in the address
   const m = /[#&]id_token=([^&]+)/.exec(location.hash);
-  if (!m) return;
-  history.replaceState(null, '', location.pathname + location.search);   // keep the token out of the address bar
-  const pending = JSON.parse(sessionStorage.getItem(ZK_STORE + '-pending') || 'null');
-  sessionStorage.removeItem(ZK_STORE + '-pending');
-  if (!pending) { zk.msg = 'That sign-in expired. Please try again.'; zk.err = true; return renderAcct(); }
-  const jwt = decodeURIComponent(m[1]);
-  zk.busy = true; renderAcct();
+  if (m) {
+    history.replaceState(null, '', location.pathname + location.search);   // keep the token out of the address bar
+    const pending = JSON.parse(sessionStorage.getItem(ZK_STORE + '-pending') || 'null');
+    sessionStorage.removeItem(ZK_STORE + '-pending');
+    if (!pending) { zk.msg = 'That sign-in expired. Please try again.'; zk.err = true; return renderAcct(); }
+    zk.finish = { jwt: decodeURIComponent(m[1]), pending };
+  }
+  if (!zk.finish || zk.busy) return;
+  const { jwt, pending } = zk.finish;
+  zk.busy = true; zk.err = false; renderAcct();
   try {
     const post = (u, body) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status); return d; });
@@ -6290,9 +6311,12 @@ async function zkFinish() {   // back from Google with #id_token=… in the addr
     zk.session = { address: w.address, salt: salt.toString(), maxEpoch: pending.maxEpoch, sk: pending.sk, proof: p.zkProof,
       sub: claims.sub, aud: claims.aud, name: claims.given_name || claims.name || '' };
     try { localStorage.setItem(ZK_STORE, JSON.stringify(zk.session)); } catch (e) {}
-    zk.msg = '';
+    zk.msg = ''; zk.finish = null;
   } catch (e) {
-    zk.msg = 'Sign-in failed: ' + e.message; zk.err = true;
+    console.warn('sign-in', e);
+    if (isOffline(e)) zk.msg = 'Almost signed in, but the connection dropped. ' + offlineText();   // zk.finish stays, to pick up from here
+    else { zk.finish = null; zk.msg = 'Sign-in failed: ' + reason(e); }
+    zk.err = true;
   }
   zk.busy = false; renderAcct();
 }
@@ -6332,7 +6356,7 @@ function chainToast(msg, secs) {
 // build -> sponsor -> sign -> execute; returns the transaction digest
 async function chainCall(fn, args) {
   const cfg = chain(); if (!cfg || !zk.session) throw new Error('not signed in');
-  const { Transaction } = await import(SUI_SDK + '/transactions');
+  const { Transaction } = await sdk('transactions');
   const tx = new Transaction();
   const rally = tx.sharedObjectRef({ objectId: cfg.rallyId, initialSharedVersion: cfg.rallyVersion, mutable: true });
   const clock = tx.sharedObjectRef({ objectId: '0x6', initialSharedVersion: 1, mutable: false });
@@ -6371,7 +6395,7 @@ function keepOldBests() {
 }
 function renderLapSave() {
   const box = $('lapSave'), m = lapSave.shown;
-  box.hidden = !m || !chain();
+  box.hidden = !m || (zk.cfg !== null && !chain());
   if (box.hidden) return;
   box.className = m.kind;
   box.innerHTML = `<span>${m.text}</span>` + (m.button || '');
@@ -6379,13 +6403,15 @@ function renderLapSave() {
 function showLapSave(kind, text, button) {
   lapSave.shown = { kind, text, button };
   renderLapSave();
-  if (!$('results').hidden || kind === 'signin') return;   // the results card has it
+  if (!$('results').hidden || kind === 'signin' || kind === 'offline') return;   // the results card has it
   chainToast(text + (kind === 'failed' ? '' : button || ''), kind === 'saving' ? 25 : 7);
 }
 async function saveLaps() {
-  if (lapSave.busy || !chain() || !Object.keys(unsaved).length) return;
+  if (lapSave.busy || (zk.cfg !== null && !chain()) || !Object.keys(unsaved).length) return;
+  const best = Object.values(unsaved).sort((a, b) => (b.track === currentTrack) - (a.track === currentTrack) || a.ms - b.ms)[0];
+  if (!navigator.onLine || zk.cfg === null)
+    return showLapSave('offline', `${navigator.onLine ? 'Could not connect' : 'You\'re offline'}. Your <b>${fmt(best.ms / 1000)}</b> is kept on this device${zk.session ? ' and goes on the leaderboard when you\'re back online.' : '. Sign in when you\'re back online to put it on the leaderboard.'}`, '<button type="button" data-lap="retry">Try again</button>');
   if (!zk.session) {
-    const best = Object.values(unsaved).sort((a, b) => (b.track === currentTrack) - (a.track === currentTrack) || a.ms - b.ms)[0];
     return showLapSave('signin', `Sign in to put your <b>${fmt(best.ms / 1000)}</b> on the leaderboard.`, '<button type="button" data-lap="signin">Sign in</button>');
   }
   lapSave.busy = true;
@@ -6425,17 +6451,36 @@ async function saveLaps() {
     ok = true;
   } catch (e) {
     console.warn('lap not saved', e);
-    showLapSave('failed', `Your ${tried ? fmt(tried.ms / 1000) : 'lap'} isn't on the board yet, but it's kept here. ${String(e.message || e).replace(/[<&]/g, '').slice(0, 90)}`, '<button type="button" data-lap="retry">Try again</button>');
+    showLapSave('failed', `Your ${tried ? fmt(tried.ms / 1000) : 'lap'} isn't on the board yet, but it's kept on this device. ${reason(e)}`, '<button type="button" data-lap="retry">Try again</button>');
   } finally { lapSave.busy = false; }
   if (ok) saveLaps();   // a faster lap may have come in meanwhile
 }
 $('lapSave').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.lap === 'signin') zkSignIn().then(() => { if (zk.err) showLapSave('failed', zk.msg, '<button type="button" data-lap="signin">Try again</button>'); });
-  else if (b.dataset.lap === 'retry') saveLaps();
+  if (b.dataset.lap === 'signin') {
+    showLapSave('saving', 'Opening Google sign-in…');
+    zkSignIn().then(() => { if (zk.err) showLapSave('failed', zk.msg + ' Your lap is kept on this device.', '<button type="button" data-lap="signin">Try again</button>'); });
+  } else if (b.dataset.lap === 'retry') { showLapSave('saving', 'Connecting…'); comeOnline(); }
   else if (b.dataset.shareblob) shareGhost(b.dataset.shareblob, myName(), +b.dataset.ms, b.dataset.track);
 });
-addEventListener('online', () => saveLaps());
+// the connection is back, or the game was opened without one: catch up on everything that needed it
+let booted = false, coming = null;
+function comeOnline() {
+  if (!booted) return;
+  return coming = coming || (async () => {
+    const late = zk.cfg === null, cfg = await zkConfig();
+    renderAcct(); renderLobby();
+    if (cfg) {
+      if (!dailyChain && !state.daily) loadDailyDraw();
+      if (late && menuNow === 'board') renderBoard();
+      if (zk.finish) await zkFinish();
+      if (zk.session) keepOldBests();
+    }
+    saveLaps();
+  })().finally(() => { coming = null; });
+}
+addEventListener('online', comeOnline);
+addEventListener('pageshow', e => { if (e.persisted && zk.busy && !zk.finish) { zk.busy = false; renderAcct(); saveLaps(); } });   // Back from Google's page without signing in
 // The server only signs a cup it saw begin, so ask for a ticket at the first race. null when not signed in or offline.
 async function cupTicket() {
   try {
@@ -6452,7 +6497,7 @@ async function chainCup(won) {
     const a = await apiPost(API + '/api/cup', { address: zk.session.address, name: myName(), ticket, races: won.races });
     await chainCall('claim_cup', tx => [tx.pure.string(a.name), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
     chainToast('🏆 Snow Cup trophy minted to your Sui wallet', 5);
-  } catch (e) { chainToast('⚠️ Cup trophy not minted: ' + String(e.message || e).slice(0, 80), 6); }
+  } catch (e) { chainToast('⚠️ Cup trophy not minted: ' + reason(e), 6); }
 }
 // SuiNS: show a player's .sui name instead of their address when they have set one
 const suiNames = new Map();
@@ -6486,9 +6531,10 @@ let boardTrack = 'snow', boardCache = null;
 async function renderBoard() {
   document.querySelectorAll('[data-board]').forEach(b => { const on = b.dataset.board === boardTrack; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   const list = $('gboard'), cfg = chain();
+  if (zk.cfg === null) { list.innerHTML = `<li class="empty">${booted ? 'The leaderboard needs an internet connection. ' + offlineText() : 'Connecting…'}</li>`; return; }
   if (!cfg) { list.innerHTML = '<li class="empty">The global leaderboard needs the game server with the Sui package set up.</li>'; return; }
   if (!boardCache) list.innerHTML = '<li class="empty">Loading from Sui…</li>';
-  try { boardCache = await readBoards(); } catch (e) { list.innerHTML = `<li class="empty">Could not read the leaderboard: ${String(e.message).slice(0, 80)}</li>`; return; }
+  try { boardCache = await readBoards(); } catch (e) { list.innerHTML = `<li class="empty">Could not read the leaderboard. ${reason(e)}</li>`; return; }
   const key = boardTrack === 'daily' ? dailyDef().key : boardTrack;
   await resolveNames(Object.values(boardCache).flat().map(e => e.player));
   const rows = boardCache[key] || [], me = zk.session && zk.session.address, gold = TRACKS[boardTrack] ? TRACKS[boardTrack].medals[0] * 1000 : -1;
@@ -6557,7 +6603,7 @@ async function openChallenge() {
     done(`<span>👻 <b>${by}</b> challenges you: beat <b>${fmt(g.time)}</b> on ${daily ? "today's daily challenge" : TRACKS[track].name}<br><small>Their lap replay is stored on Walrus. Race it as a ghost in Time Trial.</small></span>` +
       `<button type="button" class="go" id="chGo">Race</button>`);
     $('chGo').onclick = async () => { $('chGo').disabled = true; await bootReady; card.hidden = true; raceGhostData(track, { time: g.time, s: g.s }, by, g.time * 1000); };
-  } catch (e) { done(`<span>⚠️ Could not load that ghost: ${String(e.message || e).slice(0, 60)}</span>`); }
+  } catch (e) { done(`<span>⚠️ Could not load that ghost. ${reason(e)}</span>`); }
 }
 $('toBoard').addEventListener('click', () => showMenu('board'));
 $('boardBack').addEventListener('click', () => showMenu(menuMain));
@@ -6576,7 +6622,9 @@ $('acctBtn').addEventListener('click', () => {
 (async () => {
   try { const s = JSON.parse(localStorage.getItem(ZK_STORE) || 'null'); if (s && s.address) zk.session = s; } catch (e) {}
   await zkConfig();
-  renderAcct();
+  booted = true;
+  renderAcct(); renderLobby();
+  if (menuNow === 'board') renderBoard();
   loadDailyDraw();
   openChallenge();
   const invite = new URLSearchParams(location.search).get('room');

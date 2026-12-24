@@ -165,6 +165,7 @@ function showMenu(screen) {
   audio.musicRate = 1;   // quitting on the last lap: back to the normal tempo
   if (screen === 'board') { boardTrack = currentTrack || 'snow'; renderBoard(); }
   if (screen === 'online') renderLobby();
+  if (zk.cfg === null && ['online', 'board', 'daily'].includes(screen)) comeOnline();   // opened offline: see if we're back
 
   if (screen === 'track') {
     document.querySelectorAll('.trk').forEach(b => {
