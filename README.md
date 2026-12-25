@@ -1,8 +1,54 @@
 # Lofi Rally
 
-A 3D arcade kart racer in the browser starring **Lofi the Yeti**, built for **CLAY Hackathon III**.
-Drift through snowy forests, grab ice-crystal power-ups, race friends online, and sign in with Google to get your own
-**Sui** wallet through zkLogin.
+[![Lofi the Yeti and his rivals racing through the snow](share.jpg)](https://lofi-snow-rally.onrender.com)
+
+**[▶ Play it now](https://lofi-snow-rally.onrender.com)** in any browser, on a computer or a phone. Free, nothing to install.
+(The free server naps when nobody is playing, so the first load can take up to a minute.)
+
+A 3D arcade kart racer starring **Lofi the Yeti**, built for **CLAY Hackathon III**. Drift through snowy forests, throw
+snowballs, race friends online, and sign in with Google to put your best laps on **Sui**: no wallet, seed phrase or gas needed.
+
+| | |
+| --- | --- |
+| ![Drifting past a rival on Snow Trail](docs/drift.jpg) | ![Climbing the bridge on Bridge Circuit](docs/bridge.jpg) |
+| ![Choosing a kart and driver in the garage](docs/garage.jpg) | ![The daily challenge, drawn on Sui](docs/daily.jpg) |
+
+## Try it in two minutes
+
+1. Press **Play → Race → Start race** and finish a race on Snow Trail.
+2. On the results screen, tap **Sign in** and use a Google account. That creates your Sui wallet.
+3. Your best lap is saved by itself in about 15 seconds. Tap **View on Sui** to see the transaction.
+4. Open **Ranks** and press **Race** next to anyone's name to race their ghost, loaded from Walrus.
+
+## How Sui is used
+
+```mermaid
+flowchart LR
+  P([Player]) -->|Google sign-in| Z[zkLogin<br/>Sui wallet]
+  P -->|drives a lap| R[Lap replay]
+  R --> S{Game server<br/>checks the replay}
+  S -->|stores the ghost| W[(Walrus)]
+  S -->|signs the result| T[Transaction]
+  Z -->|signs| T
+  G[Shinami<br/>pays the gas] --> T
+  T --> M[Move contract<br/>on Sui]
+  M --> L[Global leaderboard]
+  M --> N[Trophy NFTs]
+  X[sui::random] --> D[Daily challenge]
+  W -->|race this ghost| P
+```
+
+| What | Why it matters to the player | See it on Sui testnet |
+| --- | --- | --- |
+| **zkLogin** | A Sui wallet from a Google account, with no seed phrase | |
+| **Sponsored gas** | Saving a lap costs nothing | |
+| **Move contract** | One leaderboard for everyone, which only accepts laps the server has checked and signed | [Package](https://suiscan.xyz/testnet/object/0xbe5bad508d0dc2a6130bc84cd1c25f8c6bd2e3e63c29fe4cd0345ab49454850f) · [Leaderboard](https://suiscan.xyz/testnet/object/0x6c8ed3d55fc1e6bbee8d89224ae4fb6b6255e07aeda5909b147ac3ee5d6c1792) |
+| **Soulbound trophies** | Gold medals, track records and cup wins stay with whoever earned them | [A trophy](https://suiscan.xyz/testnet/object/0xdf7c9b68031315bb16f2d1fd6155a5bbed31fa5097cd0cede865b90dc911a62b) |
+| **`sui::random`** | Nobody, not even us, can pick the daily challenge | [Daily draw](https://suiscan.xyz/testnet/object/0x8900808f48b892412d5e2640f1de86ac8d041747b31066c410bbfb37701709ad) |
+| **Walrus** | Every record's replay is stored, so anyone can race it | |
+| **SuiNS** | Players show up by their `.sui` name | |
+
+The details are in [On Sui and Walrus](#on-sui-and-walrus).
 
 ## Race from the garage
 

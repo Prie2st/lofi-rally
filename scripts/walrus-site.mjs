@@ -12,7 +12,7 @@ import path from 'node:path';
 const API = (process.argv[2] || 'https://lofi-snow-rally.onrender.com').replace(/\/$/, '');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const OUT = path.join(ROOT, 'walrus-site');
-const SKIP = /^(server|move|blender|scripts|src)\/|^\.|(^|\/)(README\.md|package\.json|render\.yaml)$/;
+const SKIP = /^(server|move|blender|scripts|src|docs)\/|^\.|(^|\/)(README\.md|package\.json|render\.yaml)$/;
 
 fs.rmSync(OUT, { recursive: true, force: true });
 const files = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !SKIP.test(f));

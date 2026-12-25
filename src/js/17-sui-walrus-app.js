@@ -141,9 +141,11 @@ const toast = { t: 0, el: null };
 function chainToast(msg, secs) {
   toast.el = toast.el || $('chainToast');
   toast.el.innerHTML = msg; toast.el.style.opacity = '1'; clearTimeout(toast.t);
-  toast.el.style.pointerEvents = msg.includes('<button') ? 'auto' : 'none';
+  toast.el.style.pointerEvents = /<(button|a) /.test(msg) ? 'auto' : 'none';
   if (secs) toast.t = setTimeout(() => { toast.el.style.opacity = '0'; toast.el.style.pointerEvents = 'none'; }, secs * 1000);
 }
+// a link anyone can open to check something on chain for themselves
+const onSui = (kind, id, text) => `<a href="https://suiscan.xyz/testnet/${kind}/${id}" target="_blank" rel="noopener">${text}</a>`;
 // build -> sponsor -> sign -> execute; returns the transaction digest
 async function chainCall(fn, args) {
   const cfg = chain(); if (!cfg || !zk.session) throw new Error('not signed in');
@@ -232,12 +234,12 @@ async function saveLaps() {
         if (!/not accepted|challenge is over|daily track/.test(e.message)) throw e;
         done(); showLapSave('kept', `That lap can't go on the board: ${String(e.message).replace('Lap not accepted: ', '')}.`); continue;   // trying again won't change it
       }
-      await chainCall('submit_lap', tx => [tx.pure.string(a.track), tx.pure.u64(a.lapMs), tx.pure.string(a.kart), tx.pure.string(a.name), tx.pure.string(a.ghost),
+      const digest = await chainCall('submit_lap', tx => [tx.pure.string(a.track), tx.pure.u64(a.lapMs), tx.pure.string(a.kart), tx.pure.string(a.name), tx.pure.string(a.ghost),
         tx.pure.u8(a.medal), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
       done(); if (a.medal) localStorage.setItem(goldKey, '1');
       let rank = 0; try { boardCache = await readBoards(); rank = (boardCache[lap.track] || []).findIndex(e => e.player === me) + 1; } catch (e) {}
       showLapSave('saved', `Saved: <b>${rank ? '#' + rank + ' on ' : ''}${where}</b> with ${fmt(lap.ms / 1000)}${a.medal ? ' · gold trophy' : ''}${rank === 1 ? ' · record trophy' : ''}`,
-        `<button type="button" data-shareblob="${a.ghost}" data-ms="${a.lapMs}" data-track="${a.track}">Challenge a friend</button>`);
+        `<button type="button" data-shareblob="${a.ghost}" data-ms="${a.lapMs}" data-track="${a.track}">Challenge a friend</button>${onSui('tx', digest, 'View on Sui')}`);
     }
     ok = true;
   } catch (e) {
@@ -286,8 +288,8 @@ async function chainCup(won) {
     const ticket = await won.ticket;
     if (!ticket) throw new Error('the server could not be reached when this cup began');
     const a = await apiPost(API + '/api/cup', { address: zk.session.address, name: myName(), ticket, races: won.races });
-    await chainCall('claim_cup', tx => [tx.pure.string(a.name), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
-    chainToast('🏆 Snow Cup trophy minted to your Sui wallet', 5);
+    const digest = await chainCall('claim_cup', tx => [tx.pure.string(a.name), tx.pure.vector('u8', [...hexBytes(a.nonce)]), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', [...hexBytes(a.sig)])]);
+    chainToast('🏆 Snow Cup trophy minted to your Sui wallet · ' + onSui('tx', digest, 'View on Sui'), 9);
   } catch (e) { chainToast('⚠️ Cup trophy not minted: ' + reason(e), 6); }
 }
 // SuiNS: show a player's .sui name instead of their address when they have set one
@@ -308,6 +310,7 @@ async function readBoards() {
   if (!cfg) return out;
   const d = await gql('query($id: SuiAddress!) { object(address: $id) { asMoveObject { contents { json } } } }', { id: cfg.rallyId });
   const j = d.object && d.object.asMoveObject && d.object.asMoveObject.contents.json;
+  if (j) chainTotals = { laps: Number(j.laps_recorded), trophies: Number(j.trophies_awarded) };
   for (const b of (j && j.boards) || []) out[b.track] = b.entries.map(e => ({ player: e.player, name: e.name, kart: e.kart, lapMs: Number(e.lap_ms), ghost: e.ghost }));
   return out;
 }
@@ -318,7 +321,12 @@ async function readTrophies() {
   return ((d.address && d.address.objects && d.address.objects.nodes) || []).map(n => n.contents.json);
 }
 // ----- the leaderboard screen -----
-let boardTrack = 'snow', boardCache = null;
+let boardTrack = 'snow', boardCache = null, chainTotals = null;
+function renderTotals() {
+  const box = $('chainTotals'), n = (k, one, many) => `<b>${k.toLocaleString('en')}</b> ${k === 1 ? one : many}`;
+  box.hidden = !chainTotals;
+  if (chainTotals) box.innerHTML = `${n(chainTotals.laps, 'lap', 'laps')} and ${n(chainTotals.trophies, 'trophy', 'trophies')} recorded on Sui · ${onSui('object', chain().rallyId, 'See it on Sui')}`;
+}
 async function renderBoard() {
   document.querySelectorAll('[data-board]').forEach(b => { const on = b.dataset.board === boardTrack; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   const list = $('gboard'), cfg = chain();
@@ -326,6 +334,7 @@ async function renderBoard() {
   if (!cfg) { list.innerHTML = '<li class="empty">The global leaderboard needs the game server with the Sui package set up.</li>'; return; }
   if (!boardCache) list.innerHTML = '<li class="empty">Loading from Sui…</li>';
   try { boardCache = await readBoards(); } catch (e) { list.innerHTML = `<li class="empty">Could not read the leaderboard. ${reason(e)}</li>`; return; }
+  renderTotals();
   const key = boardTrack === 'daily' ? dailyDef().key : boardTrack;
   await resolveNames(Object.values(boardCache).flat().map(e => e.player));
   const rows = boardCache[key] || [], me = zk.session && zk.session.address, gold = TRACKS[boardTrack] ? TRACKS[boardTrack].medals[0] * 1000 : -1;
@@ -338,7 +347,7 @@ async function renderBoard() {
   if (!zk.session) { shelf.innerHTML = ''; return; }
   try {
     const ts = await readTrophies();
-    shelf.innerHTML = ts.length ? '<span>Your trophies:</span>' + ts.map(t => `<figure><img src="${t.image_url}" alt="${t.name}" loading="lazy"><figcaption>${t.name}${t.track !== 'cup' ? ' · ' + (TRACKS[t.track] ? TRACKS[t.track].name : /^d\d{8}:/.test(t.track) ? 'Daily ' + t.track.slice(1, 5) + '-' + t.track.slice(5, 7) + '-' + t.track.slice(7, 9) : t.track) : ''}</figcaption></figure>`).join('')
+    shelf.innerHTML = ts.length ? '<span>Your trophies:</span>' + ts.map(t => `<figure>${onSui('object', t.id, `<img src="${t.image_url}" alt="${t.name}" loading="lazy" title="View on Sui">`)}<figcaption>${t.name}${t.track !== 'cup' ? ' · ' + (TRACKS[t.track] ? TRACKS[t.track].name : /^d\d{8}:/.test(t.track) ? 'Daily ' + t.track.slice(1, 5) + '-' + t.track.slice(5, 7) + '-' + t.track.slice(7, 9) : t.track) : ''}</figcaption></figure>`).join('')
       : 'No trophies yet: a gold-medal lap, a track record or a Snow Cup win mints one to your wallet.';
   } catch (e) { shelf.textContent = ''; }
 }
