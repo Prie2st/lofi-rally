@@ -569,3 +569,7 @@ body.racing #tutor button{grid-column:2;grid-row:1/3;min-height:36px;min-width:4
 #chainToast a{pointer-events:auto}
 .trophyShelf figure a{display:block}
 body:not(.touch) #itemBox .slotText{top:62%;flex-wrap:wrap;justify-content:flex-end;max-width:13vw;text-align:right;row-gap:.2em}   /* clear of the lap counter */
+/* messages sit above the results and the menus: over the title on results, along the bottom in menus */
+#chainToast{z-index:30;max-width:calc(100vw - 24px);box-sizing:border-box}
+body:has(#results:not([hidden]))>#chainToast{top:calc(8px + var(--safe-t));bottom:auto;border:2px solid var(--gold)}
+body.inMenu>#chainToast{bottom:calc(10px + var(--safe-b));border:2px solid var(--gold)}
