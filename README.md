@@ -23,19 +23,14 @@ snowballs, race friends online, and sign in with Google to put your best laps on
 ## How Sui is used
 
 ```mermaid
-flowchart LR
-  P([Player]) -->|Google sign-in| Z[zkLogin<br/>Sui wallet]
-  P -->|drives a lap| R[Lap replay]
-  R --> S{Game server<br/>checks the replay}
-  S -->|stores the ghost| W[(Walrus)]
-  S -->|signs the result| T[Transaction]
-  Z -->|signs| T
-  G[Shinami<br/>pays the gas] --> T
-  T --> M[Move contract<br/>on Sui]
-  M --> L[Global leaderboard]
-  M --> N[Trophy NFTs]
-  X[sui::random] --> D[Daily challenge]
-  W -->|race this ghost| P
+flowchart TB
+  P(["You sign in with Google (zkLogin) and drive a lap"])
+  P --> S["Game server checks the replay of your lap"]
+  S -->|keeps the replay| W[("Walrus")]
+  S -->|signs the result| T["You sign, Shinami pays the gas"]
+  T --> M["Move contract on Sui"]
+  M --> L["Global leaderboard and trophies"]
+  W -.->|anyone can race your ghost| L
 ```
 
 | What | Why it matters to the player | See it on Sui testnet |
