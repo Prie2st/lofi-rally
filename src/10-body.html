@@ -186,8 +186,10 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
       <button id="dailyTab"><svg><use href="#calendar"/></svg>Daily</button>
       <button id="toBoard"><svg><use href="#cups"/></svg>Ranks</button>
     </div>
+    <button id="fsBtn" aria-label="Full screen" hidden><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fsIn" d="M8 18V8h10M30 8h10v10M40 30v10H30M18 40H8V30"/><path class="fsOut" d="M18 8v10H8M40 18H30V8M30 40V30h10M8 30h10v10"/></svg></button>
     <button id="toSettings" aria-label="Settings"><svg><use href="#gear"/></svg></button>
   </nav>
+  <div id="homeTip" role="note" hidden><span></span><button type="button" aria-label="Close this tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
   <canvas id="kartView" aria-label="Garage preview. Drag to rotate."></canvas>
   <span id="kartLoading" hidden>Loading…</span>
   <section class="screen" id="scrHome" aria-labelledby="homeTitle">

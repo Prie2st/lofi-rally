@@ -450,7 +450,30 @@ $('installBtn').addEventListener('click', async () => {
 });
 if (!standalone() && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
   $('installNote').hidden = false;
-  $('installNote').textContent = 'Play it like an app: tap Share, then "Add to Home Screen". After the first visit it starts even without a connection.';
+  $('installNote').textContent = 'Play it like an app: tap Share (it may be under •••), then "Add to Home Screen". After the first visit it starts even without a connection.';
+}
+
+// ---------- full screen on phones ----------
+// Browsers only allow it from a tap, so Android goes full screen on the first one, and again at each race start.
+if (TOUCH && document.fullscreenEnabled && !standalone()) {
+  const btn = $('fsBtn'); btn.hidden = false;
+  btn.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else enterFullscreen(); });
+  document.addEventListener('fullscreenchange', () => btn.setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Full screen'));
+  if (/Android/.test(navigator.userAgent)) document.addEventListener('click', function first(e) {
+    if (e.target.closest?.('a,input,select,textarea,#fsBtn,#installBtn')) return;   // these need the tap for themselves
+    document.removeEventListener('click', first, true); enterFullscreen();
+  }, true);
+}
+// iPhones have no full screen for web pages: only the Home Screen version hides the browser's bars.
+if (!standalone() && /iPhone|iPod/.test(navigator.userAgent)) {
+  const tip = $('homeTip'), KEY = 'lofi-rally-home-tip'; let closed = false;
+  try { closed = !!localStorage.getItem(KEY); } catch (e) {}
+  tip.hidden = closed;
+  // browsers inside other apps (Telegram, X…) can't add to the Home Screen
+  tip.firstElementChild.innerHTML = /Safari\//.test(navigator.userAgent)
+    ? '<b>Full screen?</b> Tap Share (or •••), then <b>Add to Home Screen</b>.'
+    : '<b>Full screen?</b> Open in Safari, tap Share, then <b>Add to Home Screen</b>.';
+  tip.querySelector('button').addEventListener('click', () => { tip.hidden = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} });
 }
 
 showMenu('home');
