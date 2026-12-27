@@ -1094,7 +1094,7 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
   #landscapeNotice p{max-width:28ch;margin:0;font-size:clamp(16px,4.4vw,20px);font-weight:700;line-height:1.45;}
 }
 </style>
-<link rel="stylesheet" href="alpine.css?v=8830c4f4">
+<link rel="stylesheet" href="alpine.css?v=6c1989e1">
 
 </head>
 <body class="inMenu">
@@ -2141,8 +2141,10 @@ function plantSpruce(group,trees) {
   });
   forestBatches.push({meshes:[mesh],instances,near:true,slots:[]});
 }
-// A distant ski village outside the drivable boundary. One static draw, no
+// A distant ski village outside the drivable boundary (the world's edge), far enough that
+// neither a kart nor the camera behind it can reach a wall. One static draw, no
 // random-number consumption (the race seed must stay identical online).
+const EDGE = 60;   // metres from the track's bounding box to the world's edge
 function buildVillage(group,bb) {
   const {quad,tri,finish} = triangleBatch();
   const snow = 0xe6f6ff, trim = 0x462635;
@@ -2179,10 +2181,11 @@ function buildVillage(group,bb) {
     const alongZ = side%2, sign = side<2 ? 1 : -1;
     const length = alongZ ? bb.z1-bb.z0 : bb.x1-bb.x0;
     for(let i=0;i<length/74;i++){
-      const d = (i+.23)*74, offset = (73+12*Math.sin(i*1.65))*sign;
+      const s = 1.65+.4*Math.cos(i), d = (i+.23)*74;
+      const offset = (EDGE + 15 + 6.4*s + 6 + 6*Math.sin(i*1.65))*sign;   // 15 m for the camera, 6.4 s from a lodge's centre to its eaves
       const x = alongZ ? (sign>0 ? bb.x1 : bb.x0)+offset : bb.x0+d;
       const z = alongZ ? bb.z0+d : (sign>0 ? bb.z1 : bb.z0)+offset;
-      lodge(x,z,alongZ*Math.PI/2 + .25*Math.sin(i),1.65+.4*Math.cos(i),i+side);
+      lodge(x,z,alongZ*Math.PI/2 + .25*Math.sin(i),s,i+side);
       lodge(x+(alongZ ? 12*sign : 22),z+(alongZ ? 22 : 12*sign),alongZ*Math.PI/2-.23,1.25,i+side+2);
     }
   }
@@ -2705,7 +2708,7 @@ async function selectTrack(id) {
   scene.add(trackGroup);
   currentTrack = id; HW = def.hw; LAPS = def.laps;
   const bb = trackBounds();
-  world = { x0: bb.x0 - 60, x1: bb.x1 + 60, z0: bb.z0 - 60, z1: bb.z1 + 60 };
+  world = { x0: bb.x0 - EDGE, x1: bb.x1 + EDGE, z0: bb.z0 - EDGE, z1: bb.z1 + EDGE };
   buildVillage(trackGroup,bb);
   mountains.position.set(bb.cx, Math.min(...H) - 2, bb.cz);
   mountains.scale.setScalar(Math.max(1, (bb.r + 160) / 470));
@@ -4457,8 +4460,8 @@ function setHudText(element, value) {
 // Distance along the sampled centreline, including completed laps.
 function pinStyle(c) {
   const driver = c === car ? car.mpDriver || settings.driver : c.mpHuman?.driver;
-  const tint = driver ? 0 : [28,93,-48][ais.indexOf(c)] || 0;
-  return '--pos:' + facePosition(driver) + ';--tint:' + tint + 'deg;--rim:' + (c === car ? '#ffce32' : c.color);
+  const tint = driver ? 'transparent' : ['#4a4fe0','#d84ad0','#35c49a'][ais.indexOf(c)] || 'transparent';   // rivals: Lofi's face in another colour
+  return '--pos:' + facePosition(driver) + ';--tint:' + tint + ';--rim:' + (c === car ? '#ffce32' : c.color);
 }
 function itemArt(id) {
   return id && Object.hasOwn(ITEMS,id)

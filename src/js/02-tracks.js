@@ -305,8 +305,10 @@ function plantSpruce(group,trees) {
   });
   forestBatches.push({meshes:[mesh],instances,near:true,slots:[]});
 }
-// A distant ski village outside the drivable boundary. One static draw, no
+// A distant ski village outside the drivable boundary (the world's edge), far enough that
+// neither a kart nor the camera behind it can reach a wall. One static draw, no
 // random-number consumption (the race seed must stay identical online).
+const EDGE = 60;   // metres from the track's bounding box to the world's edge
 function buildVillage(group,bb) {
   const {quad,tri,finish} = triangleBatch();
   const snow = 0xe6f6ff, trim = 0x462635;
@@ -343,10 +345,11 @@ function buildVillage(group,bb) {
     const alongZ = side%2, sign = side<2 ? 1 : -1;
     const length = alongZ ? bb.z1-bb.z0 : bb.x1-bb.x0;
     for(let i=0;i<length/74;i++){
-      const d = (i+.23)*74, offset = (73+12*Math.sin(i*1.65))*sign;
+      const s = 1.65+.4*Math.cos(i), d = (i+.23)*74;
+      const offset = (EDGE + 15 + 6.4*s + 6 + 6*Math.sin(i*1.65))*sign;   // 15 m for the camera, 6.4 s from a lodge's centre to its eaves
       const x = alongZ ? (sign>0 ? bb.x1 : bb.x0)+offset : bb.x0+d;
       const z = alongZ ? bb.z0+d : (sign>0 ? bb.z1 : bb.z0)+offset;
-      lodge(x,z,alongZ*Math.PI/2 + .25*Math.sin(i),1.65+.4*Math.cos(i),i+side);
+      lodge(x,z,alongZ*Math.PI/2 + .25*Math.sin(i),s,i+side);
       lodge(x+(alongZ ? 12*sign : 22),z+(alongZ ? 22 : 12*sign),alongZ*Math.PI/2-.23,1.25,i+side+2);
     }
   }

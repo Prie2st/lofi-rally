@@ -81,7 +81,7 @@ async function selectTrack(id) {
   scene.add(trackGroup);
   currentTrack = id; HW = def.hw; LAPS = def.laps;
   const bb = trackBounds();
-  world = { x0: bb.x0 - 60, x1: bb.x1 + 60, z0: bb.z0 - 60, z1: bb.z1 + 60 };
+  world = { x0: bb.x0 - EDGE, x1: bb.x1 + EDGE, z0: bb.z0 - EDGE, z1: bb.z1 + EDGE };
   buildVillage(trackGroup,bb);
   mountains.position.set(bb.cx, Math.min(...H) - 2, bb.cz);
   mountains.scale.setScalar(Math.max(1, (bb.r + 160) / 470));

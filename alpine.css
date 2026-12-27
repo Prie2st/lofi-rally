@@ -155,9 +155,10 @@
 .courseRail>svg:first-child{transform:scaleX(-1)}
 #pins{position:relative;width:var(--rail);height:clamp(5px,1.4vh,13px);border:2px solid #081832;border-radius:5px;background:linear-gradient(#549df4,#245ab0);box-shadow:0 1px 2px #06183b77}
 #distanceFill{height:100%;background:linear-gradient(#9ffffe,#00a7ff)}
-#pins .pinFace,#results .pinFace{border:2px solid var(--rim);border-radius:50%;background-color:#132e5b;filter:hue-rotate(var(--tint));box-shadow:0 0 0 1px #05162f,0 3px 5px #05163276}
-#pins .pinFace{position:absolute;top:50%;transform:translate(-50%,-50%);width:clamp(16px,5vh,42px)}
-#pins .mine{width:clamp(20px,6.4vh,56px);z-index:1}
+#pins .pinFace,#results .pinFace{border:2px solid var(--rim);border-radius:50%;background:linear-gradient(var(--tint),var(--tint)),#132e5b url(driver-faces.png) no-repeat var(--pos) center/500% 100%;background-blend-mode:hue,normal;box-shadow:0 0 0 1px #05162f,0 3px 5px #05163276}
+/* a fixed square with no aspect-ratio or filter: an iPhone drew the old marker stretched up the screen */
+#pins .pinFace{--d:clamp(16px,5vh,42px);position:absolute;top:50%;box-sizing:content-box;aspect-ratio:auto;width:var(--d);height:var(--d);margin:calc(var(--d)/-2 - 2px) 0 0 calc(var(--d)/-2 - 2px)}
+#pins .mine{--d:clamp(20px,6.4vh,56px);z-index:1}
 #pins .mine:after{content:"";position:absolute;left:50%;transform:translateX(-50%);top:100%;border:1vh solid transparent;border-top-color:#ffce32}
 #pins [hidden],#courseIntro[hidden],#board,body:not(.trialMode) #trialClock,body.trialMode :is(#itemBox,#tItem),body.starting #tutor,body.flyover :is(#touch,#dash,#raceStrip,#map,#itemBox,#msg,#emotes){display:none!important}
 #trialClock{position:absolute;top:115%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:1.2vw;font:900 clamp(10px,2.7vh,20px)/1 var(--font-ui)}

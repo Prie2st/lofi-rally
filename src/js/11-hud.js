@@ -68,8 +68,8 @@ function setHudText(element, value) {
 // Distance along the sampled centreline, including completed laps.
 function pinStyle(c) {
   const driver = c === car ? car.mpDriver || settings.driver : c.mpHuman?.driver;
-  const tint = driver ? 0 : [28,93,-48][ais.indexOf(c)] || 0;
-  return '--pos:' + facePosition(driver) + ';--tint:' + tint + 'deg;--rim:' + (c === car ? '#ffce32' : c.color);
+  const tint = driver ? 'transparent' : ['#4a4fe0','#d84ad0','#35c49a'][ais.indexOf(c)] || 'transparent';   // rivals: Lofi's face in another colour
+  return '--pos:' + facePosition(driver) + ';--tint:' + tint + ';--rim:' + (c === car ? '#ffce32' : c.color);
 }
 function itemArt(id) {
   return id && Object.hasOwn(ITEMS,id)
