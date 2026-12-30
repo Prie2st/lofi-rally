@@ -77,13 +77,14 @@ setInterval(() => {
 }, 1000);
 async function startDaily(ghostData) {
   if (dailyPending) return;
+  const rival = ghostData || (state.daily && ghost.data && ghost.data.friend ? ghost.data : null);   // racing again keeps a friend's ghost
   const d = dailyDef();
   if (!state.daily) state.dailyPrev = { kart: settings.kart, mode: settings.mode };
   state.daily = d;
   settings.kart = d.kart; settings.mode = 'trial';
   if (currentTrack !== d.track) { startBtn.disabled = true; try { await selectTrack(d.track); } finally { startBtn.disabled = false; } }
   assignKarts(); applyCond(d.cond); applyMode(); loadBest(); loadGhost();
-  if (ghostData) ghost.data = ghostData;
+  if (rival) ghost.data = { ...rival, friend: true };
   startRun();
   flash(`DAILY CHALLENGE<small>${DAILY_CONDS[d.cond].label} · ${(KARTS[d.kart] || KARTS.green).name}</small>`, 2.4);
 }

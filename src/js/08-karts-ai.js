@@ -116,10 +116,11 @@ const ghost = { group: new THREE.Group(), data: null, rec: [], recT: 0, cut: fal
 ghost.group.visible = false; ghost.group.rotation.order = 'YXZ'; scene.add(ghost.group);
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.32, depthWrite: false });
 const ghostKey = () => 'lofi-rally-ghost-' + (state.daily ? state.daily.key : currentTrack);
-function loadGhost() {
-  ghost.data = null;
-  try { const g = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); if (g && g.s && g.s.length > 10) ghost.data = g; } catch (e) {}
+function ownGhost() {   // your best lap here, as saved on this device
+  try { const g = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); if (g && g.s && g.s.length > 10) return g; } catch (e) {}
+  return null;
 }
+function loadGhost() { ghost.data = ownGhost(); }
 function setGhostModel(root) {
   while (ghost.group.children.length) ghost.group.remove(ghost.group.children[0]);
   const m = root.clone(true);

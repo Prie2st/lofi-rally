@@ -3706,10 +3706,11 @@ const ghost = { group: new THREE.Group(), data: null, rec: [], recT: 0, cut: fal
 ghost.group.visible = false; ghost.group.rotation.order = 'YXZ'; scene.add(ghost.group);
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.32, depthWrite: false });
 const ghostKey = () => 'lofi-rally-ghost-' + (state.daily ? state.daily.key : currentTrack);
-function loadGhost() {
-  ghost.data = null;
-  try { const g = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); if (g && g.s && g.s.length > 10) ghost.data = g; } catch (e) {}
+function ownGhost() {   // your best lap here, as saved on this device
+  try { const g = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); if (g && g.s && g.s.length > 10) return g; } catch (e) {}
+  return null;
 }
+function loadGhost() { ghost.data = ownGhost(); }
 function setGhostModel(root) {
   while (ghost.group.children.length) ghost.group.remove(ghost.group.children[0]);
   const m = root.clone(true);
@@ -4378,10 +4379,14 @@ function physics(c, dt, inp) {
           if (m && (!had || MEDAL_RANK[m] > MEDAL_RANK[had])) { progress.medals[currentTrack] = m; saveProgress(); state.newMedal = m; flash(m.toUpperCase() + ' MEDAL<small>' + fmt(lapTime) + '</small>', 1.8); }
         }
         state.laps.push(lapTime);
-        // time trial: a lap faster than the stored ghost becomes the new ghost
-        if (settings.mode === 'trial' && lapTime >= TRACKS[currentTrack].minLap && ghost.rec.length > 10 && (!ghost.data || lapTime < ghost.data.time)) {
-          ghost.data = { time: lapTime, s: ghost.rec };
-          try { localStorage.setItem(ghostKey(), JSON.stringify(ghost.data)); } catch (e) {}
+        // time trial: a lap faster than your saved ghost becomes your new ghost; a friend's ghost stays on track all the same
+        if (settings.mode === 'trial' && lapTime >= TRACKS[currentTrack].minLap && ghost.rec.length > 10) {
+          const friend = ghost.data && ghost.data.friend, own = friend ? ownGhost() : ghost.data;
+          if (!own || lapTime < own.time) {
+            const mine = { time: lapTime, s: ghost.rec };
+            if (!friend) ghost.data = mine;
+            try { localStorage.setItem(ghostKey(), JSON.stringify(mine)); } catch (e) {}
+          }
         }
         if (lapTime >= TRACKS[currentTrack].minLap && ghost.rec.length > 10 && !ghost.cut) keepLap(state.daily ? state.daily.key : currentTrack, lapTime, ghost.rec);
         ghost.rec = []; ghost.recT = 0; ghost.cut = false;
@@ -4708,6 +4713,7 @@ function showMenu(screen) {
   if (menuNow === 'kart' && screen !== 'kart' && !unlocked('kart',settings.kart)) {
     settings.kart = garage.saved; saveSettings(); assignKarts();
   }
+  if (ghost.data && ghost.data.friend) loadGhost();   // done racing a friend's ghost: back to your own
   document.body.classList.remove('flyover','starting'); hud.intro = false; $('courseIntro').hidden = true;
   $('menu').dataset.screen = screen; kartView.id = null;
   const active = {home:'garageHome', kart:'garageHome', online:'goOnline', daily:'dailyTab', board:'toBoard', settings:'toSettings'}[screen] || 'raceTab';
@@ -5493,7 +5499,8 @@ function frame(now) {
     if (state.count <= 3.2 && state.revAt == null && gasHeld()) state.revAt = state.count;
     if (state.count <= 0) {
       state.mode = 'race'; state.lapStart = 0;
-      state.now = net.racing && net.startAt ? Math.max(0, (serverNow() - net.startAt) / 1000) : 0;   // online: one clock for everyone flash('GO!', 0.8); play('go');
+      state.now = net.racing && net.startAt ? Math.max(0, (serverNow() - net.startAt) / 1000) : 0;   // online: one clock for everyone
+      flash('GO!', 0.8); play('go');
       if (state.revAt != null && state.revAt <= 1.0) { car.boost = 1.3; flash('ROCKET START!', 1, true); play('rocket'); shake = 0.2; }
       else if (state.revAt != null && state.revAt > 1.0) { car.stall = 0.9; flash('TOO EARLY!', 0.9, true); play('stall'); }
       for (const c of ais) if (!c.out && Math.random() < DIFF[settings.diff].rocket) c.boost = 1.0;
@@ -6215,13 +6222,14 @@ setInterval(() => {
 }, 1000);
 async function startDaily(ghostData) {
   if (dailyPending) return;
+  const rival = ghostData || (state.daily && ghost.data && ghost.data.friend ? ghost.data : null);   // racing again keeps a friend's ghost
   const d = dailyDef();
   if (!state.daily) state.dailyPrev = { kart: settings.kart, mode: settings.mode };
   state.daily = d;
   settings.kart = d.kart; settings.mode = 'trial';
   if (currentTrack !== d.track) { startBtn.disabled = true; try { await selectTrack(d.track); } finally { startBtn.disabled = false; } }
   assignKarts(); applyCond(d.cond); applyMode(); loadBest(); loadGhost();
-  if (ghostData) ghost.data = ghostData;
+  if (rival) ghost.data = { ...rival, friend: true };
   startRun();
   flash(`DAILY CHALLENGE<small>${DAILY_CONDS[d.cond].label} · ${(KARTS[d.kart] || KARTS.green).name}</small>`, 2.4);
 }
@@ -6640,7 +6648,7 @@ async function raceGhostData(track, g, name, lapMs) {
   if (track === 'daily') return startDaily(g);
   settings.mode = 'trial'; saveSettings();
   if (currentTrack !== track) await selectTrack(track);
-  ghost.data = g;
+  ghost.data = { ...g, friend: true };   // rides along until you go back to the menu
   startRun();
   flash(`GHOST: ${name.toUpperCase()}<small>${fmt(lapMs / 1000)} · loaded from Walrus</small>`, 2.2);
 }

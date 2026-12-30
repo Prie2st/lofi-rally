@@ -143,6 +143,7 @@ function showMenu(screen) {
   if (menuNow === 'kart' && screen !== 'kart' && !unlocked('kart',settings.kart)) {
     settings.kart = garage.saved; saveSettings(); assignKarts();
   }
+  if (ghost.data && ghost.data.friend) loadGhost();   // done racing a friend's ghost: back to your own
   document.body.classList.remove('flyover','starting'); hud.intro = false; $('courseIntro').hidden = true;
   $('menu').dataset.screen = screen; kartView.id = null;
   const active = {home:'garageHome', kart:'garageHome', online:'goOnline', daily:'dailyTab', board:'toBoard', settings:'toSettings'}[screen] || 'raceTab';

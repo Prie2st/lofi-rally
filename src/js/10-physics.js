@@ -227,10 +227,14 @@ function physics(c, dt, inp) {
           if (m && (!had || MEDAL_RANK[m] > MEDAL_RANK[had])) { progress.medals[currentTrack] = m; saveProgress(); state.newMedal = m; flash(m.toUpperCase() + ' MEDAL<small>' + fmt(lapTime) + '</small>', 1.8); }
         }
         state.laps.push(lapTime);
-        // time trial: a lap faster than the stored ghost becomes the new ghost
-        if (settings.mode === 'trial' && lapTime >= TRACKS[currentTrack].minLap && ghost.rec.length > 10 && (!ghost.data || lapTime < ghost.data.time)) {
-          ghost.data = { time: lapTime, s: ghost.rec };
-          try { localStorage.setItem(ghostKey(), JSON.stringify(ghost.data)); } catch (e) {}
+        // time trial: a lap faster than your saved ghost becomes your new ghost; a friend's ghost stays on track all the same
+        if (settings.mode === 'trial' && lapTime >= TRACKS[currentTrack].minLap && ghost.rec.length > 10) {
+          const friend = ghost.data && ghost.data.friend, own = friend ? ownGhost() : ghost.data;
+          if (!own || lapTime < own.time) {
+            const mine = { time: lapTime, s: ghost.rec };
+            if (!friend) ghost.data = mine;
+            try { localStorage.setItem(ghostKey(), JSON.stringify(mine)); } catch (e) {}
+          }
         }
         if (lapTime >= TRACKS[currentTrack].minLap && ghost.rec.length > 10 && !ghost.cut) keepLap(state.daily ? state.daily.key : currentTrack, lapTime, ghost.rec);
         ghost.rec = []; ghost.recT = 0; ghost.cut = false;

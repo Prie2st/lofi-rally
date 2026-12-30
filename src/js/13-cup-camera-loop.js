@@ -400,7 +400,8 @@ function frame(now) {
     if (state.count <= 3.2 && state.revAt == null && gasHeld()) state.revAt = state.count;
     if (state.count <= 0) {
       state.mode = 'race'; state.lapStart = 0;
-      state.now = net.racing && net.startAt ? Math.max(0, (serverNow() - net.startAt) / 1000) : 0;   // online: one clock for everyone flash('GO!', 0.8); play('go');
+      state.now = net.racing && net.startAt ? Math.max(0, (serverNow() - net.startAt) / 1000) : 0;   // online: one clock for everyone
+      flash('GO!', 0.8); play('go');
       if (state.revAt != null && state.revAt <= 1.0) { car.boost = 1.3; flash('ROCKET START!', 1, true); play('rocket'); shake = 0.2; }
       else if (state.revAt != null && state.revAt > 1.0) { car.stall = 0.9; flash('TOO EARLY!', 0.9, true); play('stall'); }
       for (const c of ais) if (!c.out && Math.random() < DIFF[settings.diff].rocket) c.boost = 1.0;

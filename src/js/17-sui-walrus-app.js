@@ -405,7 +405,7 @@ async function raceGhostData(track, g, name, lapMs) {
   if (track === 'daily') return startDaily(g);
   settings.mode = 'trial'; saveSettings();
   if (currentTrack !== track) await selectTrack(track);
-  ghost.data = g;
+  ghost.data = { ...g, friend: true };   // rides along until you go back to the menu
   startRun();
   flash(`GHOST: ${name.toUpperCase()}<small>${fmt(lapMs / 1000)} · loaded from Walrus</small>`, 2.2);
 }
