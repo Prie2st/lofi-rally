@@ -148,7 +148,7 @@ function showMenu(screen) {
   const active = {home:'garageHome', kart:'garageHome', online:'goOnline', daily:'dailyTab', board:'toBoard', settings:'toSettings'}[screen] || 'raceTab';
   document.querySelectorAll('.skiBar button').forEach(b => {
     b.classList.toggle('current', b.id === active);
-    b.disabled = !!net.room && !!b.closest('.skiNav');
+    b.disabled = !!net.room && (!!b.closest('.skiNav') || b.id === 'signBtn');   // signing in leaves the page, and the room
   });
   $('menu').hidden = false; $('results').hidden = true;
   if (screen !== menuNow) $('menu').scrollTop = 0;
@@ -158,6 +158,7 @@ function showMenu(screen) {
   $('menuBack').hidden = !menuParent(screen);
   if (screen === 'daily') renderDaily();
   if (screen === 'board') renderAcct();
+  if (screen === 'home') askSignIn();
   if (screen === 'mode') document.querySelectorAll('.modeCard').forEach(b => { const on = b.dataset.mode === settings.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
 
   if (screen === 'settings') { settingsHome(); syncSettings(); }

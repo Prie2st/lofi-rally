@@ -48,7 +48,48 @@ function renderAcct() {
     txt.innerHTML = zk.busy ? 'Signing in… creating your Sui wallet and proof' : zk.msg ? `<span class="${zk.err ? 'err' : ''}">${zk.msg}</span>` : 'Save your laps and win trophies. No wallet app needed.';
     btn.className = 'gbtn'; btn.disabled = zk.busy; btn.innerHTML = G_BTN;
   }
+  renderSign();
 }
+// ---------- the sign-in button beside Settings, and the pop-up new players get once ----------
+const SIGN_ASKED = 'lofi-rally-signin-asked';
+let signAsked = false; try { signAsked = !!localStorage.getItem(SIGN_ASKED); } catch (e) {}
+$('signGo').innerHTML = G_BTN;
+function renderSign() {
+  const b = $('signBtn'), name = zk.session && (zk.session.name || 'Player').trim();
+  b.hidden = !zk.session && !(zk.cfg && zk.cfg.ready);
+  b.classList.toggle('in', !!zk.session);
+  b.querySelector('i').textContent = name ? [...name][0].toUpperCase() : '';
+  b.querySelector('b').textContent = name ? name.split(/\s+/)[0] : zk.busy ? 'Wait…' : 'Sign in';
+  if (name) b.setAttribute('aria-label', 'Signed in as ' + name + '. Open your account'); else b.removeAttribute('aria-label');
+  $('signGo').disabled = zk.busy;
+  $('signNote').className = zk.err ? 'err' : '';
+  $('signNote').textContent = zk.busy ? (zk.finish ? 'Signing you in…' : 'Opening Google…') : zk.err ? zk.msg
+    : inAppBrowser() ? 'If Google blocks it here, open this page in ' + (/Android/.test(navigator.userAgent) ? 'Chrome' : 'Safari') + ' and try again.'
+    : 'It\'s free, and you don\'t need a crypto wallet.';
+  if (zk.session) { closeSign(); }
+}
+// Google refuses to sign people in from browsers built into other apps (Telegram, X…)
+const inAppBrowser = () => !standalone() && (/; wv\)/.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent));
+function openSign() { renderSign(); $('signPop').hidden = false; $('signGo').focus({ preventScroll: true }); }
+function closeSign() {   // answered, one way or the other: don't ask by itself again
+  $('signPop').hidden = true; signAsked = true;
+  try { localStorage.setItem(SIGN_ASKED, '1'); } catch (e) {}
+}
+// On the home screen once everything has loaded. Someone who followed a friend's link sees that first.
+function askSignIn() {
+  if (signAsked || !booted || !LOAD.done || menuNow !== 'home' || $('menu').hidden || !navigator.onLine) return;
+  if (!zk.cfg || !zk.cfg.ready || zk.session || zk.busy || zk.finish || net.room || !$('challenge').hidden) return;
+  openSign();
+}
+$('signBtn').addEventListener('click', () => { if (zk.session) return showMenu('board'); openSign(); zkSignIn(); });
+$('signGo').addEventListener('click', zkSignIn);
+$('signLater').addEventListener('click', closeSign);
+$('signPop').addEventListener('click', e => { if (e.target === $('signPop')) closeSign(); });
+$('signPop').addEventListener('keydown', e => {   // the menu behind it doesn't get the keys
+  e.stopPropagation();
+  if (e.key === 'Escape') closeSign();
+  if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('signGo') ? $('signLater') : $('signGo')).focus(); }
+});
 async function zkSignIn() {
   if (zk.busy) return;
   if (zk.finish) {   // Google already said yes, only the last step was cut off
@@ -429,7 +470,12 @@ $('acctBtn').addEventListener('click', () => {
   openChallenge();
   const invite = new URLSearchParams(location.search).get('room');
   if (invite && /^[A-Za-z]{4}$/.test(invite)) { $('onCode').value = invite.toUpperCase(); showMenu('online'); }
-  await zkFinish();
+  if (zk.finish || /[#&]id_token=/.test(location.hash)) {   // back from Google
+    await zkFinish();
+    if (zk.session) chainToast('✅ Signed in' + (zk.session.name ? ' as <b>' + zk.session.name.replace(/[<&]/g, '') + '</b>' : '') + '. Your best laps now go on the leaderboard.', 6);
+    else if (zk.err) openSign();
+  }
+  askSignIn();
   if (zk.session) {   // a stored sign-in only lasts until its expiry epoch
     try { if ((await suiEpoch()) > zk.session.maxEpoch) { zk.session = null; localStorage.removeItem(ZK_STORE); zk.msg = 'Your sign-in expired. Sign in again to keep saving your laps.'; renderAcct(); } } catch (e) {}
   }
@@ -460,7 +506,7 @@ if (TOUCH && document.fullscreenEnabled && !standalone()) {
   btn.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else enterFullscreen(); });
   document.addEventListener('fullscreenchange', () => btn.setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Full screen'));
   if (/Android/.test(navigator.userAgent)) document.addEventListener('click', function first(e) {
-    if (e.target.closest?.('a,input,select,textarea,#fsBtn,#installBtn')) return;   // these need the tap for themselves
+    if (e.target.closest?.('a,input,select,textarea,#fsBtn,#installBtn,#signBtn,#signGo,#acctBtn')) return;   // these need the tap for themselves
     document.removeEventListener('click', first, true); enterFullscreen();
   }, true);
 }

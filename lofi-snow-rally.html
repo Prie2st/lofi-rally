@@ -1094,7 +1094,7 @@ body.touch .tBtns,body.touch .steerHint{box-sizing:border-box;}
   #landscapeNotice p{max-width:28ch;margin:0;font-size:clamp(16px,4.4vw,20px);font-weight:700;line-height:1.45;}
 }
 </style>
-<link rel="stylesheet" href="alpine.css?v=6c1989e1">
+<link rel="stylesheet" href="alpine.css?v=56860a5b">
 
 </head>
 <body class="inMenu">
@@ -1160,6 +1160,13 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
 <div class="hud" id="tutor" hidden aria-live="polite"><b id="tutText"></b><button type="button" id="tutSkip">Skip</button><small id="tutHint"></small><span class="dots" id="tutDots"></span></div>
 <div id="emotes" aria-label="Emotes"><button type="button" data-emote="👋">👋</button><button type="button" data-emote="❄️">❄️</button><button type="button" data-emote="📯">📯</button></div>
 <button type="button" id="toTrack" hidden>Back to track</button>
+<div id="signPop" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="signTitle" aria-describedby="signText">
+  <h1 id="signTitle">Save your best laps</h1>
+  <p id="signText">Sign in to get on the leaderboard and win trophies.</p>
+  <button type="button" id="signGo" class="gbtn"></button>
+  <button type="button" id="signLater">Not now</button>
+  <p id="signNote" role="status"></p>
+</div></div>
 <div id="steerPick" hidden><div class="card" role="dialog" aria-labelledby="steerPickTitle">
   <h1 id="steerPickTitle">How do you want to steer?</h1>
   <div class="steerCards">
@@ -1282,6 +1289,7 @@ if (/[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').match
       <button id="toBoard"><svg><use href="#cups"/></svg>Ranks</button>
     </div>
     <button id="fsBtn" aria-label="Full screen" hidden><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fsIn" d="M8 18V8h10M30 8h10v10M40 30v10H30M18 40H8V30"/><path class="fsOut" d="M18 8v10H8M40 18H30V8M30 40V30h10M8 30h10v10"/></svg></button>
+    <button id="signBtn" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="15" r="10" fill="currentColor"/><path d="M5 44c0-12 8-17 19-17s19 5 19 17z" fill="currentColor"/></svg><i aria-hidden="true"></i><b>Sign in</b></button>
     <button id="toSettings" aria-label="Settings"><svg><use href="#gear"/></svg></button>
   </nav>
   <div id="homeTip" role="note" hidden><span></span><button type="button" aria-label="Close this tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
@@ -4705,7 +4713,7 @@ function showMenu(screen) {
   const active = {home:'garageHome', kart:'garageHome', online:'goOnline', daily:'dailyTab', board:'toBoard', settings:'toSettings'}[screen] || 'raceTab';
   document.querySelectorAll('.skiBar button').forEach(b => {
     b.classList.toggle('current', b.id === active);
-    b.disabled = !!net.room && !!b.closest('.skiNav');
+    b.disabled = !!net.room && (!!b.closest('.skiNav') || b.id === 'signBtn');   // signing in leaves the page, and the room
   });
   $('menu').hidden = false; $('results').hidden = true;
   if (screen !== menuNow) $('menu').scrollTop = 0;
@@ -4715,6 +4723,7 @@ function showMenu(screen) {
   $('menuBack').hidden = !menuParent(screen);
   if (screen === 'daily') renderDaily();
   if (screen === 'board') renderAcct();
+  if (screen === 'home') askSignIn();
   if (screen === 'mode') document.querySelectorAll('.modeCard').forEach(b => { const on = b.dataset.mode === settings.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
 
   if (screen === 'settings') { settingsHome(); syncSettings(); }
@@ -5901,7 +5910,7 @@ $('onDiff').addEventListener('change', e => netSend({ t: 'host', diff: e.target.
 
 // ---------- loading screen: done once the first track and the first karts are in ----------
 let bootTrack = false;
-function bootCheck() { if (S && kartKit && kartKit.green && driverModels.has('lofi')) loaderDone(); }
+function bootCheck() { if (S && kartKit && kartKit.green && driverModels.has('lofi')) { loaderDone(); askSignIn(); } }
 setTimeout(loaderDone, 45000);   // never trap anyone behind the loader
 
 // ---------- pause ----------
@@ -6274,7 +6283,48 @@ function renderAcct() {
     txt.innerHTML = zk.busy ? 'Signing in… creating your Sui wallet and proof' : zk.msg ? `<span class="${zk.err ? 'err' : ''}">${zk.msg}</span>` : 'Save your laps and win trophies. No wallet app needed.';
     btn.className = 'gbtn'; btn.disabled = zk.busy; btn.innerHTML = G_BTN;
   }
+  renderSign();
 }
+// ---------- the sign-in button beside Settings, and the pop-up new players get once ----------
+const SIGN_ASKED = 'lofi-rally-signin-asked';
+let signAsked = false; try { signAsked = !!localStorage.getItem(SIGN_ASKED); } catch (e) {}
+$('signGo').innerHTML = G_BTN;
+function renderSign() {
+  const b = $('signBtn'), name = zk.session && (zk.session.name || 'Player').trim();
+  b.hidden = !zk.session && !(zk.cfg && zk.cfg.ready);
+  b.classList.toggle('in', !!zk.session);
+  b.querySelector('i').textContent = name ? [...name][0].toUpperCase() : '';
+  b.querySelector('b').textContent = name ? name.split(/\s+/)[0] : zk.busy ? 'Wait…' : 'Sign in';
+  if (name) b.setAttribute('aria-label', 'Signed in as ' + name + '. Open your account'); else b.removeAttribute('aria-label');
+  $('signGo').disabled = zk.busy;
+  $('signNote').className = zk.err ? 'err' : '';
+  $('signNote').textContent = zk.busy ? (zk.finish ? 'Signing you in…' : 'Opening Google…') : zk.err ? zk.msg
+    : inAppBrowser() ? 'If Google blocks it here, open this page in ' + (/Android/.test(navigator.userAgent) ? 'Chrome' : 'Safari') + ' and try again.'
+    : 'It\'s free, and you don\'t need a crypto wallet.';
+  if (zk.session) { closeSign(); }
+}
+// Google refuses to sign people in from browsers built into other apps (Telegram, X…)
+const inAppBrowser = () => !standalone() && (/; wv\)/.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent));
+function openSign() { renderSign(); $('signPop').hidden = false; $('signGo').focus({ preventScroll: true }); }
+function closeSign() {   // answered, one way or the other: don't ask by itself again
+  $('signPop').hidden = true; signAsked = true;
+  try { localStorage.setItem(SIGN_ASKED, '1'); } catch (e) {}
+}
+// On the home screen once everything has loaded. Someone who followed a friend's link sees that first.
+function askSignIn() {
+  if (signAsked || !booted || !LOAD.done || menuNow !== 'home' || $('menu').hidden || !navigator.onLine) return;
+  if (!zk.cfg || !zk.cfg.ready || zk.session || zk.busy || zk.finish || net.room || !$('challenge').hidden) return;
+  openSign();
+}
+$('signBtn').addEventListener('click', () => { if (zk.session) return showMenu('board'); openSign(); zkSignIn(); });
+$('signGo').addEventListener('click', zkSignIn);
+$('signLater').addEventListener('click', closeSign);
+$('signPop').addEventListener('click', e => { if (e.target === $('signPop')) closeSign(); });
+$('signPop').addEventListener('keydown', e => {   // the menu behind it doesn't get the keys
+  e.stopPropagation();
+  if (e.key === 'Escape') closeSign();
+  if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('signGo') ? $('signLater') : $('signGo')).focus(); }
+});
 async function zkSignIn() {
   if (zk.busy) return;
   if (zk.finish) {   // Google already said yes, only the last step was cut off
@@ -6655,7 +6705,12 @@ $('acctBtn').addEventListener('click', () => {
   openChallenge();
   const invite = new URLSearchParams(location.search).get('room');
   if (invite && /^[A-Za-z]{4}$/.test(invite)) { $('onCode').value = invite.toUpperCase(); showMenu('online'); }
-  await zkFinish();
+  if (zk.finish || /[#&]id_token=/.test(location.hash)) {   // back from Google
+    await zkFinish();
+    if (zk.session) chainToast('✅ Signed in' + (zk.session.name ? ' as <b>' + zk.session.name.replace(/[<&]/g, '') + '</b>' : '') + '. Your best laps now go on the leaderboard.', 6);
+    else if (zk.err) openSign();
+  }
+  askSignIn();
   if (zk.session) {   // a stored sign-in only lasts until its expiry epoch
     try { if ((await suiEpoch()) > zk.session.maxEpoch) { zk.session = null; localStorage.removeItem(ZK_STORE); zk.msg = 'Your sign-in expired. Sign in again to keep saving your laps.'; renderAcct(); } } catch (e) {}
   }
@@ -6686,7 +6741,7 @@ if (TOUCH && document.fullscreenEnabled && !standalone()) {
   btn.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else enterFullscreen(); });
   document.addEventListener('fullscreenchange', () => btn.setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Full screen'));
   if (/Android/.test(navigator.userAgent)) document.addEventListener('click', function first(e) {
-    if (e.target.closest?.('a,input,select,textarea,#fsBtn,#installBtn')) return;   // these need the tap for themselves
+    if (e.target.closest?.('a,input,select,textarea,#fsBtn,#installBtn,#signBtn,#signGo,#acctBtn')) return;   // these need the tap for themselves
     document.removeEventListener('click', first, true); enterFullscreen();
   }, true);
 }

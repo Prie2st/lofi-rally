@@ -1,6 +1,6 @@
 // ---------- loading screen: done once the first track and the first karts are in ----------
 let bootTrack = false;
-function bootCheck() { if (S && kartKit && kartKit.green && driverModels.has('lofi')) loaderDone(); }
+function bootCheck() { if (S && kartKit && kartKit.green && driverModels.has('lofi')) { loaderDone(); askSignIn(); } }
 setTimeout(loaderDone, 45000);   // never trap anyone behind the loader
 
 // ---------- pause ----------
